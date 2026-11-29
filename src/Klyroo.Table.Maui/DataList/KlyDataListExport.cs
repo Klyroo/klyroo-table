@@ -81,7 +81,7 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
     /// <summary>The scopes that apply now.</summary>
     internal List<DataListExportScope> AvailableScopes()
     {
-        var wanted = Scopes ?? [DataListExportScope.Page, DataListExportScope.Selection, DataListExportScope.All];
+        var wanted = Scopes ?? (DataListExportScope[])[DataListExportScope.Page, DataListExportScope.Selection, DataListExportScope.All];
         var result = new List<DataListExportScope>();
         if (Context is not { } context) return result;
         foreach (var scope in wanted.Distinct())
@@ -189,7 +189,7 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
             }
             _menu.Content = _button;
             _menu.AccessibleName = Text ?? Messages.ExportLabel;
-            _menu.Items = [.. scopes.Select(scope => new KlyMenuItem { Label = ScopeText(scope), Value = scope.ToString(), IsEnabled = !_busy })];
+            _menu.Items = (KlyMenuItem[])[.. scopes.Select(scope => new KlyMenuItem { Label = ScopeText(scope), Value = scope.ToString(), IsEnabled = !_busy })];
             stack.Children.Add(_menu);
         }
         else

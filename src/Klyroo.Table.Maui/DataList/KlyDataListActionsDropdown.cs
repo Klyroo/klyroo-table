@@ -56,7 +56,7 @@ public class KlyDataListActionsDropdown<TItem> : DataListActionPartBase<TItem>
         }
         _menu.Content = _trigger;
         _menu.AccessibleName = Text ?? Messages.ActionsMenu;
-        _menu.Items = [.. visible.Select(a => new KlyMenuItem
+        _menu.Items = (KlyMenuItem[])[.. visible.Select(a => new KlyMenuItem
         {
             Label = a.Label,
             Value = a.Key,

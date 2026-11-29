@@ -56,17 +56,17 @@ public sealed partial class DataListContext<TItem>
         {
             next = current switch
             {
-                null => [.. sort, new DataListSort(key)],
-                false => [.. sort.Select(s => s.Key == key ? s with { Descending = true } : s)],
-                true => [.. sort.Where(s => s.Key != key)],
+                null => (DataListSort[])[.. sort, new DataListSort(key)],
+                false => (DataListSort[])[.. sort.Select(s => s.Key == key ? s with { Descending = true } : s)],
+                true => (DataListSort[])[.. sort.Where(s => s.Key != key)],
             };
         }
         else
         {
             var first = sort.Count > 0 && sort[0].Key == key;
             next = !first || current is null
-                ? [new DataListSort(key)]
-                : current == false ? [new DataListSort(key, true)] : _schema?.DefaultSort ?? [];
+                ? (DataListSort[])[new DataListSort(key)]
+                : current == false ? (DataListSort[])[new DataListSort(key, true)] : _schema?.DefaultSort ?? [];
         }
         return state with { Sort = next, Page = 1, Cursor = null };
     }
@@ -79,8 +79,8 @@ public sealed partial class DataListContext<TItem>
     {
         var sort = SortOf(state);
         IReadOnlyList<DataListSort> next = SortDirectionIn(sort, key) is null
-            ? [.. sort, new DataListSort(key, descending)]
-            : [.. sort.Select(s => s.Key == key ? s with { Descending = descending } : s)];
+            ? (DataListSort[])[.. sort, new DataListSort(key, descending)]
+            : (DataListSort[])[.. sort.Select(s => s.Key == key ? s with { Descending = descending } : s)];
         return state with { Sort = next, Page = 1, Cursor = null };
     }
 
@@ -88,13 +88,13 @@ public sealed partial class DataListContext<TItem>
     /// <param name="state">The state to start from.</param>
     /// <param name="key">The key of the sortable field.</param>
     public DataListState RemoveSort(DataListState state, string key) =>
-        state with { Sort = [.. SortOf(state).Where(s => s.Key != key)], Page = 1, Cursor = null };
+        state with { Sort = (DataListSort[])[.. SortOf(state).Where(s => s.Key != key)], Page = 1, Cursor = null };
 
     /// <summary>The state with the direction of <paramref name="key"/> reversed, in the same place of the sort. First page.</summary>
     /// <param name="state">The state to start from.</param>
     /// <param name="key">The key of the sortable field.</param>
     public DataListState ReverseSort(DataListState state, string key) =>
-        state with { Sort = [.. SortOf(state).Select(s => s.Key == key ? s with { Descending = !s.Descending } : s)], Page = 1, Cursor = null };
+        state with { Sort = (DataListSort[])[.. SortOf(state).Select(s => s.Key == key ? s with { Descending = !s.Descending } : s)], Page = 1, Cursor = null };
 
     /// <summary>The state with <paramref name="key"/> moved <paramref name="offset"/> places in the sort (negative is earlier), kept inside the list. First page.</summary>
     /// <param name="state">The state to start from.</param>
@@ -117,7 +117,7 @@ public sealed partial class DataListContext<TItem>
     /// <param name="key">The key of the sortable field.</param>
     /// <param name="descending">The direction.</param>
     public DataListState WithSort(DataListState state, string key, bool descending = false) =>
-        state with { Sort = [new DataListSort(key, descending)], Page = 1, Cursor = null };
+        state with { Sort = (DataListSort[])[new DataListSort(key, descending)], Page = 1, Cursor = null };
 
     /// <summary>The state with the sort restored to the schema's default sort (or no sort when the schema has none), on the first page.</summary>
     /// <param name="state">The state to start from.</param>

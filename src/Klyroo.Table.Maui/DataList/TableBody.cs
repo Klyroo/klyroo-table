@@ -74,10 +74,10 @@ internal static class TableBody
         var columns = context.TableColumns();
         if (columns.Count > 0)
         {
-            return [.. columns.Select(c => (c.ResolvedTitle, c.ReadText(item, schema, culture) ?? "")).Where(f => f.Item2.Length > 0 || true)];
+            return ((string, string)[])[.. columns.Select(c => (c.ResolvedTitle, c.ReadText(item, schema, culture) ?? "")).Where(f => f.Item2.Length > 0 || true)];
         }
         if (schema is null) return [];
-        return [.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => (TableValues.Humanize(f.Key), schema.FormatField(item, f.Key, null, culture) ?? ""))];
+        return ((string, string)[])[.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => (TableValues.Humanize(f.Key), schema.FormatField(item, f.Key, null, culture) ?? ""))];
     }
 
     /// <summary>The check box of a row or a group, with its accessible name.</summary>

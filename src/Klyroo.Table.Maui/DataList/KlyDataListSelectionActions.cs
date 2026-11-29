@@ -124,7 +124,7 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
         {
             var trigger = new TableButton(null, KlyIconNames.Ellipsis, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { AccessibleName = messages.ActionsMore, Margin = new Thickness(0, 0, 8, 0) };
             var menu = new KlyDropdownMenu { Content = trigger, Placement = KlyPlacement.TopStart, AccessibleName = messages.ActionsMore };
-            menu.Items = [.. rest.Select(a => new KlyMenuItem { Label = a.Label, Value = a.Key, Icon = a.Icon, IsEnabled = !IsDisabled(a, describe), Color = a.Color.Equals(KlyColor.Neutral) ? default(KlyColor?) : a.Color })];
+            menu.Items = (KlyMenuItem[])[.. rest.Select(a => new KlyMenuItem { Label = a.Label, Value = a.Key, Icon = a.Icon, IsEnabled = !IsDisabled(a, describe), Color = a.Color.Equals(KlyColor.Neutral) ? default(KlyColor?) : a.Color })];
             menu.ItemSelected += (_, item) => _ = Choose(item.Value ?? item.Label);
             Overflow = menu;
             row.Children.Add(menu);

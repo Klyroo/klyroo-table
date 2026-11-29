@@ -41,7 +41,7 @@ internal sealed class TableRowActionRunner<TItem>
         var children = action.Children;
         if (children is { Count: > 0 })
         {
-            var below = ancestors is null ? [action] : (IReadOnlyList<DataListRowAction<TItem>>)[.. ancestors, action];
+            var below = ancestors is null ? (DataListRowAction<TItem>[])[action] : (DataListRowAction<TItem>[])[.. ancestors, action];
             var visible = children.Any(c => StateOf(row, c, context, below).Visible);
             var ownDisabled = action.Disabled?.Invoke(context) ?? false;
             var disabled = inheritedDisabled || ownDisabled;

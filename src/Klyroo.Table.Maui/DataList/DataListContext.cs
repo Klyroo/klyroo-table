@@ -143,7 +143,7 @@ public sealed partial class DataListContext<TItem>
         state with { Search = "", Filters = _schema?.DefaultState.Filters ?? [], Page = 1, Cursor = null };
 
     /// <summary>Replaces a single row in the loaded result in place by its schema <c>RowKey</c>, without querying the source again.</summary>
-    public bool UpdateRow(TItem item) => item is not null && UpdateRows([item]) > 0;
+    public bool UpdateRow(TItem item) => item is not null && UpdateRows((TItem[])[item]) > 0;
 
     /// <summary>Replaces matching rows in the loaded result in place by their schema <c>RowKey</c>, without querying the source again.</summary>
     public int UpdateRows(IEnumerable<TItem> items)
