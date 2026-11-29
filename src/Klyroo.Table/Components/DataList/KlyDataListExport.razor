@@ -175,7 +175,14 @@
         if (await _module is not { } module) throw new InvalidOperationException("The browser side of the export is not available here: handle OnExport to save the file.");
         // The bytes go to the browser as a stream, not as one big string through the interop message.
         using var reference = new DotNetStreamReference(new MemoryStream(result.ToBytes()), leaveOpen: false);
-        await module.InvokeVoidAsync("downloadStream", result.FileName, reference, result.MimeType);
+        try
+        {
+            await module.InvokeVoidAsync("downloadStream", result.FileName, reference, result.MimeType);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException)
+        {
+            // The circuit disconnected or cancelled during browser download.
+        }
     }
 
     private async Task<IJSObjectReference?> ImportAsync()

@@ -6,8 +6,8 @@ This page lists where Klyroo.Table runs, what each render mode changes, and what
 
 | Package | Target | `IsTrimmable` | `IsAotCompatible` | Supported platforms |
 | :--- | :--- | :--- | :--- | :--- |
-| `Klyroo.Table.Core` | `net10.0` | `true` | `true` | any platform .NET 10 runs on |
-| `Klyroo.Table` | `net10.0` | `true` | not set | `browser`, `ios`, `android`, `maccatalyst`, `windows` |
+| `Klyroo.Table.Core` | `net11.0` | `true` | `true` | any platform .NET 11 runs on |
+| `Klyroo.Table` | `net11.0` | `true` | not set | `browser`, `ios`, `android`, `maccatalyst`, `windows` |
 
 CI builds `Klyroo.Table.Core` with the AOT and trimming analyzers on every change. It does not publish or run anything with NativeAOT, and it does not run `Klyroo.Table` in a MAUI app.
 

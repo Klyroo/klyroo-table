@@ -83,7 +83,7 @@ The generic controls are written in C#. In XAML a generic type can only be the r
 
 ## Build
 
-This project is not part of `Klyroo.Table.slnx`: it needs the MAUI workload. It targets `net10.0` (the unit tests run on it) and `net10.0-android`, plus iOS and Mac Catalyst outside Linux and Windows on Windows. A machine whose MAUI workload is the .NET 11 one builds with `-p:KlyrooMauiTfm=net11.0`.
+This project is not part of `Klyroo.Table.slnx`: it needs the MAUI workload. It targets `net11.0` (the unit tests run on it) and `net11.0-android`, plus iOS and Mac Catalyst outside Linux and Windows on Windows.
 
 ```bash
 dotnet test --project tests/Klyroo.Table.Maui.Tests

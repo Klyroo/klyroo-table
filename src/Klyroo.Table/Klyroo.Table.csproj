@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Klyroo.Table</RootNamespace>
     <PackageId>Klyroo.Table</PackageId>
     <PackageTags>klyroo;blazor;datagrid;data-grid;table;grid;filter;paging;virtualization;maui</PackageTags>
@@ -8,6 +8,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);BL0007</NoWarn>
     <IsTrimmable>true</IsTrimmable>
+    <!-- .NET 11 StaticWebAssets generates buildTransitive/$(PackageId).targets; we ship our own that imports ../build/Klyroo.Table.targets. -->
+    <StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>true</StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Klyroo.Table.Core\Klyroo.Table.Core.csproj" />

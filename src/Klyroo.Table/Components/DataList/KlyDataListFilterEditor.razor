@@ -401,7 +401,6 @@
     private Task OnSearch(string? value)
     {
         _search = value ?? "";
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
