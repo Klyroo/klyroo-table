@@ -37,7 +37,7 @@ code readable, keep the `export` list at the end, and run `node --test tests/js/
 
 ## Documentation site
 
-`README.md` and the pages of `docs/` are published as a site at https://klyroo.github.io/klyroo-table/ by `.github/workflows/docs.yml`, on every push to `main` that touches them. The site reads the files as they are (the title of a page is its first heading), so edit the Markdown. What the Markdown cannot say is in `docs/site.yml`: the title and tagline of the home page, the install command, the NuGet packages linked from the header, the order and grouping of the pages and the accent color. The site itself is built from the klyroo-stack repository (`docs-site/`, whose README lists every setting).
+`README.md` and the pages of `docs/` are published as a site at https://table.klyroo.xyz/ by `.github/workflows/docs.yml`, on every push to `main` that touches them. The site reads the files as they are (the title of a page is its first heading), so edit the Markdown. What the Markdown cannot say is in `docs/site.yml`: the title and tagline of the home page, the install command, the NuGet packages linked from the header, the order and grouping of the pages and the accent color. The site itself is built from the klyroo-stack repository (`docs-site/`, whose README lists every setting).
 
 Preview it from the folder that holds this repository, `klyroo-stack` and `klyroo-ui`:
 
