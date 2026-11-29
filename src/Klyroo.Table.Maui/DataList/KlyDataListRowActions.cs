@@ -120,7 +120,7 @@ public class KlyDataListRowActions<TItem> : DataListPartBase<TItem>
             foreach (var action in groups[i])
             {
                 var state = runner.StateOf(context.Key, action, context, ancestors);
-                IReadOnlyList<KlyMenuItem>? children = action.Children is { Count: > 0 } ? MenuItems(action.Children, runner, context, [.. ancestors, action]) : null;
+                IReadOnlyList<KlyMenuItem>? children = action.Children is { Count: > 0 } ? MenuItems(action.Children, runner, context, (DataListRowAction<TItem>[])[.. ancestors, action]) : null;
                 items.Add(new KlyMenuItem
                 {
                     Label = action.Label,

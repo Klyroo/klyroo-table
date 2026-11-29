@@ -28,11 +28,11 @@ public sealed partial class DataListContext<TItem>
 
     /// <summary>The key of every filter of the schema that has an editor, in the order the schema declares them.</summary>
     internal IReadOnlyList<string> EditableFilterKeys =>
-        _schema is null ? [] : [.. _schema.FilterKeys.Where(k => _schema.TryGetFilter(k, out var filter) && HasEditor(filter))];
+        _schema is null ? [] : (string[])[.. _schema.FilterKeys.Where(k => _schema.TryGetFilter(k, out var filter) && HasEditor(filter))];
 
     /// <summary>The rules of the state that belong to a filter of the schema, in the order of the state.</summary>
     internal IReadOnlyList<FilterRule> ActiveFilters =>
-        _schema is null ? [] : [.. _state.Filters.Where(r => _schema.TryGetFilter(r.Key, out _))];
+        _schema is null ? [] : (FilterRule[])[.. _state.Filters.Where(r => _schema.TryGetFilter(r.Key, out _))];
 
     internal FilterRule? RuleFor(string key) => _state.Filters.FirstOrDefault(r => r.Key == key);
 
@@ -95,7 +95,7 @@ public sealed partial class DataListContext<TItem>
         {
             if (FilterOf(key) is not { RemoteOptions: { Resolver: { } resolver } }) continue;
             var wanted = new List<string>();
-            if (RuleFor(key) is { Value: { } value }) wanted.AddRange(value is FilterValue.Text t ? [t.Value] : value is FilterValue.List list ? list.Values : []);
+            if (RuleFor(key) is { Value: { } value }) wanted.AddRange(value is FilterValue.Text t ? (string[])[t.Value] : value is FilterValue.List list ? list.Values : []);
             var missing = wanted.Distinct(StringComparer.Ordinal).Where(v => !KnowsLabel(key, v) && _labelAttempts.Add((key, v))).ToList();
             if (missing.Count == 0) continue;
             try

@@ -20,9 +20,10 @@ public sealed partial class DataListContext<TItem>
 
     /// <summary>The effective state of every keyed column of the table in its active order.</summary>
     public IReadOnlyList<DataListColumnState> ColumnStates =>
-    [
-        .. OrderedColumns().Where(c => c.ResolvedKey is not null).Select(c => new DataListColumnState(c.ResolvedKey!, c.ResolvedTitle, IsVisible(c), c.Required, EffectivePin(c), EffectiveWidth(c))),
-    ];
+        (DataListColumnState[])
+        [
+            .. OrderedColumns().Where(c => c.ResolvedKey is not null).Select(c => new DataListColumnState(c.ResolvedKey!, c.ResolvedTitle, IsVisible(c), c.Required, EffectivePin(c), EffectiveWidth(c))),
+        ];
 
     /// <summary>Whether any column visibility, order, pinning or width currently differs from the columns' defaults.</summary>
     public bool HasCustomColumnPreferences => _visibleOverrides.Count > 0 || _pinOverrides.Count > 0 || _widthOverrides.Count > 0 || _order is not null;

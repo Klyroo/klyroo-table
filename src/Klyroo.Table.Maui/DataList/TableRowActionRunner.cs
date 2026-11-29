@@ -66,7 +66,7 @@ internal sealed class TableRowActionRunner<TItem>
     {
         foreach (var action in actions)
         {
-            if (action.Key == key) return (action, [.. path]);
+            if (action.Key == key) return (action, (DataListRowAction<TItem>[])[.. path]);
             if (action.Children is not { Count: > 0 }) continue;
             path.Add(action);
             var found = Search(action.Children, key, path);

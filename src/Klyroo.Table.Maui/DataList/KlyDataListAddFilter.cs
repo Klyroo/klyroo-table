@@ -54,7 +54,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
     internal string? Picked => _picked;
 
     /// <summary>The filters that are not on and have an editor.</summary>
-    internal IReadOnlyList<string> Available => Context is null ? [] : [.. Context.EditableFilterKeys.Where(k => Context.RuleFor(k) is null)];
+    internal IReadOnlyList<string> Available => Context is null ? [] : (string[])[.. Context.EditableFilterKeys.Where(k => Context.RuleFor(k) is null)];
 
     /// <summary>Picks a filter, as a tap on its name does.</summary>
     /// <param name="key">The key of the filter.</param>

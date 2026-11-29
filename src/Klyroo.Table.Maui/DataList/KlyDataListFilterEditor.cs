@@ -239,7 +239,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
     private FilterRule? OptionRule()
     {
         if (_selected.Count == 0 && !_includeEmpty) return null;
-        FilterValue value = _op == FilterOperator.Is && _selected.Count == 1 ? new FilterValue.Text(_selected[0]) : new FilterValue.List([.. _selected]);
+        FilterValue value = _op == FilterOperator.Is && _selected.Count == 1 ? new FilterValue.Text(_selected[0]) : new FilterValue.List((string[])[.. _selected]);
         return new FilterRule(Key, _op, value, _includeEmpty);
     }
 
