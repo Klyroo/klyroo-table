@@ -2,8 +2,6 @@
 
 Every filter of a data list as a collapsible section, as a sidebar or in a slideover on a phone, with the same editors, limits and history as the filter tags.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-filter-panel)
-
 ## Examples
 
 ### Filter panel

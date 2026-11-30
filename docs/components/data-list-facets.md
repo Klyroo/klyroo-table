@@ -2,8 +2,6 @@
 
 Counts next to the options of a filter (facets) and option filters that load their options from a remote source.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-facets)
-
 ## Examples
 
 ### Counts on filters (facets)

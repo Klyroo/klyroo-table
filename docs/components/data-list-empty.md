@@ -2,8 +2,6 @@
 
 The empty state of a data list: a localized title and hint, an icon and room for actions.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-empty)
-
 ## Examples
 
 ### Default texts

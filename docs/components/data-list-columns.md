@@ -2,8 +2,6 @@
 
 The column panel of a data list: show or hide columns, show or hide them all, reorder by dragging or with buttons, pin to either edge, resize by pointer or keyboard, and remember it all in a cookie that the server reads at the first paint.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-columns)
-
 ## Examples
 
 ### Column panel, pinning, resize and cookie persistence
