@@ -2,8 +2,6 @@
 
 A table of rows loaded in memory, from a provider or from a database query (a Queryable, run asynchronously by the Klyroo.Table.EntityFrameworkCore adapter), with search, sortable columns, pagination, a result count, loading, empty and error states, and its state in the URL. Filters, counts, the filter panel and selection have their own pages.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list)
-
 ## Examples
 
 ### In-memory list with a schema

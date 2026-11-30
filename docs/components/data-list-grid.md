@@ -2,8 +2,6 @@
 
 Grid layout of cards (KlyDataListGrid), layout switch between Table and Grid views (KlyDataListLayoutSwitch, synced with l=table|grid in the URL), compact phone summary rows (DataListRowSummary) with KlyDataListViewToggle, visual row grouping (DataListGroupBy and KlyDataListGroupHeader), hierarchical tree rows (DataListTree), footer totals and column aggregations (DataListSummaries), and a toolbar sort menu (KlyDataListSortMenu).
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-grid)
-
 ## Examples
 
 ### Table, Summary rows, Groups, Tree rows, Footer summaries and Grid views with layout switch, view toggle and sort menu

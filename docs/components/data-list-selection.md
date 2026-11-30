@@ -2,8 +2,6 @@
 
 Row selection, a bar of bulk actions with an every-result scope and a toolbar menu of actions, for a list in memory and for a provider. Interactive only.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-selection)
-
 ## Examples
 
 ### Rows in memory

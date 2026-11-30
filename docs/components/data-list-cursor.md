@@ -2,8 +2,6 @@
 
 Keyset cursor paging with an infinite loader (automatic scroll sentinel or manual Load more, inline retry on error, link fallback in static SSR) and opt-in row virtualization.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-cursor)
-
 ## Examples
 
 ### Cursor paging (manual)

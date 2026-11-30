@@ -2,8 +2,6 @@
 
 Filters of a data list: filter tags with an editor in a popover, the Add filter menu, Clear filters, text, option, yes / no, number and date filters, in Live or Submit mode. Statically rendered the tags are links and the editors GET forms.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/data-list-filters)
-
 ## Examples
 
 ### Filters
