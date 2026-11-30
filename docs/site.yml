@@ -42,6 +42,20 @@ nav:
   - group: How-to guides
     pages:
       - guides
+  - components
+# BEGIN generated components navigation
+  - group: All components
+    pages:
+      - components/data-list
+      - components/data-list-filters
+      - components/data-list-filter-panel
+      - components/data-list-facets
+      - components/data-list-selection
+      - components/data-list-cursor
+      - components/data-list-columns
+      - components/data-list-grid
+      - components/data-list-empty
+# END generated components navigation
   - group: Reference
     pages:
       - page: api-reference
