@@ -4,9 +4,38 @@ Data lists for Blazor and .NET MAUI Blazor Hybrid: a table and a card grid with 
 
 [![CI](https://github.com/klyroo/klyroo-table/actions/workflows/ci.yml/badge.svg)](https://github.com/klyroo/klyroo-table/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Klyroo.Table.svg)](https://www.nuget.org/packages/Klyroo.Table)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-table/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-table/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-table.klyroo.xyz-00d8ff)](https://table.klyroo.xyz/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-table/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-table/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+
+[![The Klyroo.Table playground: a data list of 200 employees with search, filters and sortable columns, the knobs on the left and the Razor code on the right](https://raw.githubusercontent.com/Klyroo/klyroo-table/main/.github/assets/playground-light.png)](https://klyroo.xyz/playground/table/)
+
+**[Documentation](https://table.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/table/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md)
 
 A list page needs search, filters, sort, paging and URL state wired to a data source, and it needs them again on the next page. `KlyDataList` holds that state, loads rows from memory, an `IQueryable` or any asynchronous provider, and shares it with parts you compose: table, grid, search field, filter tags, pagination. The state lives in the query string, so the same markup works in static server rendering (links and forms) and in the interactive render modes. The request and filter model comes from [Klyroo.Query](https://github.com/klyroo/klyroo-query) and the controls are [Klyroo.UI](https://github.com/klyroo/klyroo-ui) components.
+
+## Why Klyroo.Table
+
+One `<KlyDataList>` and a schema give you the list page you would otherwise rebuild on every screen, and the parts that usually get skipped come with it:
+
+- **The URL is the state.** Search, filters, sort, page and layout round-trip through the query string, so the Back button, a bookmarked link and a page rendered without JavaScript all show the same rows.
+- **Requests are checked against the schema.** A hand-edited URL that sorts or filters on a field the schema does not allow is cleaned before it reaches your `IQueryable`, so the list never runs a query you did not declare.
+- **It degrades instead of breaking.** In static server rendering the controls become links and GET forms; in the interactive modes the same markup adds selection and bulk actions.
+- **Export is safe by default.** CSV export escapes cells that a spreadsheet would run as formulas and uses the delimiter of the user's culture.
+- **It speaks the user's language.** Message tables ship for 12 locales, and every text can be replaced through `KlyrooTableOptions.Messages`.
+
+The [playground](https://klyroo.xyz/playground/table/) runs the real component in your browser over 200 sample rows: switch the parts on and off and the Razor code beside it follows.
+
+## What you can build
+
+| You want | Start with |
+| :--- | :--- |
+| A customer list read from a database through EF Core | [Query a database with EF Core](docs/guides.md#query-a-database-with-ef-core) |
+| A list that pages through your own HTTP API | [Load rows from your own API](docs/guides.md#load-rows-from-your-own-api) |
+| Faceted filters with a count beside each option | [Filter rows and show counts](docs/guides.md#filter-rows-and-show-counts) |
+| A back-office grid with checkboxes and bulk actions | [Select rows and run actions](docs/guides.md#select-rows-and-run-actions) |
+| Row editing in a drawer or a modal | [Edit a row in a drawer or a modal](docs/guides.md#edit-a-row-in-a-drawer-or-a-modal) |
+| Grouped rows with totals, or a tree of rows | [Group rows, total columns and show a tree](docs/guides.md#group-rows-total-columns-and-show-a-tree) |
+| An infinite feed of thousands of rows | [Page by cursor and virtualize a long table](docs/guides.md#page-by-cursor-and-virtualize-a-long-table) |
+| Columns your users can hide, reorder, pin and resize | [Let users choose their columns](docs/guides.md#let-users-choose-their-columns) |
 
 ## Features
 
@@ -36,13 +65,13 @@ For native .NET MAUI apps without a `BlazorWebView`, the repository also include
 
 To use the library in an app:
 
-- **The .NET 11 SDK**, and an app that targets `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
+- **The .NET 10 or .NET 11 SDK**, and an app that targets `net10.0` or `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
 - **A Blazor app** for `Klyroo.Table`: a Blazor Web App or a .NET MAUI Blazor Hybrid app. Selection, the selection bar and actions need an interactive render mode (Interactive Server, WebAssembly or Auto); in static server rendering, sorting, filtering and paging work through links and GET forms. In a WebAssembly or Auto app, register the services in the server project and in the `.Client` project.
 - **Klyroo.UI set up in the app.** `Klyroo.Table` brings the Klyroo.UI package, and `AddKlyrooTable()` registers its services, but the layout still needs the Klyroo.UI stylesheets in `<head>` and `<KlyApp>` around the body, as described in the [Klyroo.UI installation](https://github.com/klyroo/klyroo-ui#installation).
 - **Klyroo.Query** for the list state; `Klyroo.Table` brings it. To run lists against a database through EF Core, add `Klyroo.Query.EntityFrameworkCore` (EF Core 10.0.15 or later). To cut days in the user's time zone in static server rendering, add `Klyroo.UI.Server` and call `AddKlyrooServer()`.
 - **A browser with the native popover API**, which Klyroo.UI uses: Chrome and Edge 114, Safari 17 or Firefox 125, or later. In a .NET MAUI app, that means iOS or Mac Catalyst 17, or an Android System WebView 114 or later.
 - **Network access on the first build** only if your app self-hosts web fonts (`KlyrooFont`), uses icons outside the built-in set, or compiles Tailwind (`KlyrooTailwind`): the build downloads them once and caches them under `obj/klyroo`. Node.js is not needed.
-- **`Klyroo.Table.Core`** alone (the tree model) runs in any .NET 11 app.
+- **`Klyroo.Table.Core`** alone (the tree model) runs in any .NET 10 or .NET 11 app.
 
 To build this repository you need the .NET 11 SDK (a newer SDK works too, see `global.json`) and clones of `klyroo-query` and `klyroo-ui` in the same parent folder: some projects reference them by relative path (`../klyroo-query/...`). See [Contributing](https://github.com/klyroo/klyroo-table/blob/main/CONTRIBUTING.md).
 
@@ -142,7 +171,7 @@ Without child content the list renders a default layout: a search field (when th
 
 ## Compatibility
 
-- .NET 11 SDK.
+- .NET 10 and .NET 11: the packages target `net10.0` and `net11.0`, and building this repository needs the .NET 11 SDK (`global.json`).
 - Blazor Web App in static server rendering, Interactive Server, WebAssembly or Auto. In static rendering the controls are links and GET forms; selection and actions need an interactive render.
 - .NET MAUI Blazor Hybrid: the package declares `browser`, `ios`, `android`, `maccatalyst` and `windows` as supported platforms. This repository has no MAUI app or test that runs it.
 - NativeAOT and trimming: `Klyroo.Table.Core` sets `IsAotCompatible` and `IsTrimmable`, and CI builds it with the AOT and trimming analyzers. `Klyroo.Table` sets `IsTrimmable` only.
@@ -160,15 +189,25 @@ Klyroo is a family of independent .NET libraries that compose. Each one has its 
 | [Klyroo.Form](https://github.com/klyroo/klyroo-form) | Schema-driven forms, validation and wizards |
 | [Klyroo.Dashboard](https://github.com/klyroo/klyroo-dashboard) | Dashboard controller, filters and Blazor blocks: stats, gauges, charts, tables and feeds |
 | [Klyroo.Display](https://github.com/klyroo/klyroo-display) | Code highlighting, secret and file list components, media player controls and file preview |
-| [Klyroo.Spreadsheet](https://github.com/klyroo/klyroo-spreadsheet) | Import wizard for CSV, TSV and pasted data, with column and value mapping |
+| [Klyroo.Spreadsheet](https://github.com/klyroo/klyroo-spreadsheet) | Import wizard for CSV, TSV, Excel and pasted data, with column and value mapping |
 | [Klyroo.Agent](https://github.com/klyroo/klyroo-agent) | Bridge that lets AI agents read and act on Klyroo forms, dashboards and imports |
 | [Klyroo.Hotkey](https://github.com/klyroo/klyroo-hotkey) | Server-side .NET client for Hotkey cloud browsers, human handoffs and signed webhooks |
 | [Klyroo.Stack](https://github.com/klyroo/klyroo-stack) | Meta-package, MCP documentation server and `dotnet new` templates |
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](https://github.com/klyroo/klyroo-table/blob/main/CONTRIBUTING.md) before opening a pull request, and follow the
-[code of conduct](https://github.com/klyroo/klyroo-table/blob/main/CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-table/blob/main/SECURITY.md).
+Klyroo.Table is built in the open, and a contribution of any size helps, from a typo in a guide to a new kind of column. A few places to start:
+
+- **Pick a [good first issue](https://github.com/Klyroo/klyroo-table/issues?q=is%3Aopen+label%3A%22good+first+issue%22).** Each one names the files to touch and how to check the result, and you can ask questions on the issue itself.
+- **Review a translation.** Only the English and French message tables have been reviewed by a native speaker (`KlyToolsLocales.ReviewedCodes`). If you read Arabic, Chinese, Dutch, German, Italian, Japanese, Portuguese, Russian or Spanish, a review of one file in `src/Klyroo.Table.Core/Localization/Locales` is a complete pull request.
+- **Improve the documentation.** Every page of [table.klyroo.xyz](https://table.klyroo.xyz/) has an "Edit this page" link to its Markdown file in `docs/`.
+- **Report what surprised you.** A bug report with a minimal reproduction, or a question in [Discussions](https://github.com/Klyroo/klyroo-table/discussions), shows us where the library or its docs fall short.
+
+[CONTRIBUTING.md](https://github.com/klyroo/klyroo-table/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-table/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-table/blob/main/SECURITY.md).
+
+The [contributor graph](https://github.com/Klyroo/klyroo-table/graphs/contributors) lists everyone who has helped build Klyroo.Table.
+
+[![Contributors to Klyroo.Table](https://contrib.rocks/image?repo=Klyroo/klyroo-table)](https://github.com/Klyroo/klyroo-table/graphs/contributors)
 
 ## License
 
