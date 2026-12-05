@@ -205,7 +205,7 @@ Klyroo.Table is built in the open, and a contribution of any size helps, from a 
 
 [CONTRIBUTING.md](https://github.com/klyroo/klyroo-table/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-table/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-table/blob/main/SECURITY.md).
 
-The [contributor graph](https://github.com/Klyroo/klyroo-table/graphs/contributors) lists everyone who has helped build Klyroo.Table, and new names appear below once a first pull request is merged:
+The [contributor graph](https://github.com/Klyroo/klyroo-table/graphs/contributors) lists everyone who has helped build Klyroo.Table.
 
 [![Contributors to Klyroo.Table](https://contrib.rocks/image?repo=Klyroo/klyroo-table)](https://github.com/Klyroo/klyroo-table/graphs/contributors)
 

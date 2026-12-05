@@ -11,11 +11,11 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Fix a small, well-scoped problem | Issues labelled [good first issue](https://github.com/Klyroo/klyroo-table/issues?q=is%3Aopen+label%3A%22good+first+issue%22) | Each one names the files involved and how to check the result. Comment on it to say you are taking it. |
 | Review a translation | `src/Klyroo.Table.Core/Localization/Locales` | Only `en` and `fr` are listed in `KlyToolsLocales.ReviewedCodes`. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
 | Improve the docs | `README.md` and `docs/` | Every page of [table.klyroo.xyz](https://table.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
-| Add a test | `tests/Klyroo.Table.Tests` (bUnit) and `tests/js` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
+| Add a test | `tests/Klyroo.Table.Tests` (bUnit), `tests/Klyroo.Table.Maui.Tests` and `tests/js` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
 | Bring the native MAUI views closer to Blazor | `src/Klyroo.Table.Maui` | The native controls mirror the Blazor components; a missing parameter or a different behavior is a good issue to open, then fix. |
-| Help someone else | [Discussions](https://github.com/Klyroo/klyroo-table/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer an hour. |
+| Help someone else | [Discussions](https://github.com/Klyroo/klyroo-table/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer time. |
 
-For anything larger than a bug fix (a new component, a new parameter, a change of behavior), open an issue or a discussion first so the design is agreed before you write code. That conversation is short, and it avoids a pull request that cannot be merged as written.
+For anything larger than a bug fix (a new component, a new parameter, a change of behavior), open an issue or a discussion first so the design is agreed before you write code. That conversation avoids a pull request that cannot be merged as written.
 
 ## Your first pull request
 
@@ -23,7 +23,7 @@ For anything larger than a bug fix (a new component, a new parameter, a change o
 
    ```bash
    mkdir klyroo && cd klyroo
-   for r in ui query table form dashboard display spreadsheet agent stack; do
+   for r in ui query table form dashboard display spreadsheet agent hotkey stack; do
      git clone https://github.com/klyroo/klyroo-$r.git
    done
    cd klyroo-table
@@ -70,6 +70,7 @@ flowchart LR
 | `src/Klyroo.Table/wwwroot` | The browser module (see below), the storage and download helpers, and the stylesheets. |
 | `src/Klyroo.Table.Maui` | The native .NET MAUI views over `Klyroo.Table.Core` and `Klyroo.UI.Maui`. It needs the MAUI workload and is not in `Klyroo.Table.slnx`. |
 | `tests/Klyroo.Table.Tests` | bUnit tests of the components and xUnit tests of the core. |
+| `tests/Klyroo.Table.Maui.Tests` | Tests of the native MAUI views on the plain .NET target, without a device. |
 | `tests/js` | `node --test` tests of the browser module. |
 | `examples/HeadlessTableExample` | A console app that uses `Klyroo.Table.Core` alone. |
 | `docs/` | The pages of [table.klyroo.xyz](https://table.klyroo.xyz/). `docs/api-reference.md` is generated: do not edit it by hand. |
@@ -100,7 +101,7 @@ A few rules keep the README and the site in agreement:
 - The site does not render raw HTML, so write plain Markdown.
 - The home page reads the `Features` list, the `Packages` table and the `Klyroo ecosystem` table of the README: keep their headings and their shape.
 - A line made only of linked images (the badges, the screenshot, the contributors) is shown on GitHub and left out of the site, which has its own header and demonstration.
-- Images in the README use absolute `https://raw.githubusercontent.com/...` addresses: the site does not serve files from the repository.
+- Images use absolute `https://` addresses, and an image stored in the repository is linked through `https://raw.githubusercontent.com/...`: the site does not serve files from the repository.
 
 Preview it from the folder that holds this repository, `klyroo-stack` and `klyroo-ui`:
 
@@ -134,7 +135,7 @@ The build of the site stops on a link, an anchor or a file that leads nowhere, s
 - **Public API.** Every public type and member has XML documentation. A change to a public API is called out in the pull request; a breaking one needs a `BREAKING CHANGE:` footer and an entry in `CHANGELOG.md`.
 - **Documentation.** Update `README.md` and `docs/` when behavior or usage changes. Examples must compile against the real API: never document an API that does not exist.
 - **Changelog.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for any user-visible change.
-- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, formatting and packaging.
+- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, and packaging. CI also reports formatting without failing on it yet, so run `dotnet format` on the files you touched.
 
 ## Review
 
@@ -142,7 +143,7 @@ A maintainer reviews every pull request. Expect questions about the public API, 
 
 ## Versioning and releases
 
-Klyroo.Table follows [Semantic Versioning](https://semver.org/). While the version is `0.x`, minor versions may contain breaking changes, always listed in the changelog. The version lives in `build/Version.props` (`VersionPrefix` / `VersionSuffix`) and is the same in the nine Klyroo repositories, which release together. Maintainers release by bumping it in each of them, moving the `Unreleased` changelog entries under the new version, and running `build/tag-release.sh` from klyroo-stack: it checks that every repository is clean, on an up-to-date `main`, at that version and with a changelog section for it, then `--tag` creates the `v<version>` tags without pushing them. Pushing the tags starts the release workflows. Each one waits for the same tag in the sibling repositories and builds them at that tag, checks that the tag matches the version, builds, tests, packs, and waits for approval before publishing to NuGet and creating the GitHub Release.
+Klyroo.Table follows [Semantic Versioning](https://semver.org/). While the version is `0.x`, minor versions may contain breaking changes, always listed in the changelog. The version lives in `build/Version.props` (`VersionPrefix` / `VersionSuffix`) and is the same in the ten Klyroo repositories, which release together. Maintainers release by bumping it in each of them, moving the `Unreleased` changelog entries under the new version, and running `build/tag-release.sh` from klyroo-stack: it checks that every repository is clean, on an up-to-date `main`, at that version and with a changelog section for it, then `--tag` creates the `v<version>` tags without pushing them. Pushing the tags starts the release workflows. Each one waits for the same tag in the sibling repositories and builds them at that tag, checks that the tag matches the version, builds, tests, packs, and waits for approval before publishing to NuGet and creating the GitHub Release.
 
 ## Issues
 
@@ -153,6 +154,6 @@ Klyroo.Table follows [Semantic Versioning](https://semver.org/). While the versi
 
 ## Recognition
 
-Every contributor appears in the contributors section of the README and in the [contributor graph](https://github.com/Klyroo/klyroo-table/graphs/contributors) of the repository once their first pull request is merged.
+Once your first pull request is merged, your name appears in the [contributor graph](https://github.com/Klyroo/klyroo-table/graphs/contributors) of the repository, and in the contributors image of the README the next time contrib.rocks refreshes it.
 
 By contributing you agree that your contribution is licensed under the [MIT License](./LICENSE) and that you follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
