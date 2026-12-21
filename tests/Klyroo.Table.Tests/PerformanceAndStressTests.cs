@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Klyroo.Query;
 using Klyroo.Table;
 using Xunit;
@@ -14,7 +13,7 @@ public sealed class PerformanceAndStressTests
         .RowLabel(x => x.Name));
 
     [Fact]
-    public void DataListTree_BuildTree_flattens_1000_nodes_across_3_levels_in_subsecond_time()
+    public void DataListTree_BuildTree_flattens_1000_nodes_across_3_levels_reading_the_children_of_each_node_once()
     {
         var id = 1;
         var roots = new List<TreeNodeItem>();
@@ -31,13 +30,21 @@ public sealed class PerformanceAndStressTests
             roots.Add(new TreeNodeItem(id++, $"Root-{r}", children));
         }
 
-        var tree = new DataListTree<TreeNodeItem> { Children = x => x.Children, DefaultExpandedDepth = 3 };
-        var sw = Stopwatch.StartNew();
+        // The cost is counted in reads of the children, not in time: a time bound fails on a build machine busy with other jobs.
+        var reads = 0;
+        var tree = new DataListTree<TreeNodeItem>
+        {
+            Children = x =>
+            {
+                reads++;
+                return x.Children;
+            },
+            DefaultExpandedDepth = 3,
+        };
         var (builtRoots, flat) = tree.BuildTree(roots, Schema);
-        sw.Stop();
 
         Assert.Equal(10, builtRoots.Count);
         Assert.Equal(1010, flat.Count);
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"Tree build took too long: {sw.Elapsed}");
+        Assert.Equal(1010, reads);
     }
 }
