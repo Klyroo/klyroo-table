@@ -28,6 +28,7 @@ All notable changes to this project are documented in this file. The format foll
 - Large lists: ticking a row, expanding a tree row or any other render that keeps the same result no longer runs the in-memory query again for the footer, recomputes the footer summaries, rebuilds the tree or rebuilds the row keys. They are computed once per result and column set.
 - A virtualized table with summary rows counts them in `aria-rowcount`, and each footer row carries its `aria-rowindex` after the last row of data, so a screen reader announces the right number of rows and the position of a total.
 - `SelectedItems`, the rows a bulk action receives and its `SelectedKeys` come in the order the rows were ticked, as documented. Before, a row ticked after another was unticked could take that row's place.
+- A `Sum` or `Average` summary past the largest decimal (about 7.9e28) no longer throws an `OverflowException` while the footer renders: a sum no decimal holds is left empty (as a `double` summary that does not fit already was), and an average that fits is still shown.
 
 ### Changed
 
