@@ -20,6 +20,9 @@ public sealed class DataListController<TItem> : IDisposable
     private bool _dropFacets;
     private bool _disposed;
     private int _pagesLoaded = 1;
+    // The row keys of the rows LoadMoreAsync appended to last (_keysOf), so the next page checks its rows against them without reading the key of every row on screen again.
+    private HashSet<string>? _keys;
+    private IReadOnlyList<TItem>? _keysOf;
 
     /// <summary>Creates a controller.</summary>
     /// <param name="schema">What a request may ask for; also names the sortable fields.</param>
@@ -305,6 +308,8 @@ public sealed class DataListController<TItem> : IDisposable
             LoadedRequest = request;
             _pagesLoaded = pages;
             _dropFacets = false;
+            _keys = null;
+            _keysOf = null;
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested || version != Volatile.Read(ref _version))
         {
@@ -488,7 +493,12 @@ public sealed class DataListController<TItem> : IDisposable
             // A row the source repeats on a later page (it moved while the user was scrolling, or the cursor overlaps) stays where it first appeared.
             var combined = new List<TItem>(previous.Items.Count + page.Items.Count);
             combined.AddRange(previous.Items);
-            AppendDistinct(combined, KeysOf(previous.Items), page.Items);
+            // The keys of the rows on screen are the ones kept from the last page appended, as long as those rows are still the ones on screen (no load, no UpdateRows since).
+            var keys = ReferenceEquals(_keysOf, previous.Items) ? _keys : KeysOf(previous.Items);
+            _keysOf = null;
+            AppendDistinct(combined, keys, page.Items);
+            _keys = keys;
+            _keysOf = combined;
             Result = new DataListResult<TItem>(combined, page.TotalCount ?? previous.TotalCount, page.NextCursor, previous.Facets ?? page.Facets);
             ResultVersion++;
             _pagesLoaded++;

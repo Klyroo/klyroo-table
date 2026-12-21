@@ -23,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 - CSV export: a field or column declared `object` is checked by the type of each value again (a number is not escaped, a string is); typed fields keep the declared-type rule.
 - A tree whose data lists a row among its own descendants (`a.Children` holds `b`, `b.Children` holds `a`) no longer recurses until the process dies of a stack overflow when the schema has no `RowKey`: the repeated ancestor is left out at that place.
 - Remote filter counts: counts asked for before the search changed are no longer written into the counts of the new search when they arrive after another count request has started.
+- Cursor paging ("load more"): appending a page reads the key of the new rows only, instead of every row already loaded, so the cost of a page no longer grows with the rows on screen.
 
 ### Changed
 
