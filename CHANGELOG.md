@@ -26,6 +26,7 @@ All notable changes to this project are documented in this file. The format foll
 - Cursor paging ("load more"): appending a page reads the key of the new rows only, instead of every row already loaded, so the cost of a page no longer grows with the rows on screen.
 - A typed column whose path meets a null (`t => t.Owner!.Name` on a row without an owner) reads an empty cell by testing the path first, instead of catching one `NullReferenceException` per row in every render, summary and export.
 - Large lists: ticking a row, expanding a tree row or any other render that keeps the same result no longer runs the in-memory query again for the footer, recomputes the footer summaries, rebuilds the tree or rebuilds the row keys. They are computed once per result and column set.
+- A virtualized table with summary rows counts them in `aria-rowcount`, and each footer row carries its `aria-rowindex` after the last row of data, so a screen reader announces the right number of rows and the position of a total.
 
 ### Changed
 

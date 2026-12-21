@@ -25,6 +25,8 @@
             var entries = Context.IsInitial || empty ? null : (treeActive ? TreeRowEntries() : RowEntries());
             var groups = grouping ? GroupRowEntries() : null;
             var virtualizing = IsVirtualized && !summaryActive && !grouping && !treeActive && entries is { Count: > 0 };
+            // The footer rows count in aria-rowcount and carry their aria-rowindex after the last row of data: a virtualized table holds only some rows, so the reader is told where each one sits.
+            var footerScopes = !Context.IsInitial && !empty && HasActiveSummaries(columns) ? EffectiveSummaryScopes() : null;
             var resizing = Resizable && !summaryActive && Context.IsInteractive;
             var showColgroup = !summaryActive && (resizing || columns.Any(c => c.Width is not null));
             var pinStart = !summaryActive && columns.Any(c => c.Pinned == DataListPin.Start);
@@ -108,7 +110,7 @@
                 }
                 else
                 {
-                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + 1 : null)">
+                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + 1 + (footerScopes?.Count ?? 0) : null)">
                     @if (Caption is not null)
                     {
                         <caption class="@_slots["caption"]">@Caption</caption>
@@ -271,15 +273,16 @@
                             }
                         }
                     </tbody>
-                    @if (!Context.IsInitial && !empty && HasActiveSummaries(columns))
+                    @if (footerScopes is not null)
                     {
-                        var scopes = EffectiveSummaryScopes();
+                        var scopes = footerScopes;
+                        var footerIndex = virtualizing ? entries!.Count + 2 : 0;
                         <tfoot class="@_slots["tfoot"]" data-slot="tfoot" aria-busy="@(_summaryLoading ? "true" : null)">
                             @foreach (var scope in scopes)
                             {
                                 var scopeRows = RowsForSummaryScope(scope);
                                 var scopeLabel = SummaryScopeLabel(scope, scopes.Count > 1);
-                                <tr @key="@("tfoot:" + scope)" class="@_slots["tfootRow"]" data-slot="summary-footer-row" data-scope="@SummaryScopeKey(scope)">
+                                <tr @key="@("tfoot:" + scope)" class="@_slots["tfootRow"]" data-slot="summary-footer-row" data-scope="@SummaryScopeKey(scope)" aria-rowindex="@(virtualizing ? footerIndex++ : null)">
                                     @if (detailing)
                                     {
                                         <td class="@SelectFooterClass(pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)"></td>
