@@ -110,7 +110,7 @@
                 }
                 else
                 {
-                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + 1 + (footerScopes?.Count ?? 0) : null)">
+                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + 1 + (footerScopes?.Count ?? 0) : null)" role="@(GridKeys ? "grid" : null)" data-kly-grid="@(GridKeys ? "true" : null)">
                     @if (Caption is not null)
                     {
                         <caption class="@_slots["caption"]">@Caption</caption>
@@ -344,6 +344,7 @@
     private ElementReference _root;
     private bool _watching;
     private bool _keepingFocus;
+    private bool _gridKeys;
     private bool _checkedPhone;
     private bool _subscribedSelectionForSummary;
     private bool _summaryLoading;
@@ -442,6 +443,17 @@
     /// with many loaded rows. Interactive only: static renders and prerenders draw regular rows without virtualization.
     /// </summary>
     [Parameter] public bool Virtualize { get; set; }
+
+    /// <summary>
+    /// How the keyboard moves through the table (<see cref="DataListKeyboardNavigation.None"/> by default). <see cref="DataListKeyboardNavigation.Grid"/> makes it an ARIA grid with one cell
+    /// in the Tab order (a roving tabindex): the arrows move from cell to cell, Home and End go to the ends of the row and, with Ctrl, of the table, PageUp and PageDown move by a screen
+    /// of rows, and Enter or Space on a cell of a row with <see cref="OnRowClick"/> activates it. With <see cref="Virtualize"/>, a row that is not rendered yet is scrolled to and focused
+    /// once it is. Keys typed in a field, a menu or a column resize handle are left alone, and the toggles of a <see cref="Tree"/> or a detail row keep ArrowLeft and ArrowRight.
+    /// Controls inside a cell stay in the Tab order. Interactive only; the summary view (<see cref="RowSummary"/>) is a list, not a grid.
+    /// </summary>
+    [Parameter] public DataListKeyboardNavigation KeyboardNavigation { get; set; }
+
+    private bool GridKeys => KeyboardNavigation == DataListKeyboardNavigation.Grid && Context.IsInteractive && !Context.SummaryViewActive;
 
     /// <summary>Height in pixels of one row when <see cref="Virtualize"/> is on. Without it, follows <see cref="DataListDensity"/> (36, 44 or 60 px).</summary>
     [Parameter] public float? ItemSize { get; set; }
@@ -562,6 +574,11 @@
             _keepingFocus = true;
             _ = KeepVirtualFocusAsync();
         }
+        if (!_gridKeys && GridKeys)
+        {
+            _gridKeys = true;
+            _ = GridNavigationAsync();
+        }
         var signature = string.Join('|', Context.Columns.Select(c => $"{c.EffectiveKey}:{c.Visible}:{c.EffectiveTitle}:{c.HasSummary}"));
         if (signature != Context.ColumnsSignature)
         {
@@ -590,6 +607,19 @@
         try
         {
             await JS.InvokeVoidAsync("Klyroo.tools.keepVirtualFocus", _root);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
+            // No browser side (a test, a circuit that ended).
+        }
+    }
+
+    // The keys of the grid mode are handled in the browser (no round trip per key): the root listens once, whatever table it holds later.
+    private async Task GridNavigationAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("Klyroo.tools.gridNavigation", _root);
         }
         catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
         {

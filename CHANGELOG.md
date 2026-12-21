@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - `Klyroo.Table.Maui` (source only for now): native .NET MAUI controls (no WebView) for every data list component, `KlyDataList<TItem>` and its parts, over the same engine as the Blazor ones.
+- `KlyDataListTable.KeyboardNavigation="Grid"` (`DataListKeyboardNavigation`, opt-in): the table becomes an ARIA grid (`role="grid"`) with a roving tabindex; the arrows move from cell to cell, Home and End go to the ends of the row and, with Ctrl, of the table, PageUp and PageDown move by a screen of rows, and Enter or Space on a cell activates a clickable row. With `Virtualize`, a row that is not rendered yet is scrolled to and focused once it is. Fields, menus, resize handles and the toggles of trees and detail rows keep their keys; controls inside a cell stay in the Tab order.
 
 ### Changed
 

@@ -1,0 +1,235 @@
+// Run with: node --test tests/js/*.test.mjs
+// The grid keyboard mode of the table (KeyboardNavigation="Grid"). The DOM is a minimal stand-in: a scrolling root, a table, rows and cells, with the few selectors the script uses.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+let frames = [];
+globalThis.requestAnimationFrame = callback => frames.push(callback);
+const runFrames = () => {
+    const now = frames;
+    frames = [];
+    now.forEach(f => f());
+};
+
+// Matches the simple selectors the script asks for: "tag", "[attr]", "[attr=value]", "tag[attr]", "tag:not([attr=value])", lists of them separated by commas.
+function hasAll(element, attributes) {
+    for (const [, name, value] of attributes.matchAll(/\[([^=\]]+)(?:=([^\]]*))?\]/g)) {
+        if (!element.hasAttribute(name)) return false;
+        if (value !== undefined && element.getAttribute(name) !== value.replace(/"/g, '')) return false;
+    }
+    return true;
+}
+
+function matches(element, selector) {
+    return selector.split(',').some(part => {
+        const m = /^([a-z]*)((?:\[[^\]]+\])*)((?::not\(\[[^\]]+\]\))*)$/i.exec(part.trim());
+        if (!m) return false;
+        if (m[1] && m[1].toLowerCase() !== element.tagName.toLowerCase()) return false;
+        if (!hasAll(element, m[2])) return false;
+        for (const [, inner] of m[3].matchAll(/:not\((\[[^\]]+\])\)/g)) if (hasAll(element, inner)) return false;
+        return true;
+    });
+}
+
+globalThis.Element = class Element {
+    constructor(tagName, attributes = {}) {
+        this.tagName = tagName.toUpperCase();
+        this.attributes = new Map(Object.entries(attributes));
+        this.children = [];
+        this.parentElement = null;
+        this.listeners = {};
+    }
+
+    append(...children) {
+        for (const child of children) {
+            child.parentElement = this;
+            this.children.push(child);
+        }
+        return this;
+    }
+
+    getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
+
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
+
+    removeAttribute(name) { this.attributes.delete(name); }
+
+    hasAttribute(name) { return this.attributes.has(name); }
+
+    closest(selector) {
+        for (let e = this; e; e = e.parentElement) if (matches(e, selector)) return e;
+        return null;
+    }
+
+    contains(other) {
+        for (let e = other; e; e = e.parentElement) if (e === this) return true;
+        return false;
+    }
+
+    *descendants() {
+        for (const child of this.children) {
+            yield child;
+            yield* child.descendants();
+        }
+    }
+
+    querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+
+    querySelectorAll(selector) { return [...this.descendants()].filter(e => matches(e, selector)); }
+
+    addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
+
+    getBoundingClientRect() { return { height: 40 }; }
+
+    focus() { document.activeElement = this; }
+
+    get rows() { return [...this.descendants()].filter(e => e.tagName === 'TR'); }
+
+    get cells() { return this.children.filter(e => e.tagName === 'TD' || e.tagName === 'TH'); }
+
+    get cellIndex() { return this.parentElement.cells.indexOf(this); }
+};
+
+globalThis.document = { activeElement: null, cookie: '', addEventListener() {}, querySelector() { return null; } };
+globalThis.getComputedStyle = element => ({ direction: element.getAttribute('dir') === 'rtl' ? 'rtl' : 'ltr' });
+
+const { gridMove, gridNavigation, rowActivation } = await import('../../src/Klyroo.Table/wwwroot/Klyroo.Table.lib.module.js');
+
+const row = (cells, attributes = {}, tag = 'td') => new Element('tr', attributes).append(...Array.from({ length: cells }, (_, i) => new Element(tag, { 'data-col': String(i) })));
+
+// A table of a header and `body` rows of three cells, inside a root 200 px high (five rows of 40 px: a page is four rows).
+function grid({ body = 4, virtual = null, attributes = {} } = {}) {
+    const root = new Element('div', { 'data-slot': 'table-root' });
+    root.clientHeight = 200;
+    root.scrollTop = 0;
+    const table = new Element('table', { role: 'grid', 'data-kly-grid': 'true', ...attributes });
+    const head = new Element('thead').append(row(3, virtual ? { 'aria-rowindex': '1' } : {}, 'th'));
+    const tbody = new Element('tbody');
+    const indexes = virtual?.rendered ?? Array.from({ length: body }, (_, i) => i + 2);
+    for (const index of indexes) tbody.append(row(3, virtual ? { 'aria-rowindex': String(index), 'data-slot': 'row' } : { 'data-slot': 'row' }));
+    if (virtual) table.setAttribute('aria-rowcount', String(virtual.count));
+    table.append(head, tbody);
+    root.append(table);
+    gridNavigation(root);
+    return { root, table, tbody };
+}
+
+const press = (root, target, key, extra = {}) => {
+    const event = { key, target, preventDefault() { this.defaultPrevented = true; }, defaultPrevented: false, ...extra };
+    for (const listener of root.listeners.keydown ?? []) listener(event);
+    return event;
+};
+
+const cellAt = (table, r, c) => table.rows[r].cells[c];
+
+test('the arrows move between cells and stop at the edges', () => {
+    assert.deepEqual(gridMove('ArrowRight', { row: 2, col: 0 }, { rows: 5, cols: 3 }), { row: 2, col: 1 });
+    assert.deepEqual(gridMove('ArrowRight', { row: 2, col: 2 }, { rows: 5, cols: 3 }), { row: 2, col: 2 });
+    assert.deepEqual(gridMove('ArrowLeft', { row: 2, col: 0 }, { rows: 5, cols: 3 }), { row: 2, col: 0 });
+    assert.deepEqual(gridMove('ArrowDown', { row: 5, col: 1 }, { rows: 5, cols: 3 }), { row: 5, col: 1 });
+    assert.deepEqual(gridMove('ArrowUp', { row: 1, col: 1 }, { rows: 5, cols: 3 }), { row: 1, col: 1 });
+    assert.equal(gridMove('a', { row: 2, col: 0 }, { rows: 5, cols: 3 }), null);
+});
+
+test('right to left text swaps the horizontal arrows', () => {
+    assert.deepEqual(gridMove('ArrowLeft', { row: 2, col: 0 }, { rows: 5, cols: 3 }, { rtl: true }), { row: 2, col: 1 });
+    assert.deepEqual(gridMove('ArrowRight', { row: 2, col: 1 }, { rows: 5, cols: 3 }, { rtl: true }), { row: 2, col: 0 });
+});
+
+test('Home and End go to the ends of the row, and with Ctrl to the first and last row', () => {
+    assert.deepEqual(gridMove('Home', { row: 3, col: 2 }, { rows: 9, cols: 4 }), { row: 3, col: 0 });
+    assert.deepEqual(gridMove('End', { row: 3, col: 0 }, { rows: 9, cols: 4 }), { row: 3, col: 3 });
+    assert.deepEqual(gridMove('Home', { row: 3, col: 2 }, { rows: 9, cols: 4 }, { ctrlKey: true }), { row: 1, col: 0 });
+    assert.deepEqual(gridMove('End', { row: 3, col: 0 }, { rows: 9, cols: 4 }, { ctrlKey: true }), { row: 9, col: 3 });
+});
+
+test('PageUp and PageDown move by a page of rows and stop at the first and last row', () => {
+    assert.deepEqual(gridMove('PageDown', { row: 2, col: 1 }, { rows: 100, cols: 3, page: 10 }), { row: 12, col: 1 });
+    assert.deepEqual(gridMove('PageDown', { row: 95, col: 1 }, { rows: 100, cols: 3, page: 10 }), { row: 100, col: 1 });
+    assert.deepEqual(gridMove('PageUp', { row: 5, col: 1 }, { rows: 100, cols: 3, page: 10 }), { row: 1, col: 1 });
+});
+
+test('the first cell is the one Tab reaches, and a move takes the Tab stop with it', () => {
+    const { root, table } = grid();
+    assert.equal(cellAt(table, 0, 0).getAttribute('tabindex'), '0');
+
+    const event = press(root, cellAt(table, 0, 0), 'ArrowDown');
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(document.activeElement, cellAt(table, 1, 0));
+    assert.equal(cellAt(table, 1, 0).getAttribute('tabindex'), '0');
+    assert.equal(cellAt(table, 0, 0).getAttribute('tabindex'), '-1');
+    assert.equal(table.querySelectorAll('[data-kly-grid-cell]').length, 1);
+
+    press(root, cellAt(table, 1, 0), 'End');
+    assert.equal(document.activeElement, cellAt(table, 1, 2));
+    press(root, cellAt(table, 1, 2), 'End', { ctrlKey: true });
+    assert.equal(document.activeElement, cellAt(table, 4, 2));
+    press(root, cellAt(table, 4, 2), 'PageUp');
+    assert.equal(document.activeElement, cellAt(table, 0, 2));
+});
+
+test('keys typed in a field, on a resize handle or with Alt are left alone, and the toggles of a tree keep their arrows', () => {
+    const { root, table } = grid();
+    const field = new Element('input', { type: 'text' });
+    cellAt(table, 1, 1).append(field);
+    assert.equal(press(root, field, 'ArrowDown').defaultPrevented, false);
+
+    const handle = new Element('div', { 'data-slot': 'col-resize' });
+    cellAt(table, 0, 1).append(handle);
+    assert.equal(press(root, handle, 'ArrowRight').defaultPrevented, false);
+
+    const toggle = new Element('button', { 'data-slot': 'tree-toggle' });
+    cellAt(table, 1, 0).append(toggle);
+    assert.equal(press(root, toggle, 'ArrowRight').defaultPrevented, false);
+    assert.equal(press(root, toggle, 'ArrowDown').defaultPrevented, true);
+    assert.equal(document.activeElement, cellAt(table, 2, 0));
+
+    assert.equal(press(root, cellAt(table, 2, 0), 'ArrowDown', { altKey: true }).defaultPrevented, false);
+    assert.equal(press(root, cellAt(table, 2, 0), 'c', { ctrlKey: true }).defaultPrevented, false);
+});
+
+test('a control inside a cell moves the focus like its cell', () => {
+    const { root, table } = grid();
+    const box = new Element('input', { type: 'checkbox' });
+    cellAt(table, 2, 0).append(box);
+    press(root, box, 'ArrowRight');
+    assert.equal(document.activeElement, cellAt(table, 2, 1));
+});
+
+test('a virtualized row out of the window is scrolled to and focused once it is rendered', () => {
+    // Rows 10 to 14 of 100 are rendered (each 40 px high).
+    const { root, table, tbody } = grid({ virtual: { count: 100, rendered: [10, 11, 12, 13, 14] } });
+    const last = table.rows.find(r => r.getAttribute('aria-rowindex') === '14');
+
+    const event = press(root, last.cells[1], 'ArrowDown');
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(root.scrollTop, 40);
+    assert.notEqual(document.activeElement?.parentElement?.getAttribute('aria-rowindex'), '15');
+
+    // Virtualize renders the next row.
+    tbody.append(row(3, { 'aria-rowindex': '15', 'data-slot': 'row' }));
+    runFrames();
+    assert.equal(document.activeElement.parentElement.getAttribute('aria-rowindex'), '15');
+    assert.equal(document.activeElement.cellIndex, 1);
+});
+
+test('Ctrl+End in a virtualized table goes to the last row of the count, not of the window', () => {
+    const { root, table, tbody } = grid({ virtual: { count: 100, rendered: [2, 3, 4] } });
+    press(root, table.rows[1].cells[0], 'End', { ctrlKey: true });
+    assert.equal(root.scrollTop, 98 * 40);
+    tbody.append(row(3, { 'aria-rowindex': '100', 'data-slot': 'row' }));
+    runFrames();
+    assert.equal(document.activeElement.parentElement.getAttribute('aria-rowindex'), '100');
+    assert.equal(document.activeElement.cellIndex, 2);
+});
+
+test('Enter on a cell of a clickable row activates the row in the grid mode only', () => {
+    const { table } = grid();
+    const r = table.rows[1];
+    r.setAttribute('data-clickable', 'true');
+    const enter = { key: 'Enter', target: r.cells[1], preventDefault() {} };
+    assert.equal(rowActivation(enter, 'key')?.row, r);
+
+    table.removeAttribute('data-kly-grid');
+    assert.equal(rowActivation(enter, 'key'), null);
+});
