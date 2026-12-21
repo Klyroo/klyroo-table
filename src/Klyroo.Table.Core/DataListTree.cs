@@ -80,7 +80,7 @@ public sealed class DataListTree<TItem>
     public DataListTree() { }
 
     /// <summary>
-    /// Extracts the child items of a row. Null items and nodes whose key duplicates an earlier node in the tree are skipped.
+    /// Extracts the child items of a row. Null items, nodes whose key duplicates an earlier node in the tree and rows that are one of their own ancestors (a cycle in the data) are skipped.
     /// </summary>
     public required Func<TItem, IEnumerable<TItem>?> Children { get; init; }
 
@@ -107,7 +107,8 @@ public sealed class DataListTree<TItem>
 
     /// <summary>
     /// Builds the tree of nodes for the given top-level rows, reading each row's children with <see cref="Children"/>. Each node is keyed by the row key of
-    /// <paramref name="schema"/> when it has one (and the key is not empty), else by its position in the walk; a row whose key was already seen is skipped, with its children.
+    /// <paramref name="schema"/> when it has one (and the key is not empty), else by its position in the walk; a row whose key was already seen is skipped, with its children, and so is
+    /// a row listed among the children of one of its descendants (the same instance), so data with a cycle ends.
     /// </summary>
     /// <param name="rootItems">The top-level rows.</param>
     /// <param name="schema">The schema that gives each row its key. Optional; without a row key every row gets a key from its position.</param>
@@ -121,6 +122,9 @@ public sealed class DataListTree<TItem>
         var seenKeys = new HashSet<string>(StringComparer.Ordinal);
         var allNodes = new List<DataListTreeNode<TItem>>(rootItems.Count * 2);
         var autoIndex = 0;
+        // The rows on the path from the root to the level being built. A row that lists one of them among its children (a cycle in the data) is skipped: without a row key
+        // nothing else tells the repeat, and the walk would never end. A row listed under two parents is not a cycle and shows under both.
+        var ancestors = typeof(TItem).IsValueType ? null : new HashSet<object>(ReferenceEqualityComparer.Instance);
 
         string ResolveKey(TItem item)
         {
@@ -144,7 +148,7 @@ public sealed class DataListTree<TItem>
             var valid = new List<(string Key, TItem Item)>(items.Count);
             foreach (var item in items)
             {
-                if (item is null) continue;
+                if (item is null || (ancestors is not null && ancestors.Contains(item))) continue;
                 var key = ResolveKey(item);
                 if (!seenKeys.Add(key)) continue;
                 valid.Add((key, item));
@@ -165,7 +169,9 @@ public sealed class DataListTree<TItem>
                     IReadOnlyList<bool> childContinuations = depth == 0
                         ? []
                         : [.. continuations, !isLast];
+                    ancestors?.Add(item!);
                     node.Children = BuildLevel(rawChildren, depth + 1, node, currentRootIndex, childContinuations);
+                    ancestors?.Remove(item!);
                 }
 
                 nodes.Add(node);
