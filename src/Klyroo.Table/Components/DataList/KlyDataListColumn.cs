@@ -16,6 +16,7 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
 {
     private Expression<Func<TItem, TValue>>? _compiledFrom;
     private Func<TItem, TValue>? _compiled;
+    private Func<TItem, bool>? _hasNull;
 
     /// <summary>The value of a cell as an expression, <c>@(e =&gt; e.Name)</c>: the cell shows it, formatted with <see cref="KlyDataListColumnBase{TItem}.Format"/>.</summary>
     [Parameter, EditorRequired] public Expression<Func<TItem, TValue>> Property { get; set; } = default!;
@@ -56,13 +57,20 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
         return DataListSummaryCalculator.Compute<TItem, TValue>(Summary, rows, TryRead, format, culture);
     }
 
-    // A null along the path (e.Department.Name with no department) is an empty cell, like the in-memory executor reads it.
+    // A null along the path (e.Department.Name with no department) is an empty cell, like the in-memory executor reads it. A path of members is checked before it is read, so a column
+    // where many rows have no department does not throw (and catch) once per row and per render; any other expression is read as written and its null caught.
     private bool TryRead(TItem item, out TValue value)
     {
         if (!ReferenceEquals(_compiledFrom, Property))
         {
             _compiled = Property.Compile();
+            _hasNull = CompileNullCheck(Property);
             _compiledFrom = Property;
+        }
+        if (_hasNull is not null && _hasNull(item))
+        {
+            value = default!;
+            return false;
         }
         try
         {
@@ -74,6 +82,31 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
             value = default!;
             return false;
         }
+    }
+
+    // For a chain of members from the row (e => e.Department.Manager.Name): whether the row or a link before the last member is null. Null for any other expression.
+    private static Func<TItem, bool>? CompileNullCheck(Expression<Func<TItem, TValue>> property)
+    {
+        var body = property.Body;
+        while (body is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } convert) body = convert.Operand;
+        var links = new List<Expression>();
+        while (body is MemberExpression { Expression: { } owner })
+        {
+            links.Add(owner);
+            body = owner;
+        }
+        if (links.Count == 0 || body != property.Parameters[0]) return null;
+        Expression? test = null;
+        // From the row outwards, so that each link is read only once the one before it is known not to be null.
+        for (var i = links.Count - 1; i >= 0; i--)
+        {
+            var link = links[i];
+            Expression? isNull = !link.Type.IsValueType
+                ? Expression.ReferenceEqual(link, Expression.Constant(null, link.Type))
+                : Nullable.GetUnderlyingType(link.Type) is not null ? Expression.Equal(link, Expression.Constant(null, link.Type)) : null;
+            if (isNull is not null) test = test is null ? isNull : Expression.OrElse(test, isNull);
+        }
+        return test is null ? null : Expression.Lambda<Func<TItem, bool>>(test, property.Parameters).Compile();
     }
 
     private protected override void Validate()
