@@ -16,6 +16,9 @@
 }
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private SlotSet _slots = default!;
     private ElementReference _root;
     private RenderFragment? _content;

@@ -55,6 +55,9 @@
 </div>
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private static readonly DataListLayout[] DefaultOrder = [DataListLayout.Table, DataListLayout.Grid];
     private SlotSet _slots = default!;
 

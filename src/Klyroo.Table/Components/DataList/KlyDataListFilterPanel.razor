@@ -84,6 +84,9 @@
 }
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private readonly string _titleId = NewId("dl-filter-panel");
     private readonly FilterDraftScope _scope = new();
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);

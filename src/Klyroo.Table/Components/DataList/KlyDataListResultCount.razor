@@ -6,6 +6,9 @@
 <p class="@_slots["resultCount"]" data-slot="result-count" role="status" aria-live="polite" aria-atomic="true" @attributes="AdditionalAttributes">@Text</p>
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private SlotSet _slots = default!;
 
     protected override void OnParametersSet() =>

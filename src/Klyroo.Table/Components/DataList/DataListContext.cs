@@ -15,10 +15,24 @@ public sealed partial class DataListContext<TItem>
 
     internal DataListContext(KlyDataList<TItem> owner) => _owner = owner;
 
-    /// <summary>Raised when the state, the rows or a flag change. It can run on any thread: from a component, go through <c>InvokeAsync</c> before rendering.</summary>
+    /// <summary>
+    /// Raised when the state, the rows, a flag or the selection change. It can run on any thread: from a component, go through <c>InvokeAsync</c> before rendering.
+    /// A part that does not show the selection can listen to less: see <see cref="DataListPartBase{TItem}"/>.
+    /// </summary>
     public event Action? Changed;
 
-    internal void NotifyChanged() => Changed?.Invoke();
+    // The parts of the list listen here and, when they show the selection, to SelectionChanged: a ticked box renders only what shows it. Changed, which code outside the
+    // library may listen to, is still raised for both.
+    internal event Action? PartsChanged;
+
+    internal void NotifyChanged()
+    {
+        PartsChanged?.Invoke();
+        Changed?.Invoke();
+    }
+
+    // The ticked rows or the bulk scope changed (SelectionChanged was raised): only the listeners of Changed are told here.
+    internal void NotifySelectionChanged() => Changed?.Invoke();
 
     internal Task EnsureLoadedAsync() => _owner.EnsureLoadedAsync();
 

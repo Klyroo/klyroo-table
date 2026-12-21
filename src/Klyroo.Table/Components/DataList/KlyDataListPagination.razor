@@ -59,6 +59,9 @@
 }
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private const int Sentinel = 999_999;
     private readonly string _id = NewId("dl-ps");
     private SlotSet _slots = default!;

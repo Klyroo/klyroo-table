@@ -159,7 +159,7 @@ public partial class KlyDataList<TItem>
         _bulkScope = scope;
         _bulkRequest = scope == DataListActionScope.All ? Controller?.LoadedRequest : null;
         SelectionChanged?.Invoke();
-        _context.NotifyChanged();
+        _context.NotifySelectionChanged();
     }
 
     // The keys in the order of the visible rows on screen (respecting group order and skipping collapsed groups), from the anchor of a shift-click to the row clicked.
@@ -208,7 +208,7 @@ public partial class KlyDataList<TItem>
     private void PublishSelection()
     {
         SelectionChanged?.Invoke();
-        _context.NotifyChanged();
+        _context.NotifySelectionChanged();
         if (SelectedKeysChanged.HasDelegate) _ = SelectedKeysChanged.InvokeAsync(_selection.Snapshot());
     }
 
@@ -224,7 +224,7 @@ public partial class KlyDataList<TItem>
         _selectionDirty = true;
         ReconcileSelection();
         SelectionChanged?.Invoke();
-        _context.NotifyChanged();
+        _context.NotifySelectionChanged();
     }
 
     // The result changed (a page, a sort, a search, a filter, a refresh, new rows): the selection keeps only the rows it may still hold.

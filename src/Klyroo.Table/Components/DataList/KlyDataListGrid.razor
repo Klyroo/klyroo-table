@@ -105,6 +105,9 @@
 </Defer>
 
 @code {
+    // The boxes of the cards, the select-all box and the group headers listen to the selection themselves: a ticked box does not render the grid again.
+    internal override bool RendersOnSelection => false;
+
     private SlotSet _slots = default!;
 
     /// <summary>Template for rendering the body of each card in the grid. When <see langword="null"/>, renders the visible columns or schema fields as label/value pairs.</summary>

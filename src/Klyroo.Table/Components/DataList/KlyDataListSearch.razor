@@ -47,6 +47,9 @@ else
 }
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private readonly string _id = NewId("dl-search");
     private readonly HashSet<string> _written = [];
     private SlotSet _slots = default!;

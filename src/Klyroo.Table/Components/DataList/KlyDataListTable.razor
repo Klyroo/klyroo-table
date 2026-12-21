@@ -334,6 +334,10 @@
     </Defer>
 
 @code {
+    // The boxes of the rows, the select-all box and the group headers listen to the selection themselves, and a footer with a Selection scope renders on SelectionChanged
+    // (OnSummarySelectionChanged): a ticked box does not render the table again.
+    internal override bool RendersOnSelection => false;
+
     private SlotSet _slots = default!;
     private SlotSet _sizedSlots = default!;
     private int _parentRenders;
