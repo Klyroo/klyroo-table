@@ -32,6 +32,7 @@ All notable changes to this project are documented in this file. The format foll
 - Grid layout: a card is built again only for a new result, a change of the columns or of the selection column, or a render of the page, not for every render of the grid (a ticked box, a loading flag), like the rows of the table.
 - Ticking a row renders only what shows the selection (the boxes, the select-all box, the selection bar, the export menu, the group headers, a footer of the selection): the table, the grid, the pagination, the search, the filters and the other parts of the library no longer render for it. A part that derives from `DataListPartBase` still renders on a change of the selection, and `DataListContext.Changed` is still raised for it.
 - Grouping: the groups are ordered with the label of each group made once, instead of formatting both labels at every comparison of the sort.
+- A data list asks the `ILoggerFactory` for its logger once, instead of at every load, count and remote option request.
 
 ### Changed
 

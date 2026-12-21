@@ -169,7 +169,22 @@
 
     internal CancellationToken LifetimeToken => _lifetime.Token;
 
-    internal ILogger? Logger => (Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?.CreateLogger("Klyroo.Table.DataList");
+    // Asked for once: every load, count and remote option of the list passes it on, and a factory may build a logger (and look up its filters) at each call.
+    private ILogger? _logger;
+    private bool _loggerResolved;
+
+    internal ILogger? Logger
+    {
+        get
+        {
+            if (!_loggerResolved)
+            {
+                _logger = (Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?.CreateLogger("Klyroo.Table.DataList");
+                _loggerResolved = true;
+            }
+            return _logger;
+        }
+    }
 
     internal DataListSchema<TItem>? CurrentSchema => _schema;
 
