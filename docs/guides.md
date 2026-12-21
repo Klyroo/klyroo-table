@@ -776,6 +776,8 @@ Cursor paging asks the source for the page after the last row seen, which stays 
 
 Virtualization is interactive only (static renders and prerenders draw every loaded row), uses fixed single-line row heights from the density (36, 44 or 60 px, or `ItemSize`), and puts the table in a scroll box of its own (`max-h-[32rem]` by default, change it with `Ui` or the theme). It is skipped while the table shows groups, a tree or the phone summary rows. Statically rendered, the infinite loader is a link to the next cursor, so paging works without JavaScript. Use `DataListPagingMode.None` to load every matching row at once, only for lists you know are small or virtualized.
 
+To move through a long table with the keyboard, set `KeyboardNavigation="DataListKeyboardNavigation.Grid"` on it. The table becomes an ARIA grid with one cell in the Tab order: the arrows move from cell to cell, Home and End go to the ends of the row (with Ctrl, to the first and last row), PageUp and PageDown move by a screen of rows, and Enter or Space on a cell of a row with `OnRowClick` activates it. A virtualized table scrolls to a row that is not rendered yet and focuses it once it is. Fields, menus, column resize handles and the toggles of trees and detail rows keep their own keys, and controls inside a cell stay in the Tab order. The mode is off by default and interactive only.
+
 ## Let users choose their columns
 
 Goal: users show, hide, reorder, pin and resize columns, and keep their choice.
