@@ -98,12 +98,14 @@ public sealed partial class DataListContext<TItem>
             _countAttempts.Clear();
             _valueCountsFor = loaded;
         }
+        // The counts this call adds belong to this scope: one that started over meanwhile (another search loaded, and another call counted under it) does not take them.
+        var scope = _valueCountsFor;
         var missing = values.Distinct(StringComparer.Ordinal).Where(v => !(_valueCounts.TryGetValue(key, out var m) && m.ContainsKey(v)) && _countAttempts.Add((key, v))).ToList();
         if (missing.Count == 0) return;
         try
         {
             var facet = await controller.LoadFacetValuesAsync(key, missing, cancellationToken).ConfigureAwait(true);
-            if (facet is null || !CountsHold)
+            if (facet is null || !ReferenceEquals(scope, _valueCountsFor) || !CountsHold)
             {
                 foreach (var v in missing) _countAttempts.Remove((key, v));
                 return;
