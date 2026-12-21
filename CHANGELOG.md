@@ -31,6 +31,7 @@ All notable changes to this project are documented in this file. The format foll
 - A `Sum` or `Average` summary past the largest decimal (about 7.9e28) no longer throws an `OverflowException` while the footer renders: a sum no decimal holds is left empty (as a `double` summary that does not fit already was), and an average that fits is still shown.
 - Grid layout: a card is built again only for a new result, a change of the columns or of the selection column, or a render of the page, not for every render of the grid (a ticked box, a loading flag), like the rows of the table.
 - Ticking a row renders only what shows the selection (the boxes, the select-all box, the selection bar, the export menu, the group headers, a footer of the selection): the table, the grid, the pagination, the search, the filters and the other parts of the library no longer render for it. A part that derives from `DataListPartBase` still renders on a change of the selection, and `DataListContext.Changed` is still raised for it.
+- Grouping: the groups are ordered with the label of each group made once, instead of formatting both labels at every comparison of the sort.
 
 ### Changed
 

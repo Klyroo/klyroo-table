@@ -224,8 +224,9 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
         var sortedBuckets = new List<Bucket>(buckets.Values);
         if (emptyBucket is not null) sortedBuckets.Add(emptyBucket);
         var ranks = BuildRanks();
+        foreach (var bucket in sortedBuckets) bucket.Rank = RankOf(bucket, ranks);
         var structured = _field is not null && schema is not null && schema.FieldInfos.FirstOrDefault(f => f.Key == _field)?.HasStructuredValue == true;
-        sortedBuckets.Sort((a, b) => CompareBuckets(a, b, ranks, schema, structured, culture));
+        sortedBuckets.Sort((a, b) => CompareBuckets(a, b, schema, structured, culture));
 
         var result = new List<DataListGroup<TItem>>(sortedBuckets.Count);
         foreach (var bucket in sortedBuckets)
@@ -296,7 +297,7 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
     }
 
     private string FormatLabel(Bucket bucket, DataListSchema<TItem>? schema, CultureInfo culture) =>
-        _key is null
+        bucket.Label ??= _key is null
             ? schema?.FormatField(bucket.First, _field!, null, culture)?.Trim() ?? ""
             : bucket.Value is IFormattable f ? f.ToString(null, culture) : bucket.Value?.ToString() ?? "";
 
@@ -321,13 +322,12 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
     private int CompareBuckets(
         Bucket a,
         Bucket b,
-        (Dictionary<Boxed, int> Values, int? Empty)? ranks,
         DataListSchema<TItem>? schema,
         bool structured,
         CultureInfo culture)
     {
-        int? rankA = RankOf(a, ranks);
-        int? rankB = RankOf(b, ranks);
+        var rankA = a.Rank;
+        var rankB = b.Rank;
         if (rankA is { } ra && rankB is { } rb) return ra.CompareTo(rb);
         if (rankA is not null) return -1;
         if (rankB is not null) return 1;
@@ -384,5 +384,10 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
         public int DiscoveryIndex { get; } = discoveryIndex;
         public List<TItem> Items { get; } = [];
         public List<string> RowKeys { get; } = [];
+
+        // Read once per group, not once per comparison of the sort: formatting a value (a date, a number in the culture, a field of the schema) costs far more than comparing two texts.
+        public string? Label { get; set; }
+
+        public int? Rank { get; set; }
     }
 }
