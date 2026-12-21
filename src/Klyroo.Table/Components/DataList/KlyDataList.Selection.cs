@@ -322,11 +322,18 @@ public partial class KlyDataList<TItem>
     /// <summary>The request for every row the list matches: the one on screen without paging and facets.</summary>
     internal DataListRequest? AllResultsRequest => Controller?.LoadedRequest is { } request ? request with { Paging = DataListPaging.None.Instance, Facets = [] } : null;
 
+    // The rows of the last filtered summary, with what they were computed from: the footer asks on every render of the table (a ticked box, a loading flag), and running the query
+    // over every row each time costs as much as the load itself.
+    private (IEnumerable<TItem> Items, DataListRequest Request, int ParameterSets, IReadOnlyList<TItem> Rows)? _filteredRows;
+
     internal IReadOnlyList<TItem> FilteredRowsForSummary()
     {
         if (Items is not null && _schema is not null && Controller?.LoadedRequest is { } request)
         {
-            return _schema.ExecuteInMemory(Items, request with { Paging = DataListPaging.None.Instance, Facets = [] }).Items;
+            if (_filteredRows is { } kept && ReferenceEquals(kept.Items, Items) && ReferenceEquals(kept.Request, request) && kept.ParameterSets == _parameterSets) return kept.Rows;
+            var rows = _schema.ExecuteInMemory(Items, request with { Paging = DataListPaging.None.Instance, Facets = [] }).Items;
+            _filteredRows = (Items, request, _parameterSets, rows);
+            return rows;
         }
         if (Items is not null)
         {

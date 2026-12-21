@@ -343,6 +343,13 @@
     private string? _summaryResolveSignature;
     private CancellationTokenSource? _summaryCts;
     private readonly Dictionary<DataListSummaryScope, IReadOnlyDictionary<string, DataListSummaryValue>> _resolvedSummaries = [];
+    // The footer values computed so far, by scope and column, with the rows each one adds up: the footer renders with every flag of the list (a ticked box, a load starting), and the
+    // rows of a scope stay the same list until the result changes. Cleared when the parent renders (the columns may have changed) or the culture changes.
+    private readonly Dictionary<(DataListSummaryScope Scope, KlyDataListColumnBase<TItem> Column), (IReadOnlyList<TItem> Rows, DataListSummaryValue Value)> _summaryValues = [];
+    private int _summaryValuesRender = -1;
+    private System.Globalization.CultureInfo? _summaryValuesCulture;
+    // The rows with their keys, for the rows they were built from: built again for a new result or after a render of the parent, not for every flag of the list.
+    private (IReadOnlyList<TItem> Rows, int Render, List<RowEntry> Entries)? _rowEntries;
     private readonly string _scrollId = NewId("table-scroll");
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
@@ -1097,7 +1104,17 @@
     }
 
     // The rows with a key each: the row key of the schema, else the identity of the row (the reference). A schema whose keys repeat (a data error) falls back to the identity of the rows, and a row that is itself listed twice to its position.
-    private List<RowEntry> RowEntries() => BuildRowEntries(Context.Rows);
+    private List<RowEntry> RowEntries()
+    {
+        var rows = Context.Rows;
+        if (_rowEntries is { } kept && ReferenceEquals(kept.Rows, rows) && kept.Render == _parentRenders) return kept.Entries;
+        var entries = BuildRowEntries(rows);
+        _rowEntries = (rows, _parentRenders, entries);
+        return entries;
+    }
+
+    /// <summary>How many times the rows were given their keys; read by tests.</summary>
+    internal int RowEntryBuilds { get; private set; }
 
     private List<RowEntry> TreeRowEntries()
     {
@@ -1131,6 +1148,7 @@
 
     private List<RowEntry> BuildRowEntries(IReadOnlyList<TItem> rows)
     {
+        RowEntryBuilds++;
         var schema = Context.Schema;
         var entries = new List<RowEntry>(rows.Count);
         if (schema is { HasRowKey: true })
@@ -1321,7 +1339,7 @@
         var hasAsync = column.Key is not null && _resolvedSummaries.TryGetValue(scope, out var map) && map.TryGetValue(column.Key, out rawValue);
         if (!hasAsync && src is not null)
         {
-            rawValue = src.ComputeSummary(scopeRows, Context.Schema, FormatCulture);
+            rawValue = SummaryOf(src, scope, scopeRows);
         }
         var formatted = src is not null
             ? src.FormatSummaryValue(rawValue, FormatCulture, ToolsMessages)
@@ -1345,6 +1363,22 @@
             builder.AddContent(3, formatted);
         }
     };
+
+    // The value of a footer cell, computed once for the rows of its scope.
+    private DataListSummaryValue SummaryOf(KlyDataListColumnBase<TItem> column, DataListSummaryScope scope, IReadOnlyList<TItem> rows)
+    {
+        var culture = FormatCulture;
+        if (_summaryValuesRender != _parentRenders || !Equals(_summaryValuesCulture, culture))
+        {
+            _summaryValues.Clear();
+            _summaryValuesRender = _parentRenders;
+            _summaryValuesCulture = culture;
+        }
+        if (_summaryValues.TryGetValue((scope, column), out var kept) && ReferenceEquals(kept.Rows, rows)) return kept.Value;
+        var value = column.ComputeSummary(rows, Context.Schema, culture);
+        _summaryValues[(scope, column)] = (rows, value);
+        return value;
+    }
 
     private void SyncSummarySelectionSubscription()
     {

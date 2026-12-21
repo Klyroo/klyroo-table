@@ -73,6 +73,9 @@
     // Counts the address changes applied, so one that waited for the browser storage does not overwrite a later one.
     private int _urlChange;
     private bool _disposed;
+    // Counts the renders of the parent (each one sets the parameters): what the list keeps for a result (its tree, the rows of the filtered summary) is built again after one,
+    // since a parent that changed its rows in place renders to show it.
+    private int _parameterSets;
     private readonly CancellationTokenSource _lifetime = new();
 
     public KlyDataList() => _context = new DataListContext<TItem>(this);
@@ -282,6 +285,7 @@
 
     protected override void OnParametersSet()
     {
+        _parameterSets++;
         _claim?.ThrowIfConflicted();
         UpdateSlots();
         ApplySelectedKeysParameter();

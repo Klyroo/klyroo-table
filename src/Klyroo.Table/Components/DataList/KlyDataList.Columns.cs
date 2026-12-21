@@ -211,11 +211,18 @@ public partial class KlyDataList<TItem>
     /// <summary>Resets tree expansion back to the defaults declared on <see cref="KlyDataListTable{TItem}.Tree"/>.</summary>
     public void ResetExpansion() => ResetTreeExpansion();
 
+    // The tree of the rows on screen, with what it was built from. The table, the selection and the expand-all controls ask for it on every render; walking the children of
+    // every row each time would cost as much as the first build. It is built again for other rows (a load, UpdateRows), another tree, or a render of the parent.
+    private (DataListTree<TItem> Tree, IReadOnlyList<TItem> Rows, int ParameterSets, (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) Built)? _builtTree;
+
     internal (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) BuildTableTree()
     {
         if (_tableTree is null) return ([], []);
         var rows = Controller?.Rows ?? [];
-        return _tableTree.BuildTree(rows, _schema);
+        if (_builtTree is { } kept && ReferenceEquals(kept.Tree, _tableTree) && ReferenceEquals(kept.Rows, rows) && kept.ParameterSets == _parameterSets) return kept.Built;
+        var built = _tableTree.BuildTree(rows, _schema);
+        _builtTree = (_tableTree, rows, _parameterSets, built);
+        return built;
     }
 
     internal IReadOnlyList<DataListTreeNode<TItem>> VisibleTreeNodes()
