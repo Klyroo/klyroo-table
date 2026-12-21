@@ -24,7 +24,7 @@ public sealed partial class DataListContext<TItem>
     /// <summary>How many rows are ticked.</summary>
     public int SelectedCount => _owner.SelectedCount;
 
-    /// <summary>The ticked rows that the list holds: those on screen and, for a list of rows in memory, those ticked on other pages.</summary>
+    /// <summary>The ticked rows that the list holds, in the order they were ticked: those on screen and, for a list of rows in memory, those ticked on other pages.</summary>
     public IReadOnlyList<TItem> SelectedItems => _owner.SelectedRows;
 
     /// <summary>Whether a row is ticked.</summary>

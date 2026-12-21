@@ -6,7 +6,10 @@ namespace Klyroo.Table;
 /// </summary>
 internal sealed class DataListSelection<TItem>
 {
-    private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
+    // The entries in the order they were ticked: a Dictionary alone does not keep it (a key added after a removal takes the free slot, so it is listed where the removed one was),
+    // and an ordered dictionary removes in O(n). The linked list keeps the order with O(1) adds and removes; the dictionary finds a key's node.
+    private readonly Dictionary<string, LinkedListNode<(string Key, Entry Entry)>> _entries = new(StringComparer.Ordinal);
+    private readonly LinkedList<(string Key, Entry Entry)> _order = new();
 
     private readonly record struct Entry(TItem? Item, bool Known);
 
@@ -14,21 +17,47 @@ internal sealed class DataListSelection<TItem>
 
     public bool Contains(string key) => _entries.ContainsKey(key);
 
-    public IReadOnlyCollection<string> Keys => _entries.Keys;
+    /// <summary>The keys, in the order they were ticked.</summary>
+    public IReadOnlyCollection<string> Keys => [.. _order.Select(n => n.Key)];
 
     /// <summary>The rows that are known, in the order they were ticked.</summary>
-    public IReadOnlyList<TItem> Items() => [.. _entries.Values.Where(e => e.Known).Select(e => e.Item!)];
+    public IReadOnlyList<TItem> Items() => [.. _order.Where(n => n.Entry.Known).Select(n => n.Entry.Item!)];
+
+    private bool TryGet(string key, out Entry entry)
+    {
+        if (_entries.TryGetValue(key, out var node))
+        {
+            entry = node.Value.Entry;
+            return true;
+        }
+        entry = default;
+        return false;
+    }
+
+    // Adds a key at the end, or updates it where it is.
+    private void Put(string key, Entry entry)
+    {
+        if (_entries.TryGetValue(key, out var node)) node.Value = (key, entry);
+        else _entries[key] = _order.AddLast((key, entry));
+    }
+
+    private bool Drop(string key)
+    {
+        if (!_entries.Remove(key, out var node)) return false;
+        _order.Remove(node);
+        return true;
+    }
 
     /// <summary>Ticks or unticks one row; whether anything changed.</summary>
     public bool Set(string key, TItem item, bool selected)
     {
-        if (!selected) return _entries.Remove(key);
-        if (_entries.TryGetValue(key, out var existing) && existing.Known)
+        if (!selected) return Drop(key);
+        if (TryGet(key, out var existing) && existing.Known)
         {
-            _entries[key] = new Entry(item, true);
+            Put(key, new Entry(item, true));
             return false;
         }
-        _entries[key] = new Entry(item, true);
+        Put(key, new Entry(item, true));
         return true;
     }
 
@@ -40,12 +69,13 @@ internal sealed class DataListSelection<TItem>
         return changed;
     }
 
-    public bool Remove(string key) => _entries.Remove(key);
+    public bool Remove(string key) => Drop(key);
 
     public bool Clear()
     {
         if (_entries.Count == 0) return false;
         _entries.Clear();
+        _order.Clear();
         return true;
     }
 
@@ -54,12 +84,13 @@ internal sealed class DataListSelection<TItem>
     /// </summary>
     public bool Replace(IEnumerable<string> keys)
     {
-        var wanted = new HashSet<string>(keys, StringComparer.Ordinal);
+        var given = keys.ToList();
+        var wanted = new HashSet<string>(given, StringComparer.Ordinal);
         if (wanted.SetEquals(_entries.Keys)) return false;
-        foreach (var key in _entries.Keys.Where(k => !wanted.Contains(k)).ToList()) _entries.Remove(key);
-        foreach (var key in wanted)
+        foreach (var key in _entries.Keys.Where(k => !wanted.Contains(k)).ToList()) Drop(key);
+        foreach (var key in given)
         {
-            if (!_entries.ContainsKey(key)) _entries[key] = new Entry(default, false);
+            if (!_entries.ContainsKey(key)) Put(key, new Entry(default, false));
         }
         return true;
     }
@@ -73,10 +104,10 @@ internal sealed class DataListSelection<TItem>
         var removed = false;
         foreach (var key in _entries.Keys.ToList())
         {
-            if (valid.TryGetValue(key, out var item)) _entries[key] = new Entry(item, true);
+            if (valid.TryGetValue(key, out var item)) Put(key, new Entry(item, true));
             else
             {
-                _entries.Remove(key);
+                Drop(key);
                 removed = true;
             }
         }
