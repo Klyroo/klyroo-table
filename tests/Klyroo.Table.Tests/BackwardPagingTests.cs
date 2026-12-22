@@ -40,8 +40,9 @@ public sealed class BackwardPagingTests : BunitContext
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
-    private IRenderedComponent<KlyDataList<Ticket>> RenderList(bool backward, string? urlKey = null) =>
+    private IRenderedComponent<KlyDataList<Ticket>> RenderList(bool backward, string? urlKey = null, Action<DataListState>? changed = null) =>
         Render<KlyDataList<Ticket>>(p => p
+            .Add(x => x.StateChanged, changed ?? (_ => { }))
             .Add(x => x.Schema, Schema)
             .Add(x => x.Items, Tickets)
             .Add(x => x.PagingMode, DataListPagingMode.Cursor)
@@ -65,14 +66,20 @@ public sealed class BackwardPagingTests : BunitContext
         Assert.Equal(Enumerable.Range(11, 10), controller.Rows.Select(t => t.Id));
         Assert.True(controller.HasPrevious);
 
+        var previousCursor = controller.PreviousCursor;
         var previous = controller.PreviousPageState(controller.LoadedState!)!;
+        // The state says it plainly: no cursor, the cursor of the first row on screen as Before, nothing added to either.
+        Assert.Null(previous.Cursor);
+        Assert.Equal(previousCursor, previous.Before);
+        Assert.Equal(controller.Result!.PreviousCursor, previous.Before);
         await controller.LoadAsync(previous);
 
         Assert.Equal(Enumerable.Range(1, 10), controller.Rows.Select(t => t.Id));
         var paging = Assert.IsType<DataListPaging.Cursor>(controller.LoadedRequest!.Paging);
         Assert.True(paging.FromEnd);
-        Assert.Equal(controller.LoadedState!.Cursor![1..], paging.Before);
+        Assert.Equal(previousCursor, paging.Before);
         Assert.Null(paging.After);
+        Assert.Null(controller.LoadedState!.Cursor);
         // The first page: nothing comes before it.
         Assert.False(controller.HasPrevious);
         Assert.Null(controller.PreviousPageState(controller.LoadedState!));
@@ -97,6 +104,7 @@ public sealed class BackwardPagingTests : BunitContext
         Assert.False(controller.HasPrevious);
         Assert.Null(controller.PreviousCursor);
         Assert.Null(controller.PreviousPageState(controller.LoadedState!));
+        Assert.Null(controller.Normalize(previous).Before);
         Assert.Null(controller.Normalize(previous).Cursor);
     }
 
@@ -125,8 +133,10 @@ public sealed class BackwardPagingTests : BunitContext
         var cursor = await SecondPageCursor();
         Navigation.NavigateTo("/?ps=10&c=" + Uri.EscapeDataString(cursor));
 
-        var cut = RenderList(backward: true);
+        var states = new List<DataListState>();
+        var cut = RenderList(backward: true, changed: states.Add);
         cut.WaitForAssertion(() => Assert.Equal(Range(11, 20), Titles(cut)));
+        var firstRow = cut.Instance.Controller!.Result!.PreviousCursor;
 
         var previous = cut.Find("[data-slot=cursor-previous]");
         Assert.Equal("Previous page", previous.TextContent.Trim());
@@ -138,14 +148,23 @@ public sealed class BackwardPagingTests : BunitContext
         Assert.DoesNotContain("&c=", query);
         Assert.DoesNotContain("?c=", query);
         Assert.DoesNotContain("%02", query);
+        // The state the app sees carries the page in Before, and its cursor is empty: no mark, no wrapped value.
+        var state = cut.Instance.Controller!.LoadedState!;
+        Assert.Null(state.Cursor);
+        Assert.Equal(firstRow, state.Before);
+        Assert.Contains("cb=" + Uri.EscapeDataString(firstRow!), query);
+        Assert.Contains(states, s => s.Before == firstRow && s.Cursor is null);
+        Assert.All(states, s => Assert.True(s.Cursor is null || s.Cursor == cursor, s.Cursor));
         // The first page: no page before it, and the way back to the start is still there for the address it holds.
         Assert.Empty(cut.FindAll("[data-slot=cursor-previous]"));
         Assert.Single(cut.FindAll("[data-slot=cursor-reset]"));
 
-        // A sort starts again from the first rows, without either cursor.
-        await cut.InvokeAsync(() => cut.Instance.SetState(s => s with { Sort = [new DataListSort("id", true)], Cursor = null }, QueryHistory.Push));
-        cut.WaitForAssertion(() => Assert.Equal(Enumerable.Range(21, 10).Reverse().Select(i => $"T{i}"), Titles(cut)));
+        // A sort from the header starts again from the first rows, without either cursor.
+        cut.FindAll("thead th button").Single(b => b.TextContent.Trim().StartsWith("Title", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("s=title", Navigation.Uri));
+        cut.WaitForAssertion(() => Assert.Equal("T1", Titles(cut)[0]));
         Assert.DoesNotContain("cb=", Navigation.Uri);
+        Assert.Null(cut.Instance.Controller!.LoadedState!.Before);
     }
 
     [Fact]
@@ -160,6 +179,8 @@ public sealed class BackwardPagingTests : BunitContext
         var cut = RenderList(backward: true, urlKey: "t");
 
         cut.WaitForAssertion(() => Assert.Equal(Range(10, 19), Titles(cut)));
+        Assert.Equal(lastOfSecond, cut.Instance.Controller!.LoadedState!.Before);
+        Assert.Null(cut.Instance.Controller.LoadedState.Cursor);
         Assert.Single(cut.FindAll("[data-slot=cursor-previous]"));
     }
 

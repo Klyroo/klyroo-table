@@ -135,7 +135,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
             return;
         }
         var messages = Messages;
-        var enteredMidWay = !string.IsNullOrEmpty(context.State.Cursor);
+        var enteredMidWay = !string.IsNullOrEmpty(context.State.Cursor) || !string.IsNullOrEmpty(context.State.Before);
         var stack = new VerticalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center };
         if (context.HasLoadMoreError)
         {
@@ -184,7 +184,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
         if (enteredMidWay)
         {
             var back = new TableButton(messages.BackToStart, null, context.Rows.Count == 0 ? ButtonVariant.Outline : ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
-            back.Clicked += (_, _) => context.SetState(s => s with { Cursor = null, Page = 1 });
+            back.Clicked += (_, _) => context.SetState(s => s with { Cursor = null, Before = null, Page = 1 });
             BackButton = back;
             stack.Children.Add(back);
         }

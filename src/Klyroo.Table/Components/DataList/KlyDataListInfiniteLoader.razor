@@ -53,13 +53,13 @@
 
     private string? NextHref =>
         !Context.IsInteractive && Context.CanLink && Context.HasMore && Context.NextCursor is { } next
-            ? Context.HrefWith(s => s with { Cursor = next, Page = 1 })
+            ? Context.HrefWith(s => s with { Cursor = next, Before = null, Page = 1 })
             : null;
 
-    private string? ResetHref => Context.HrefWith(s => s with { Cursor = null, Page = 1 });
+    private string? ResetHref => Context.HrefWith(s => s with { Cursor = null, Before = null, Page = 1 });
 
     // The list was entered mid-way (a cursor in its state): the way back to the first page.
-    private bool EnteredMidWay => !string.IsNullOrEmpty(Context.State.Cursor);
+    private bool EnteredMidWay => !string.IsNullOrEmpty(Context.State.Cursor) || !string.IsNullOrEmpty(Context.State.Before);
 
     private string ManualAnnouncement => Context.IsLoadingMore ? Messages.LoadingMore : !Context.HasMore ? Messages.NoMoreItems : "";
 
@@ -85,7 +85,7 @@
     private Task OnBackToStartAsync()
     {
         _epoch++;
-        Context.SetState(s => s with { Cursor = null, Page = 1 }, QueryHistory.Push);
+        Context.SetState(s => s with { Cursor = null, Before = null, Page = 1 }, QueryHistory.Push);
         // The control goes away with the cursor: the focus goes to the table, which now starts from its first page.
         return FocusTableAsync();
     }

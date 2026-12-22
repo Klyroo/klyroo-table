@@ -27,7 +27,7 @@
                 else if (Context.CanLink)
                 {
                     <form method="get" action="@Context.Path" class="@_slots["pageSizeForm"]">
-                        @foreach (var (name, value) in Context.FormFields(Context.State with { Page = 1, Cursor = null }, "ps", "p", "c"))
+                        @foreach (var (name, value) in Context.FormFields(Context.State with { Page = 1, Cursor = null, Before = null }, "ps", "p", "c"))
                         {
                             <input type="hidden" name="@name" value="@value" />
                         }
@@ -131,7 +131,7 @@
     private void OnPageSize(ChangeEventArgs e)
     {
         if (!int.TryParse(e.Value?.ToString(), out var size) || size < 1) return;
-        Context.SetState(s => s with { PageSize = size, Page = 1, Cursor = null }, QueryHistory.Push);
+        Context.SetState(s => s with { PageSize = size, Page = 1, Cursor = null, Before = null }, QueryHistory.Push);
     }
 
     // After a page change the control the user pressed can be gone (the previous button is disabled on the first page): keep focus in the pagination.

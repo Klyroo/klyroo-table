@@ -453,11 +453,16 @@ public class DataListPartsTests
         Assert.DoesNotContain(list.Context.Rows, first.Contains);
         Assert.True(list.Context.HasPrevious);
         Assert.Equal("Previous page", loader.PreviousButton!.TextView.Text);
+        var firstRow = list.Context.Result!.PreviousCursor;
 
         loader.PreviousButton.Activate();
         await list.Context.WhenLoaded();
 
         Assert.Equal(first, list.Context.Rows);
+        // The state, also the one bound to the list, names the page by Before; its cursor is empty, with no mark.
+        Assert.Null(list.Context.State.Cursor);
+        Assert.Equal(firstRow, list.Context.State.Before);
+        Assert.Equal(list.Context.State, list.State);
         Assert.False(list.Context.HasPrevious);
         Assert.Null(loader.PreviousButton);
         // Load more goes on forward from the page it went back to.

@@ -149,7 +149,7 @@ public sealed partial class DataListContext<TItem>
 
     /// <summary><paramref name="state"/> without its search and its filters (those of the schema's default state), on the first page: what <see cref="Reset"/> sets.</summary>
     public DataListState ResetState(DataListState state) =>
-        state with { Search = "", Filters = _schema?.DefaultState.Filters ?? [], Page = 1, Cursor = null };
+        state with { Search = "", Filters = _schema?.DefaultState.Filters ?? [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>Replaces a single row in the loaded result in place by its schema <c>RowKey</c>, without querying the source again.</summary>
     public bool UpdateRow(TItem item) => item is not null && UpdateRows((TItem[])[item]) > 0;
@@ -227,7 +227,7 @@ public sealed partial class DataListContext<TItem>
     {
         if (Controller is null) return;
         Controller.PagingMode = _owner.PagingMode;
-        _state = Controller.Normalize(_state with { Page = 1, Cursor = null });
+        _state = Controller.Normalize(_state with { Page = 1, Cursor = null, Before = null });
         _owner.SyncState(_state);
         _loading = ReloadAsync();
     }
@@ -242,7 +242,7 @@ public sealed partial class DataListContext<TItem>
             NotifyChanged();
             return;
         }
-        _state = Controller.Normalize(_state with { Page = 1, Cursor = null });
+        _state = Controller.Normalize(_state with { Page = 1, Cursor = null, Before = null });
         _owner.SyncState(_state);
         _loading = ReloadAsync();
     }

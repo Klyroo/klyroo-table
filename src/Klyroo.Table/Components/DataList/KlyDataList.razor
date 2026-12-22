@@ -219,7 +219,7 @@
 
     // No search, the filters of the schema, the first page: sort, page size and layout are how the user looks at the rows, not what they ask for.
     internal DataListState ResetState(DataListState state) =>
-        state with { Search = "", Filters = _schema?.DefaultState.Filters ?? [], Page = 1, Cursor = null };
+        state with { Search = "", Filters = _schema?.DefaultState.Filters ?? [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>
     /// Replaces a row in the loaded result in place by its schema <c>RowKey</c>, refreshing any matching entry in the selection without re-querying the source.
@@ -329,7 +329,7 @@
             // Turned off on a page before another: the list starts again from its first rows.
             if (!controller.Normalize(_state).Equals(_state) && controller.PagingMode == PagingMode)
             {
-                var restart = controller.Normalize(_state with { Page = 1, Cursor = null });
+                var restart = controller.Normalize(_state with { Page = 1, Cursor = null, Before = null });
                 if (UrlSync && Query.Interactive == true) WriteUrl(restart, QueryHistory.Replace);
                 else
                 {
@@ -342,7 +342,7 @@
         {
             // Pages of one mode mean nothing in another (a cursor of the address in a list with numbered pages, a page number in a list with a cursor): the list starts again from its first rows.
             controller.PagingMode = PagingMode;
-            var restart = controller.Normalize(_state with { Page = 1, Cursor = null });
+            var restart = controller.Normalize(_state with { Page = 1, Cursor = null, Before = null });
             if (UrlSync && Query.Interactive == true && !restart.Equals(_state))
             {
                 // The URL stays the one source of the state: the write notifies the subscription, which loads.
@@ -497,32 +497,14 @@
 
     // The state the URL holds, with defaults for what it does not say.
     // A date-time of the URL without an offset (what a static form posts) is a wall clock in the zone of the request.
-    // A list that pages backward reads the page before a cursor from cb, when the address has no c.
+    // A list without BackwardPaging does not read cb (DataListStateQuery does): its state is the one it always had.
     private DataListState ReadState()
     {
-        var pairs = Query.Snapshot(NormalizedUrlKey ?? "");
-        var state = DataListStateQuery.FromQuery(pairs, _schema!, NormalizedUrlKey, _timeZone);
-        if (!BackwardPaging || PagingMode != DataListPagingMode.Cursor || !string.IsNullOrEmpty(state.Cursor)) return state;
-        var key = OwnKey("cb");
-        foreach (var (name, value) in pairs)
-        {
-            if (name == key && !string.IsNullOrEmpty(value)) return state with { Cursor = BackwardCursors.Wrap(value), Page = 1 };
-        }
-        return state;
+        var state = DataListStateQuery.FromQuery(Query.Snapshot(NormalizedUrlKey ?? ""), _schema!, NormalizedUrlKey, _timeZone);
+        return BackwardPaging || state.Before is null ? state : state with { Before = null };
     }
 
     private string OwnKey(string name) => NormalizedUrlKey is null ? name : NormalizedUrlKey + "." + name;
-
-    // The query keys of a state: those of DataListStateQuery, with a backward cursor under cb (without its mark) in place of c.
-    private IReadOnlyDictionary<string, string> ToQuery(DataListState state)
-    {
-        var query = DataListStateQuery.ToQuery(state, _schema!, NormalizedUrlKey);
-        if (!BackwardCursors.TryUnwrap(state.Cursor, out var before)) return query;
-        var keys = new Dictionary<string, string>(query, StringComparer.Ordinal);
-        keys.Remove(OwnKey("c"));
-        keys[OwnKey("cb")] = before;
-        return keys;
-    }
 
     // The state a list starts from: its URL; the State of the parent when the URL holds none of the keys of the list.
     private DataListState InitialState()
@@ -618,7 +600,7 @@
             if (!IsOwned(key) && value is not null) fields.Add(new(key, value));
         }
         var skipped = exclude.Concat(exclude.Contains("c") ? ["cb"] : []).Select(OwnKey).ToHashSet(StringComparer.Ordinal);
-        foreach (var (key, value) in ToQuery(state))
+        foreach (var (key, value) in DataListStateQuery.ToQuery(state, _schema, NormalizedUrlKey))
         {
             if (!skipped.Contains(key)) fields.Add(new(key, value));
         }
@@ -652,7 +634,7 @@
     // The URL keys that write a state: the ones it needs, and a null for every key of this list the URL holds and the state no longer does.
     private List<KeyValuePair<string, string?>> Changes(DataListState state)
     {
-        var wanted = ToQuery(state);
+        var wanted = DataListStateQuery.ToQuery(state, _schema!, NormalizedUrlKey);
         var changes = new List<KeyValuePair<string, string?>>();
         foreach (var (key, value) in wanted) changes.Add(new(key, value));
         foreach (var (key, _) in Query.Snapshot(NormalizedUrlKey ?? ""))

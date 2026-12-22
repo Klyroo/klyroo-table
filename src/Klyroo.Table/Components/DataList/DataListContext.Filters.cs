@@ -272,11 +272,11 @@ public sealed partial class DataListContext<TItem>
             }
         }
         if (rule is not null && !placed) filters.Add(rule);
-        return state with { Filters = filters, Page = 1, Cursor = null };
+        return state with { Filters = filters, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with every filter taken off (the search, sort and page size stay), on the first page.</summary>
-    internal static DataListState WithoutFilters(DataListState state) => state with { Filters = [], Page = 1, Cursor = null };
+    internal static DataListState WithoutFilters(DataListState state) => state with { Filters = [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>Applies a rule (or takes the filter off with <see langword="null"/>) to the state: written to the URL with <paramref name="history"/> and back on page 1.</summary>
     internal void ApplyFilter(string key, FilterRule? rule, QueryHistory history = QueryHistory.Push) =>
