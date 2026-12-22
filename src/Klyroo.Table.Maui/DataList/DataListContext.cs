@@ -96,6 +96,15 @@ public sealed partial class DataListContext<TItem>
     /// <summary>How the list pages its rows.</summary>
     public DataListPagingMode PagingMode => _owner.PagingMode;
 
+    /// <summary>Whether the page before the rows on screen can be loaded: the list pages by cursor with <see cref="KlyDataList{TItem}.BackwardPaging"/> and the source gave a <see cref="DataListResult{T}.PreviousCursor"/>.</summary>
+    public bool HasPrevious => Controller?.HasPrevious ?? false;
+
+    /// <summary>Shows the page before the rows on screen (<see cref="HasPrevious"/>); nothing happens without one.</summary>
+    public void LoadPrevious()
+    {
+        if (Controller is { } controller && controller.PreviousPageState(_state) is { } previous) SetState(_ => previous);
+    }
+
     /// <summary>The density of the rows.</summary>
     public DataListDensity Density => _owner.Density;
 
@@ -188,6 +197,7 @@ public sealed partial class DataListContext<TItem>
         Controller = new DataListController<TItem>(_schema, provider)
         {
             PagingMode = _owner.PagingMode,
+            BackwardPaging = _owner.BackwardPaging,
             TimeZone = TimeZoneInfo.Local.Id,
         };
         Controller.Changed += NotifyChanged;
@@ -217,6 +227,21 @@ public sealed partial class DataListContext<TItem>
     {
         if (Controller is null) return;
         Controller.PagingMode = _owner.PagingMode;
+        _state = Controller.Normalize(_state with { Page = 1, Cursor = null });
+        _owner.SyncState(_state);
+        _loading = ReloadAsync();
+    }
+
+    /// <summary>Backward paging was turned on or off after the start: off on a page before another, the list starts again from its first rows.</summary>
+    internal void BackwardPagingChanged()
+    {
+        if (Controller is null) return;
+        Controller.BackwardPaging = _owner.BackwardPaging;
+        if (Controller.Normalize(_state).Equals(_state))
+        {
+            NotifyChanged();
+            return;
+        }
         _state = Controller.Normalize(_state with { Page = 1, Cursor = null });
         _owner.SyncState(_state);
         _loading = ReloadAsync();

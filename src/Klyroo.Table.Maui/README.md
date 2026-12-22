@@ -14,7 +14,7 @@ The controls are views over `Klyroo.Table.Core` and `Klyroo.Query.Core`. The roo
 | `KlyDataListColumn<TItem, TValue>`, `KlyDataListFieldColumn<TItem>`, `KlyDataListTemplateColumn<TItem>` | `BindableObject` | `Property` (an expression), `Field` (a key of the schema) or `Template` (a view); `Key`, `Title`, `Format`, `Align`, `Sortable`, `Visible`, `Required`, `Pinned`, `Width`, `Order`, `HeaderTemplate`. |
 | `KlyDataListSearch<TItem>` | `KlyInput` | Debounce, `MinLength`, clear button. |
 | `KlyDataListPagination<TItem>` | `KlyPagination`, `KlySelect` | Numbered pages and the page size. |
-| `KlyDataListInfiniteLoader<TItem>` | `ContentView` | Cursor paging: loads near the end of the scroll view, or a Load more button. |
+| `KlyDataListInfiniteLoader<TItem>` | `ContentView` | Cursor paging: loads near the end of the scroll view, or a Load more button; with `BackwardPaging` on the list, a Previous page button. |
 | `KlyDataListResultCount<TItem>`, `KlyDataListRefresh<TItem>`, `KlyDataListErrorState<TItem>`, `KlyDataListClearFilters<TItem>` | `Label`, `KlyAlert` | |
 | `KlyDataListEmpty` | `KlyEmpty` | The empty state, with its own texts. |
 | `KlyDataListLayoutSwitch<TItem>`, `KlyDataListViewToggle<TItem>` | `Border` | Table / grid, and cards / table. |

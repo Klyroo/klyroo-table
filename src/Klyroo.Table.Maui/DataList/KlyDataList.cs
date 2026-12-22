@@ -32,6 +32,8 @@ public class KlyDataList<TItem> : ContentView
     public static readonly BindableProperty DensityProperty = BindableProperty.Create(nameof(Density), typeof(DataListDensity), typeof(KlyDataList<TItem>), DataListDensity.Default, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.NotifyChanged());
     /// <summary>Identifies <see cref="PagingMode"/>.</summary>
     public static readonly BindableProperty PagingModeProperty = BindableProperty.Create(nameof(PagingMode), typeof(DataListPagingMode), typeof(KlyDataList<TItem>), DataListPagingMode.Offset, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.PagingModeChanged());
+    /// <summary>Identifies <see cref="BackwardPaging"/>.</summary>
+    public static readonly BindableProperty BackwardPagingProperty = BindableProperty.Create(nameof(BackwardPaging), typeof(bool), typeof(KlyDataList<TItem>), false, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.BackwardPagingChanged());
     /// <summary>Identifies <see cref="Label"/>.</summary>
     public static readonly BindableProperty LabelProperty = BindableProperty.Create(nameof(Label), typeof(string), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, v) => SemanticProperties.SetDescription((KlyDataList<TItem>)b, (string?)v));
     /// <summary>Identifies <see cref="Messages"/>.</summary>
@@ -105,6 +107,12 @@ public class KlyDataList<TItem> : ContentView
     /// <see cref="KlyDataListInfiniteLoader{TItem}"/>) or no paging (<see cref="DataListPagingMode.None"/>, every matching row at once). Changing it starts the list again from its first rows.
     /// </summary>
     public DataListPagingMode PagingMode { get => (DataListPagingMode)GetValue(PagingModeProperty); set => SetValue(PagingModeProperty, value); }
+
+    /// <summary>
+    /// Lets a list that pages by cursor go back a page (<see langword="false"/> by default): <see cref="KlyDataListInfiniteLoader{TItem}"/> shows a Previous page button while rows come before the ones on screen,
+    /// which loads the page before the first row (<see cref="DataListPaging.Cursor.Backward"/>). The source has to give <see cref="DataListResult{T}.PreviousCursor"/>: <c>Items</c> and a <c>Queryable</c> do.
+    /// </summary>
+    public bool BackwardPaging { get => (bool)GetValue(BackwardPagingProperty); set => SetValue(BackwardPagingProperty, value); }
 
     /// <summary>The name of the list. Its table is named by it (<c>Results</c> when it has none), and its pagination is "Pagination, label".</summary>
     public string? Label { get => (string?)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
