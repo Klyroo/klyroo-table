@@ -28,6 +28,56 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
     /// <summary>Custom synchronous aggregation calculator for this column in the table's summary footer (<c>&lt;tfoot&gt;</c>), receiving the rows of the active <see cref="DataListSummaryScope"/>. A numeric result stays a number (formatted with <see cref="KlyDataListColumnBase{TItem}.SummaryFormat"/>), anything else is shown as text.</summary>
     [Parameter] public Func<IReadOnlyList<TItem>, TValue>? SummaryValue { get; set; }
 
+    /// <summary>
+    /// Whether the cells of this column can be edited when the table has an <see cref="KlyDataListTable{TItem}.EditMode"/>. Without an <see cref="EditTemplate"/> the editor follows the type of the value:
+    /// a text field for a string, a number field for a number, a check box for a boolean, a date picker for a <see cref="DateOnly"/> or a <see cref="DateTime"/>, a select of its names for an enum;
+    /// a value of another type needs an <see cref="EditTemplate"/>. Once committed, the value is written to the row when <see cref="Property"/> is a member with a setter (not <c>init</c>).
+    /// </summary>
+    [Parameter] public bool Editable { get; set; }
+
+    /// <summary>Whether a given row can edit this cell (every row by default).</summary>
+    [Parameter] public Func<TItem, bool>? CanEdit { get; set; }
+
+    /// <summary>Draws the editor of a cell in place of the default one. Spread <see cref="DataListCellEditor{TItem, TValue}.Attributes"/> on the field.</summary>
+    [Parameter] public RenderFragment<DataListCellEditor<TItem, TValue>>? EditTemplate { get; set; }
+
+    /// <summary>Checks an edited value before it is committed: a message refuses it (the editor stays open and shows it), <see langword="null"/> accepts it.</summary>
+    [Parameter] public Func<TItem, TValue?, string?>? ValidateEdit { get; set; }
+
+    /// <summary>Checks an edited value asynchronously (a call to the server), after <see cref="ValidateEdit"/>: a message refuses it, <see langword="null"/> accepts it.</summary>
+    [Parameter] public Func<TItem, TValue?, CancellationToken, ValueTask<string?>>? ValidateEditAsync { get; set; }
+
+    internal override bool CanEditItem(TItem item) =>
+        Editable && (EditTemplate is not null || DataListEditors.HasDefault(typeof(TValue))) && (CanEdit?.Invoke(item) ?? true);
+
+    internal override object? ReadEditValue(TItem item) => TryRead(item, out var value) ? value : null;
+
+    internal override RenderFragment? Editor(DataListEditCell<TItem> cell, KlyToolsMessages messages, CultureInfo culture) =>
+        EditTemplate is { } template ? template(new DataListCellEditor<TItem, TValue>(cell)) : DataListEditors.Default(typeof(TValue), cell, messages, culture);
+
+    internal override async ValueTask<string?> CheckEditAsync(TItem item, object? value, CancellationToken cancellationToken)
+    {
+        var typed = value is TValue v ? v : default;
+        if (ValidateEdit?.Invoke(item, typed) is { } error) return error;
+        return ValidateEditAsync is { } check ? await check(item, typed, cancellationToken) : null;
+    }
+
+    internal override bool TryWriteEditValue(TItem item, object? value)
+    {
+        if (!ReferenceEquals(_setterFrom, Property))
+        {
+            _setter = ColumnWriters<TItem, TValue>.For(Property);
+            _setterFrom = Property;
+        }
+        if (_setter is null || item is null) return false;
+        if (value is null && default(TValue) is not null) return false;
+        _setter(item, value is TValue typed ? typed : default!);
+        return true;
+    }
+
+    private Expression<Func<TItem, TValue>>? _setterFrom;
+    private Action<TItem, TValue>? _setter;
+
     internal override string? ResolvedKey => !string.IsNullOrEmpty(Key) ? Key : Property is null ? null : DataListSchema.DefaultFieldKey(Property);
 
     internal override RenderFragment<TItem>? CellTemplate => Template;
@@ -138,6 +188,36 @@ internal static class ColumnReaders<TItem, TValue>
     }
 
     internal static int Count => Cache.Count;
+}
+
+/// <summary>
+/// The setters of the <c>Property</c> expressions that end with a writable member (a property with a public <c>set</c>, not <c>init</c>, or a field that is not read-only) on a chain of members from the row
+/// (<c>e =&gt; e.Address.City</c>): what an edited cell writes. Null for any other expression, or a row type that is a struct (a copy would be written).
+/// </summary>
+internal static class ColumnWriters<TItem, TValue>
+{
+    private static readonly ConcurrentDictionary<MemberChain, Action<TItem, TValue>?> Cache = new();
+
+    public static Action<TItem, TValue>? For(Expression<Func<TItem, TValue>> property)
+    {
+        if (typeof(TItem).IsValueType || MemberChain.Of(property) is not { } chain) return null;
+        return Cache.GetOrAdd(chain, static (_, p) => Compile(p), property);
+    }
+
+    private static Action<TItem, TValue>? Compile(Expression<Func<TItem, TValue>> property)
+    {
+        if (property.Body is not MemberExpression { Expression: { } owner } member || owner.Type.IsValueType && owner != property.Parameters[0]) return null;
+        var writable = member.Member switch
+        {
+            System.Reflection.PropertyInfo p => p.SetMethod is { IsPublic: true } set
+                && !set.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsExternalInit)),
+            System.Reflection.FieldInfo f => !f.IsInitOnly && !f.IsLiteral,
+            _ => false,
+        };
+        if (!writable) return null;
+        var value = Expression.Parameter(typeof(TValue), "value");
+        return Expression.Lambda<Action<TItem, TValue>>(Expression.Assign(member, value), property.Parameters[0], value).Compile();
+    }
 }
 
 /// <summary>The members (and plain conversions) an expression reads from its parameter, from the outside in; equal for two expressions that read the same chain.</summary>

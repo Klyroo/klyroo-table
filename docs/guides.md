@@ -7,6 +7,7 @@ Each guide solves one task and assumes you finished [Getting started](getting-st
 - [Filter rows and show counts](#filter-rows-and-show-counts), including a [filter row under the header](#filter-from-a-row-under-the-header)
 - [Keep the state in the URL, or set it from code](#keep-the-state-in-the-url-or-set-it-from-code), including [remembered filters](#remember-a-filter-between-visits)
 - [Select rows and run actions](#select-rows-and-run-actions)
+- [Edit cells in the table](#edit-cells-in-the-table)
 - [Group rows, total columns and show a tree](#group-rows-total-columns-and-show-a-tree)
 - [Page by cursor and virtualize a long table](#page-by-cursor-and-virtualize-a-long-table)
 - [Let users choose their columns](#let-users-choose-their-columns)
@@ -424,9 +425,9 @@ A row action with a `Href` is a link and works in a statically rendered list; ev
 
 ## Edit a row in a drawer or a modal
 
-Goal: let users change a row, with Klyroo.Table staying read-only.
+Goal: let users change a row in a form, with the table staying read-only.
 
-The table has no editable cells, and that is on purpose: it shows rows and reports what the user asks for. Editing is a row action that opens a form, waits for the answer, saves it where your data lives, and tells the list what changed. Two ways to ask for the values:
+A form suits a row with many fields, fields that are not columns, or values that need room (a long text, a file). The table shows rows and reports what the user asks for: editing is a row action that opens a form, waits for the answer, saves it where your data lives, and tells the list what changed. For a few short values, [edit the cells in the table](#edit-cells-in-the-table) instead. Two ways to ask for the values:
 
 **A Klyroo.Form drawer.** `FormService.CreateFormAsync` opens a `FormSchema` in a drawer (or a modal, or fullscreen) and returns a task, so the row action reads like a function. It needs `<KlyFormProvider>` in the layout and `AddKlyrooForm()` next to `AddKlyrooTable()`.
 
@@ -557,6 +558,60 @@ While the drawer is open the action counts as running: its button shows a spinne
 ```
 
 In both, `DataListContext<T>.UpdateRow` replaces the row in the loaded result by its row key, without asking the source again, which is right after a save that returns the stored row. Use `await c.List.RefreshAsync()` (or `RefreshOnSuccess = true` on the action) instead when the change can move the row, for example when it is sorted or filtered by the field that was edited, or when other rows depend on it. The schema needs a `RowKey` for `UpdateRow` to find the row. Validation belongs in the form (`FormSchema` rules, or an `EditForm` with Klyroo.UI fields), and a server-side refusal belongs in `c.Fail(...)` so the table reports it.
+
+## Edit cells in the table
+
+Goal: change a value where it is shown, as in a spreadsheet.
+
+Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyDataListColumn`) that can change. The value is written to the row when the `Property` of the column is a member with a setter; `OnCellCommit` is where you save it.
+
+```razor
+@page "/orders/edit-cells"
+
+<KlyDataList TItem="Order" Items="Orders" Label="Orders">
+    <KlyDataListTable TItem="Order" EditMode="DataListEditMode.Cell" OnCellCommit="SaveAsync">
+        <KlyDataListColumn Property="@(o => o.Customer)" Title="Customer" Editable="true"
+                           ValidateEdit="@((o, name) => string.IsNullOrWhiteSpace(name) ? "A customer is required" : null)" />
+        <KlyDataListColumn Property="@(o => o.Total)" Title="Total" Format="C0" Align="DataListAlign.End" Editable="true" />
+        <KlyDataListColumn Property="@(o => o.Status)" Title="Status" Editable="true" CanEdit="@(o => o.Status != Status.Shipped)" />
+        <KlyDataListColumn Property="@(o => o.Placed)" Title="Placed" Format="d" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    private enum Status { New, Paid, Shipped }
+
+    private sealed class Order
+    {
+        public int Id { get; init; }
+        public string Customer { get; set; } = "";
+        public decimal Total { get; set; }
+        public Status Status { get; set; }
+        public DateOnly Placed { get; init; }
+    }
+
+    private readonly List<Order> Orders =
+    [
+        new() { Id = 1, Customer = "Acme", Total = 1200m, Status = Status.Paid, Placed = new(2026, 11, 2) },
+        new() { Id = 2, Customer = "Globex", Total = 800m, Status = Status.New, Placed = new(2026, 11, 9) },
+    ];
+
+    private async Task SaveAsync(DataListCellCommitArgs<Order> change)
+    {
+        // Save change.Item with change.NewValue for change.ColumnKey. Refuse it with a message, or drop it:
+        // change.Error = "The order is locked";   change.Cancel = true;
+        await Task.CompletedTask;
+    }
+}
+```
+
+- **Keys.** The table becomes an ARIA grid (the keys of `KeyboardNavigation="Grid"`). On an editable cell Enter, F2 or a double click opens the editor and puts the focus in it. Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus elsewhere on the page commits. The focus comes back to the cell when the editor closes.
+- **Editors by type.** A string gets a text field, a number a field read in the culture of the page, a `bool` a check box, a `DateOnly` or a `DateTime` a date picker, an enum a select of its names. Any other type, or another look, takes an `EditTemplate`: its context has `Value`, `ValueChanged`, `Error`, `CommitAsync()`, `Cancel()` and `Attributes` (id, accessible name, invalid state) to spread on your field.
+- **Checks.** `ValidateEdit` (synchronous) and `ValidateEditAsync` (a call to the server) return a message to refuse a value. A text a number field cannot read is refused with "Enter a valid value". `OnCellCommit` runs next and can refuse (`Error`) or drop (`Cancel`) the change. A refused value keeps the editor open, with the message under the field in a live region, tied to it by `aria-invalid` and `aria-describedby`.
+- **Rows that cannot be written.** A record, or a member with `init`, is not written: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
+- **A whole row at once.** `EditMode="DataListEditMode.Row"` opens every editable cell of the row, with Save and Cancel buttons after the last one. Enter commits the row, Escape cancels it, Tab moves between its fields, and `OnRowCommit` receives the old and new values (`ChangedKeys` lists what changed) before they are written.
+
+Editing is interactive only: a static render shows the values. The `cellEditor`, `cellEditError` and `rowEditActions` slots of `DataListUi` style the editors.
 
 ## Open, style and annotate rows
 

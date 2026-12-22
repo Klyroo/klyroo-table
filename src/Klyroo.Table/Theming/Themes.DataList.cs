@@ -36,7 +36,8 @@ internal static partial class ToolsThemes
                 "detailRow", "detailCell", "detailToggle", "treeCell", "treeRailBlank", "treeRailPass", "treeRailBranch", "treeRailLast", "treeToggle", "treeChevron", "treeChevronExpanded", "treeSpacer", "treeContent",
                 "tfoot", "tfootRow", "tfootCell", "tfootCellPinnedStart", "tfootCellPinnedEnd", "tfootLabel",
                 "progressLine", "progressLineBar", "headerCell", "headerMenu", "headerMenuTrigger", "thGroup",
-                "filterRow", "filterRowCell", "filterRowField", "filterRowClear", "filterRowClearIcon")
+                "filterRow", "filterRowCell", "filterRowField", "filterRowClear", "filterRowClearIcon",
+                "cellEditor", "cellEditError", "rowEditActions")
             .Slot("root", "flex w-full min-w-0 flex-col gap-3")
             .Slot("toolbar", "flex flex-wrap items-center justify-between gap-2")
             .Slot("search", "flex w-full min-w-0 items-center gap-2 sm:max-w-sm")
@@ -69,6 +70,9 @@ internal static partial class ToolsThemes
             .Slot("filterRowClear", "inline-flex size-7 shrink-0 items-center justify-center rounded-(--klyroo-radius) text-(--klyroo-text-muted) hover:text-(--klyroo-text) " +
                                     "focus-visible:outline-2 focus-visible:outline-(--klyroo-primary-text)")
             .Slot("filterRowClearIcon", "size-4 shrink-0")
+            .Slot("cellEditor", "flex min-w-24 flex-col gap-1 whitespace-normal")
+            .Slot("cellEditError", "text-xs text-(--klyroo-error-text)")
+            .Slot("rowEditActions", "flex items-center gap-1")
             .Slot("thGroup", "border-x border-(--klyroo-border) first:border-s-0 last:border-e-0")
             .Slot("sortButton", "-mx-1 inline-flex items-center gap-1 rounded-(--klyroo-radius) px-1 font-semibold hover:text-(--klyroo-text-muted) " +
                                 "disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-(--klyroo-primary-text)")

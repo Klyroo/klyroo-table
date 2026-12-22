@@ -46,6 +46,11 @@ function registerRowEvents(blazor){
   }catch{
     // Already registered by another copy of this module: that registration serves this page.
   }
+  try{
+    blazor.registerCustomEventType("klycelledit",{browserEventName:"kly-cell-edit",createEventArgs:e=>({action:e.detail.action})});
+  }catch{
+    // Same: another copy registered it.
+  }
 }
 /* Grid keyboard navigation of KlyDataListTable (KeyboardNavigation="Grid"). The table has role=grid and one cell at a time is in the Tab order (a roving tabindex): the arrows move the
    focus to the next cell, Home and End to the first and last cell of the row (with Ctrl, of the first and last row), PageUp and PageDown by a screen of rows. Rows are numbered by their
@@ -164,6 +169,106 @@ function gridKey(root,table,event){
   };
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(look);
 }
+/* Cell editing of KlyDataListTable (EditMode, table[data-kly-edit]). An editable cell (td[data-kly-editable]) opens with Enter, F2 or a double click; the browser sends "kly-cell-edit" with
+   start, commit or cancel and .NET draws or removes the editor ([data-kly-editor]). Inside an editor Escape cancels, Enter commits (and in cell mode moves down), Tab and Shift+Tab commit and
+   open the next or previous editable cell (cell mode; in row mode Tab moves between the fields of the row), and in cell mode moving the focus to another element of the page commits. A field
+   commits its value (a change event) before the commit is sent. The focus goes into the editor once it is drawn, and back to a cell once it is gone; a refused value keeps the editor and its focus. */
+var EDIT_FOCUSABLE='[data-kly-edit-field],input:not([type=hidden]),select,textarea,button,[tabindex]:not([tabindex="-1"])';
+function editSend(cell,action){cell.dispatchEvent(new CustomEvent("kly-cell-edit",{bubbles:true,detail:{action:action}}));}
+// Runs check on the next frames until it returns true (about five seconds at most): the editor comes and goes after a round trip to .NET.
+function editWait(check){
+  var tries=0;
+  var look=function(){if(check()||++tries>=300)return;if(typeof requestAnimationFrame==="function")requestAnimationFrame(look);};
+  if(typeof requestAnimationFrame==="function")requestAnimationFrame(look);
+}
+function editFocusField(cell){
+  editWait(function(){
+    var editor=cell.querySelector("[data-kly-editor]");
+    if(!editor)return false;
+    var field=editor.querySelector(EDIT_FOCUSABLE);
+    if(field&&typeof field.focus==="function")field.focus();
+    return true;
+  });
+}
+function editStart(table,cell){
+  if(!cell.hasAttribute("data-kly-editable")||cell.querySelector("[data-kly-editor]"))return false;
+  gridFocus(table,cell);
+  editSend(cell,"start");
+  editFocusField(cell);
+  return true;
+}
+function editCells(row){return row?Array.from(row.cells).filter(function(c){return c.hasAttribute("data-kly-editable");}):[];}
+// The cell a commit moves to: down the same column, or the next or previous editable cell (on the next or previous row past the ends).
+function editTarget(table,cell,move){
+  var row=cell.parentElement,rows=gridRows(table).filter(function(r){return r.getAttribute("data-slot")==="row";}),at=rows.indexOf(row);
+  if(move==="down"){var below=rows[at+1];if(!below)return null;var slots=gridSlots(row),col=slots.indexOf(cell),s=gridSlots(below);return s[Math.min(Math.max(col,0),s.length-1)]||null;}
+  var step=move==="prev"?-1:1;
+  for(var r=at;r>=0&&r<rows.length;r+=step){
+    var cells=editCells(rows[r]);
+    if(r===at){var i=cells.indexOf(cell);cells=step>0?cells.slice(i+1):cells.slice(0,Math.max(i,0)).reverse();}
+    else if(step<0)cells=cells.slice().reverse();
+    if(cells.length)return cells[0];
+  }
+  return null;
+}
+function editLeave(table,cell,action,move){
+  var field=document.activeElement;
+  if(action==="commit"&&field&&cell.contains(field)&&typeof field.dispatchEvent==="function"&&typeof Event==="function")field.dispatchEvent(new Event("change",{bubbles:true}));
+  var target=move?editTarget(table,cell,move):null;
+  editSend(cell,action);
+  editWait(function(){
+    var editor=cell.querySelector("[data-kly-editor]");
+    if(editor){
+      // A refused value: the message is drawn and the field stays where the user is.
+      if(editor.querySelector("[data-slot=cell-edit-error],[data-slot=row-edit-error]")){var f=editor.querySelector(EDIT_FOCUSABLE);if(f&&!editor.contains(document.activeElement))f.focus();return true;}
+      return false;
+    }
+    if(target&&target.isConnected!==false){
+      if(move==="down")gridFocus(table,target);
+      else if(!editStart(table,target))gridFocus(table,target);
+    }else gridFocus(table,cell);
+    return true;
+  });
+}
+function editKey(table,event){
+  var mode=table.getAttribute("data-kly-edit");
+  if(!mode||event.defaultPrevented||event.altKey||event.metaKey||event.ctrlKey)return false;
+  var target=event.target instanceof Element?event.target:null;
+  var cell=target?target.closest("td"):null;
+  if(!cell||cell.closest("table")!==table)return false;
+  var editor=target.closest("[data-kly-editor]");
+  if(!editor){
+    if(target!==cell||(event.key!=="Enter"&&event.key!=="F2"))return false;
+    if(!editStart(table,cell))return false;
+  }else{
+    // An open list (a select) keeps its keys.
+    if(target.closest('[aria-expanded="true"],[role=listbox]'))return false;
+    var row=mode==="row";
+    if(event.key==="Escape")editLeave(table,row?editCells(cell.parentElement).find(function(c){return c.querySelector("[data-kly-editor]");})||cell:cell,"cancel",null);
+    else if(event.key==="Enter"&&!event.shiftKey&&!target.closest("textarea,button"))editLeave(table,cell,"commit",row?null:"down");
+    else if(event.key==="Tab"&&!row)editLeave(table,cell,"commit",event.shiftKey?"prev":"next");
+    else return false;
+  }
+  event.preventDefault();
+  if(typeof event.stopPropagation==="function")event.stopPropagation();
+  return true;
+}
+function editWatch(root,table){
+  root.addEventListener("dblclick",function(e){
+    var t=table(),target=e.target instanceof Element?e.target:null;
+    if(!t||!target||target.closest("[data-kly-editor]"))return;
+    var cell=target.closest("td[data-kly-editable]");
+    if(cell&&cell.closest("table")===t&&t.getAttribute("data-kly-edit"))editStart(t,cell);
+  });
+  // In cell mode, the focus moving to another element of the page commits the open cell (not a move inside it, nor into a popover of its field).
+  root.addEventListener("focusout",function(e){
+    var t=table(),target=e.target instanceof Element?e.target:null,next=e.relatedTarget instanceof Element?e.relatedTarget:null;
+    if(!t||t.getAttribute("data-kly-edit")!=="cell"||!target||!next)return;
+    var editor=target.closest("[data-kly-editor]"),cell=editor?editor.closest("td"):null;
+    if(!cell||cell.contains(next)||next.closest("[popover]"))return;
+    editSend(cell,"commit");
+  });
+}
 var GRID_ROOTS=new WeakSet;
 function gridNavigation(root){
   if(!root||GRID_ROOTS.has(root))return;
@@ -171,7 +276,8 @@ function gridNavigation(root){
   var table=function(){return root.querySelector("table[data-kly-grid]");};
   var t=table();
   if(t)gridEntry(t);
-  root.addEventListener("keydown",function(e){var t=table();if(t)gridKey(root,t,e);});
+  root.addEventListener("keydown",function(e){var t=table();if(t&&!editKey(t,e))gridKey(root,t,e);});
+  editWatch(root,table);
   root.addEventListener("focusin",function(e){
     var t=table(),target=e.target instanceof Element?e.target:null;
     if(!t||!target||!t.contains(target))return;

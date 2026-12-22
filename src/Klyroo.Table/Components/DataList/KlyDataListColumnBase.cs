@@ -215,6 +215,17 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
         return DataListSummaryCalculator.FormatNumber(number, !string.IsNullOrEmpty(SummaryFormat) ? SummaryFormat : Format, culture);
     }
 
+    // Editing (KlyDataListTable.EditMode): a column that can edit says so for each row, reads the value its editor starts from, draws the editor, checks and writes the value.
+    internal virtual bool CanEditItem(TItem item) => false;
+
+    internal virtual object? ReadEditValue(TItem item) => null;
+
+    internal virtual RenderFragment? Editor(DataListEditCell<TItem> cell, KlyToolsMessages messages, CultureInfo culture) => null;
+
+    internal virtual ValueTask<string?> CheckEditAsync(TItem item, object? value, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
+
+    internal virtual bool TryWriteEditValue(TItem item, object? value) => false;
+
     /// <summary>Takes the column out of its table.</summary>
     public void Dispose() => _registeredWith?.RemoveColumn(this);
 }

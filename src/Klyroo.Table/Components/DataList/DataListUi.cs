@@ -230,6 +230,12 @@ public sealed record DataListUi : ISlotOverrides
     public string? FilterRowClear { get; init; }
     /// <summary>The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot.</summary>
     public string? FilterRowClearIcon { get; init; }
+    /// <summary>The editor of a cell being edited (<see cref="KlyDataListTable{TItem}.EditMode"/>) and its message. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? CellEditor { get; init; }
+    /// <summary>The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? CellEditError { get; init; }
+    /// <summary>The Save and Cancel buttons of a row being edited (<see cref="DataListEditMode.Row"/>). Classes given here are merged with the theme classes of the slot.</summary>
+    public string? RowEditActions { get; init; }
     /// <summary>The header cell of a column group (<see cref="KlyDataListColumnGroup{TItem}"/>), added to the classes of <c>th</c>. Classes given here are merged with the theme classes of the slot.</summary>
     public string? ThGroup { get; init; }
     /// <summary>Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot.</summary>
@@ -524,6 +530,9 @@ public sealed record DataListUi : ISlotOverrides
         "infiniteEnd" => InfiniteEnd,
         "infiniteStatus" => InfiniteStatus,
         "thGroup" => ThGroup,
+        "cellEditor" => CellEditor,
+        "cellEditError" => CellEditError,
+        "rowEditActions" => RowEditActions,
         "filterRow" => FilterRow,
         "filterRowCell" => FilterRowCell,
         "filterRowField" => FilterRowField,

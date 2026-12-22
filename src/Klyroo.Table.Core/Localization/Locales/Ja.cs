@@ -185,5 +185,8 @@ public static partial class KlyToolsLocales
             ExportAll = "すべての結果（{0}件）",
             ExportAllUnknown = "すべての結果",
             ExportTooLarge = "エクスポートする行が多すぎます（{0}件、上限は{1}件）。検索やフィルターを絞り込んでください。",
+            EditSave = "保存",
+            EditCancel = "キャンセル",
+            EditInvalidValue = "有効な値を入力してください",
         };
 }

@@ -271,3 +271,122 @@ test('a header with column groups is walked by the columns the eye sees', () => 
     press(root, team, 'ArrowLeft');
     assert.equal(document.activeElement, name);
 });
+
+// ---- cell editing (EditMode): the browser opens, commits and cancels; .NET (played here by `server`) draws and removes the editor.
+Element.prototype.dispatchEvent = function (event) {
+    Object.defineProperty(event, 'target', { value: this, configurable: true });
+    for (let e = this; e; e = e.parentElement) {
+        for (const listener of e.listeners[event.type] ?? []) listener(event);
+        if (!event.bubbles) break;
+    }
+    return true;
+};
+
+// A table in edit mode: a header and two rows of three cells, the first two of each row editable.
+function editing(mode = 'cell', { refuse = false } = {}) {
+    const { root, table } = grid({ body: 2, attributes: { 'data-kly-edit': mode } });
+    for (const r of [1, 2]) for (const c of [0, 1]) cellAt(table, r, c).setAttribute('data-kly-editable', 'true');
+    const sent = [];
+    const changes = [];
+    table.addEventListener('kly-cell-edit', e => {
+        const cell = e.target;
+        sent.push([e.detail.action, table.rows.indexOf(cell.parentElement), cell.cellIndex]);
+        if (e.detail.action === 'start') {
+            const field = new Element('input', { type: 'text', 'data-kly-edit-field': '' });
+            field.listeners.change = [() => changes.push(field)];
+            cell.append(new Element('div', { 'data-kly-editor': '' }).append(field));
+        } else {
+            const editor = cell.querySelector('[data-kly-editor]');
+            if (e.detail.action === 'commit' && refuse) editor.append(new Element('p', { 'data-slot': 'cell-edit-error' }));
+            else cell.children = cell.children.filter(child => child !== editor);
+        }
+    });
+    return { root, table, sent, changes };
+}
+
+const fieldOf = cell => cell.querySelector('[data-kly-edit-field]');
+
+test('F2 or Enter on an editable cell opens its editor and moves the focus into it', () => {
+    const { root, table, sent } = editing();
+    const cell = cellAt(table, 1, 0);
+    assert.equal(press(root, cell, 'F2').defaultPrevented, true);
+    runFrames();
+    assert.deepEqual(sent, [['start', 1, 0]]);
+    assert.equal(document.activeElement, fieldOf(cell));
+
+    // Enter on a cell that is not editable is left to the grid.
+    assert.equal(press(root, cellAt(table, 1, 2), 'Enter').defaultPrevented, false);
+});
+
+test('Enter commits the value of the field and moves down, Escape cancels and keeps the cell', () => {
+    const { root, table, sent, changes } = editing();
+    press(root, cellAt(table, 1, 1), 'Enter');
+    runFrames();
+    press(root, fieldOf(cellAt(table, 1, 1)), 'Enter');
+    runFrames();
+    assert.deepEqual(sent.at(-1), ['commit', 1, 1]);
+    assert.equal(changes.length, 1);
+    assert.equal(document.activeElement, cellAt(table, 2, 1));
+
+    press(root, cellAt(table, 2, 1), 'Enter');
+    runFrames();
+    press(root, fieldOf(cellAt(table, 2, 1)), 'Escape');
+    runFrames();
+    assert.deepEqual(sent.at(-1), ['cancel', 2, 1]);
+    assert.equal(changes.length, 1);
+    assert.equal(document.activeElement, cellAt(table, 2, 1));
+});
+
+test('Tab commits and opens the next editable cell, on the next row past the end; Shift+Tab goes back', () => {
+    const { root, table, sent } = editing();
+    press(root, cellAt(table, 1, 0), 'F2');
+    runFrames();
+    press(root, fieldOf(cellAt(table, 1, 0)), 'Tab');
+    runFrames();
+    assert.deepEqual(sent.slice(1), [['commit', 1, 0], ['start', 1, 1]]);
+    runFrames();
+    assert.equal(document.activeElement, fieldOf(cellAt(table, 1, 1)));
+
+    press(root, fieldOf(cellAt(table, 1, 1)), 'Tab');
+    runFrames();
+    runFrames();
+    assert.deepEqual(sent.at(-1), ['start', 2, 0]);
+
+    press(root, fieldOf(cellAt(table, 2, 0)), 'Tab', { shiftKey: true });
+    runFrames();
+    runFrames();
+    assert.deepEqual(sent.at(-1), ['start', 1, 1]);
+});
+
+test('a refused value keeps the editor and the focus in its field', () => {
+    const { root, table, sent } = editing('cell', { refuse: true });
+    press(root, cellAt(table, 1, 0), 'F2');
+    runFrames();
+    const field = fieldOf(cellAt(table, 1, 0));
+    press(root, field, 'Enter');
+    runFrames();
+    assert.deepEqual(sent.at(-1), ['commit', 1, 0]);
+    assert.ok(cellAt(table, 1, 0).querySelector('[data-kly-editor]'));
+    assert.equal(document.activeElement, field);
+});
+
+test('in row mode Enter commits without moving and Tab is left to the browser', () => {
+    const { root, table, sent } = editing('row');
+    press(root, cellAt(table, 1, 0), 'F2');
+    runFrames();
+    assert.equal(press(root, fieldOf(cellAt(table, 1, 0)), 'Tab').defaultPrevented, false);
+    press(root, fieldOf(cellAt(table, 1, 0)), 'Enter');
+    runFrames();
+    assert.deepEqual(sent.at(-1), ['commit', 1, 0]);
+    assert.equal(document.activeElement, cellAt(table, 1, 0));
+});
+
+test('a double click opens an editable cell, and a click inside an editor does not open it again', () => {
+    const { root, table, sent } = editing();
+    const cell = cellAt(table, 2, 0);
+    for (const listener of root.listeners.dblclick) listener({ target: cell });
+    runFrames();
+    assert.deepEqual(sent, [['start', 2, 0]]);
+    for (const listener of root.listeners.dblclick) listener({ target: fieldOf(cell) });
+    assert.equal(sent.length, 1);
+});

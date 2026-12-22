@@ -185,5 +185,8 @@ public static partial class KlyToolsLocales
             ExportAll = "Alle {0} resultaten",
             ExportAllUnknown = "Alle resultaten",
             ExportTooLarge = "Te veel rijen om te exporteren: {0} resultaten, de limiet is {1}. Beperk de zoekopdracht of de filters.",
+            EditSave = "Opslaan",
+            EditCancel = "Annuleren",
+            EditInvalidValue = "Voer een geldige waarde in",
         };
 }

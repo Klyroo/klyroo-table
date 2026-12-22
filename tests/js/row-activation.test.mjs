@@ -78,5 +78,5 @@ test('loading the module twice does not throw when Blazor refuses the second reg
     const second = await import(url + '?second');
     first.afterStarted(blazor);
     assert.doesNotThrow(() => second.afterStarted(blazor));
-    assert.deepEqual([...registered], ['klyrowactivate']);
+    assert.deepEqual([...registered], ['klyrowactivate', 'klycelledit']);
 });

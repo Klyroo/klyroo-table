@@ -185,5 +185,8 @@ public static partial class KlyToolsLocales
             ExportAll = "Tutti i {0} risultati",
             ExportAllUnknown = "Tutti i risultati",
             ExportTooLarge = "Troppe righe da esportare: {0} risultati, il limite è {1}. Restringi la ricerca o i filtri.",
+            EditSave = "Salva",
+            EditCancel = "Annulla",
+            EditInvalidValue = "Inserisci un valore valido",
         };
 }

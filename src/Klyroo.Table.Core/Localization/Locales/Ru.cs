@@ -185,5 +185,8 @@ public static partial class KlyToolsLocales
             ExportAll = "Все результаты ({0})",
             ExportAllUnknown = "Все результаты",
             ExportTooLarge = "Слишком много строк для экспорта: {0} результатов, лимит {1}. Сузьте поиск или фильтры.",
+            EditSave = "Сохранить",
+            EditCancel = "Отмена",
+            EditInvalidValue = "Введите допустимое значение",
         };
 }

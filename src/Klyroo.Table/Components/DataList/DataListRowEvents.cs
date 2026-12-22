@@ -49,4 +49,5 @@ public sealed class KlyRowEventArgs : EventArgs
 
 /// <summary>Custom events of Klyroo.Table, registered on the browser side by <c>Klyroo.Table.lib.module.js</c>.</summary>
 [EventHandler("onklyrowactivate", typeof(KlyRowEventArgs), enableStopPropagation: true, enablePreventDefault: true)]
+[EventHandler("onklycelledit", typeof(KlyCellEditEventArgs), enableStopPropagation: true, enablePreventDefault: true)]
 public static class TableEventHandlers;

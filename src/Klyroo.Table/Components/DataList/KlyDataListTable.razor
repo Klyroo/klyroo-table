@@ -114,7 +114,7 @@
                 }
                 else
                 {
-                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + headerCount + (footerScopes?.Count ?? 0) : null)" role="@(GridKeys ? "grid" : null)" data-kly-grid="@(GridKeys ? "true" : null)">
+                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + headerCount + (footerScopes?.Count ?? 0) : null)" role="@(GridKeys ? "grid" : null)" data-kly-grid="@(GridKeys ? "true" : null)" data-kly-edit="@EditAttr">
                     @if (Caption is not null)
                     {
                         <caption class="@_slots["caption"]">@Caption</caption>
@@ -225,7 +225,7 @@
                         else if (virtualizing)
                         {
                             <Virtualize TItem="RowEntry" Items="entries" ItemSize="EffectiveItemSize" OverscanCount="OverscanCount" SpacerElement="tr" Context="row">
-                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="row.Position + headerCount" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="RowRevision(row)" RowIndex="row.Position + headerCount" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                     @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                 </DataListRowView>
                             </Virtualize>
@@ -245,7 +245,7 @@
                                 {
                                     @foreach (var row in grp.Entries)
                                     {
-                                        <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                        <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="RowRevision(row)" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                             @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                         </DataListRowView>
                                         @if (detailing && Context.IsRowExpanded(DetailKey(row)))
@@ -261,7 +261,7 @@
                             @* The key is on the component itself, directly in the loop: a keyed element inside a RenderFragment would sit in a region of its own, where a key cannot match a row of another position, and every row after a removed one would be rebuilt. *@
                             @foreach (var row in entries!)
                             {
-                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="RowRevision(row)" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                     @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                 </DataListRowView>
                                 @if (detailing && Context.IsRowExpanded(DetailKey(row)))
@@ -358,6 +358,15 @@
     private (IReadOnlyList<TItem> Rows, int Render, List<RowEntry> Entries)? _rowEntries;
     private readonly string _scrollId = NewId("table-scroll");
     private readonly string _headId = NewId("th");
+    private readonly string _editPrefix = NewId("edit");
+    // The row being edited (its key), its row, and the editor of each of its open cells by column key.
+    private object? _editRow;
+    private TItem _editItem = default!;
+    private readonly Dictionary<string, (KlyDataListColumnBase<TItem> Column, DataListEditCell<TItem> Cell)> _editCells = new(StringComparer.Ordinal);
+    private string? _editRowError;
+    private int _editVersion;
+    private int _editIds;
+    private bool _committing;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -461,7 +470,23 @@
     /// </summary>
     [Parameter] public bool FilterRow { get; set; }
 
-    private bool GridKeys => KeyboardNavigation == DataListKeyboardNavigation.Grid && Context.IsInteractive && !Context.SummaryViewActive;
+    private bool GridKeys => (KeyboardNavigation == DataListKeyboardNavigation.Grid || EditMode != DataListEditMode.None) && Context.IsInteractive && !Context.SummaryViewActive;
+
+    /// <summary>
+    /// Edits the cells of the columns that allow it (<see cref="KlyDataListColumn{TItem, TValue}.Editable"/>) in place (<see cref="DataListEditMode.None"/> by default). The table becomes an ARIA
+    /// grid with the keys of <see cref="DataListKeyboardNavigation.Grid"/>. On an editable cell, Enter, F2 or a double click opens the editor and moves the focus into it. In
+    /// <see cref="DataListEditMode.Cell"/> mode Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus out of
+    /// the cell commits. In <see cref="DataListEditMode.Row"/> mode every editable cell of the row opens; Enter or Save commits the row, Escape or Cancel drops it. A value is checked by its
+    /// column (<c>ValidateEdit</c>, <c>ValidateEditAsync</c>), then by <see cref="OnCellCommit"/> or <see cref="OnRowCommit"/>; a refused value keeps its editor open with the message,
+    /// tied to the field by <c>aria-invalid</c> and <c>aria-describedby</c>. Cells that cannot be edited say so with <c>aria-readonly</c>. Interactive only.
+    /// </summary>
+    [Parameter] public DataListEditMode EditMode { get; set; }
+
+    /// <summary>Raised when an edited cell commits a new value (<see cref="DataListEditMode.Cell"/>), before the value is written to the row: cancel it or refuse it with a message.</summary>
+    [Parameter] public EventCallback<DataListCellCommitArgs<TItem>> OnCellCommit { get; set; }
+
+    /// <summary>Raised when an edited row commits changed values (<see cref="DataListEditMode.Row"/>), before they are written to the row: cancel them or refuse them with a message.</summary>
+    [Parameter] public EventCallback<DataListRowCommitArgs<TItem>> OnRowCommit { get; set; }
 
     /// <summary>Height in pixels of one row when <see cref="Virtualize"/> is on. Without it, follows <see cref="DataListDensity"/> (36, 44 or 60 px).</summary>
     [Parameter] public float? ItemSize { get; set; }
@@ -1059,6 +1084,196 @@
             }
         </text>;
 
+    private bool EditOn => EditMode != DataListEditMode.None && Context.IsInteractive && !Context.SummaryViewActive;
+
+    private string? EditAttr => EditOn ? (EditMode == DataListEditMode.Row ? "row" : "cell") : null;
+
+    // The row being edited draws again at each change of its editors; the other rows keep the revision of the table.
+    private int RowRevision(RowEntry row) => _editRow is not null && Equals(row.Key, _editRow) ? unchecked(Revision * 31 + _editVersion + 1) : unchecked(Revision * 31);
+
+    private bool CanEdit(RowEntry row, View column) => EditOn && column.Key is not null && column.Source is { } source && source.CanEditItem(row.Item);
+
+    // An editable cell carries the event that opens, commits and cancels its editor; the other cells of an editing table are read only for assistive technology.
+    private IReadOnlyDictionary<string, object>? EditAttributes(RowEntry row, View column)
+    {
+        if (!EditOn) return null;
+        if (!CanEdit(row, column)) return ReadOnlyCell;
+        return new Dictionary<string, object>
+        {
+            ["data-kly-editable"] = "true",
+            ["onklycelledit"] = EventCallback.Factory.Create<KlyCellEditEventArgs>(this, e => OnCellEditAsync(row, column, e)),
+        };
+    }
+
+    private static readonly IReadOnlyDictionary<string, object> ReadOnlyCell = new Dictionary<string, object> { ["aria-readonly"] = "true" };
+
+    private DataListEditCell<TItem>? EditingCell(RowEntry row, View column) =>
+        _editRow is not null && column.Key is { } key && Equals(row.Key, _editRow) && _editCells.TryGetValue(key, out var open) ? open.Cell : null;
+
+    private RenderFragment EditorContent(RowEntry row, View column, DataListEditCell<TItem> edit) =>
+        @<div class="@_slots["cellEditor"]" data-kly-editor data-slot="cell-editor">
+            @column.Source!.Editor(edit, ToolsMessages, FormatCulture)
+            @if (edit.Error is { } error)
+            {
+                <p id="@edit.ErrorId" role="alert" class="@_slots["cellEditError"]" data-slot="cell-edit-error">@error</p>
+            }
+            @if (EditMode == DataListEditMode.Row && LastEditableKey == column.Key)
+            {
+                @if (_editRowError is { } rowError)
+                {
+                    <p role="alert" class="@_slots["cellEditError"]" data-slot="row-edit-error">@rowError</p>
+                }
+                <div class="@_slots["rowEditActions"]" data-slot="row-edit-actions">
+                    <KlyButton Label="@ToolsMessages.EditSave" Size="KlySize.Xs" OnClick="@(() => CommitEditAsync())" data-slot="row-edit-save" />
+                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
+                </div>
+            }
+        </div>;
+
+    private string? LastEditableKey => _editCells.Count == 0 ? null : _editCells.Values.MaxBy(c => _editOrder.IndexOf(c.Cell.Key)).Cell.Key;
+
+    private readonly List<string> _editOrder = [];
+
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(KlyCellEditEventArgs))]
+    private async Task OnCellEditAsync(RowEntry row, View column, KlyCellEditEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case "start":
+                if (_editRow is not null && Equals(row.Key, _editRow) && (EditMode == DataListEditMode.Row || _editCells.ContainsKey(column.Key!))) return;
+                // Another cell or row is open: it commits first, and stays open when its value is refused.
+                if (_editRow is not null && !await CommitEditAsync()) return;
+                BeginEdit(row, column);
+                break;
+            case "commit":
+                await CommitEditAsync();
+                break;
+            case "cancel":
+                CancelEdit();
+                break;
+        }
+    }
+
+    private void BeginEdit(RowEntry row, View column)
+    {
+        _editCells.Clear();
+        _editOrder.Clear();
+        _editRowError = null;
+        _editRow = row.Key;
+        _editItem = row.Item;
+        var columns = EditMode == DataListEditMode.Row ? Columns().Where(c => CanEdit(row, c)).ToList() : [column];
+        foreach (var c in columns)
+        {
+            var source = c.Source!;
+            var cell = new DataListEditCell<TItem>(this, row.Item, c.Key!, c.Title, $"{_editPrefix}-{++_editIds}", source.ReadEditValue(row.Item), () => CommitEditAsync(), CancelEdit, EditorChanged);
+            _editCells[c.Key!] = (source, cell);
+            _editOrder.Add(c.Key!);
+        }
+        _editVersion++;
+        StateHasChanged();
+    }
+
+    private void EditorChanged()
+    {
+        _editVersion++;
+        StateHasChanged();
+    }
+
+    private void CancelEdit()
+    {
+        if (_editRow is null) return;
+        EndEdit();
+    }
+
+    private void EndEdit()
+    {
+        _editRow = null;
+        _editItem = default!;
+        _editCells.Clear();
+        _editOrder.Clear();
+        _editRowError = null;
+        _editVersion++;
+        StateHasChanged();
+    }
+
+    // Checks the open cells, asks the app, writes the values and closes the editors. False when a value was refused: the editors stay open with the messages.
+    private async Task<bool> CommitEditAsync()
+    {
+        if (_editRow is null) return true;
+        if (_committing) return false;
+        _committing = true;
+        try
+        {
+            var item = _editItem;
+            var refused = false;
+            foreach (var (column, cell) in _editCells.Values)
+            {
+                cell.Error = cell.Unreadable is not null ? ToolsMessages.EditInvalidValue : await column.CheckEditAsync(item, cell.Draft, Context.LifetimeToken);
+                refused |= cell.Error is not null;
+            }
+            _editRowError = null;
+            if (refused)
+            {
+                EditorChanged();
+                return false;
+            }
+            var changed = _editCells.Values.Where(c => !Equals(c.Cell.Original, c.Cell.Draft)).ToList();
+            if (changed.Count > 0)
+            {
+                bool cancel;
+                if (EditMode == DataListEditMode.Row)
+                {
+                    var args = new DataListRowCommitArgs<TItem>(Context, item,
+                        _editCells.Values.ToDictionary(c => c.Cell.Key, c => c.Cell.Original, StringComparer.Ordinal),
+                        _editCells.Values.ToDictionary(c => c.Cell.Key, c => c.Cell.Draft, StringComparer.Ordinal));
+                    await OnRowCommit.InvokeAsync(args);
+                    if (args.Error is { } error)
+                    {
+                        _editRowError = error;
+                        EditorChanged();
+                        return false;
+                    }
+                    cancel = args.Cancel;
+                }
+                else
+                {
+                    var (column, cell) = changed[0];
+                    var args = new DataListCellCommitArgs<TItem>(Context, item, cell.Key, cell.Original, cell.Draft);
+                    await OnCellCommit.InvokeAsync(args);
+                    if (args.Error is { } error)
+                    {
+                        cell.Error = error;
+                        EditorChanged();
+                        return false;
+                    }
+                    cancel = args.Cancel;
+                }
+                if (!cancel)
+                {
+                    foreach (var (column, cell) in changed)
+                    {
+                        try
+                        {
+                            column.TryWriteEditValue(item, cell.Draft);
+                        }
+                        catch (NullReferenceException)
+                        {
+                            // A null along the path of the property: nothing to write to.
+                        }
+                    }
+                }
+            }
+            EndEdit();
+            return true;
+        }
+        finally
+        {
+            _committing = false;
+        }
+    }
+
     // The filter row: a field under each column whose key names a filter of the schema with an editor, empty cells elsewhere.
     private RenderFragment FilterCells(List<View> columns, bool detailing, bool selecting, bool acting, bool pinStart, bool pinEnd, int? rowIndex) =>
         @<tr class="@($"{_slots["tr"]} {_slots["filterRow"]}".Trim())" data-slot="filter-row" aria-rowindex="@rowIndex">
@@ -1197,8 +1412,15 @@
                 }
                 else
                 {
-                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers">
-                        @Cell(column, row.Item)
+                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers" @attributes="EditAttributes(row, column)">
+                        @if (EditingCell(row, column) is { } edit)
+                        {
+                            @EditorContent(row, column, edit)
+                        }
+                        else
+                        {
+                            @Cell(column, row.Item)
+                        }
                         @if (i == linkColumn)
                         {
                             @RowLink(row)

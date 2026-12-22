@@ -185,5 +185,8 @@ public static partial class KlyToolsLocales
             ExportAll = "全部 {0} 条结果",
             ExportAllUnknown = "全部结果",
             ExportTooLarge = "要导出的行太多：{0} 条结果，上限为 {1}。请缩小搜索或筛选范围。",
+            EditSave = "保存",
+            EditCancel = "取消",
+            EditInvalidValue = "请输入有效的值",
         };
 }
