@@ -144,6 +144,8 @@ public static partial class KlyToolsLocales
             OperatorAfter = "بعد",
             OperatorIsEmpty = "فارغ",
             OperatorIsNotEmpty = "غير فارغ",
+            OperatorStartsWith = "يبدأ بـ",
+            OperatorEndsWith = "ينتهي بـ",
             FilterFrom = "من",
             FilterTo = "إلى",
             FilterFromFor = "{0}، من",

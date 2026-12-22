@@ -144,6 +144,8 @@ public static partial class KlyToolsLocales
             OperatorAfter = "晚于",
             OperatorIsEmpty = "为空",
             OperatorIsNotEmpty = "不为空",
+            OperatorStartsWith = "开头是",
+            OperatorEndsWith = "结尾是",
             FilterFrom = "从",
             FilterTo = "至",
             FilterFromFor = "{0}，从",

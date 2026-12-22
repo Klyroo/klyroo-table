@@ -131,6 +131,12 @@ public sealed partial record KlyToolsMessages
     /// <summary>The <c>isNotEmpty</c> operator.</summary>
     public string OperatorIsNotEmpty { get; init; } = "is not empty";
 
+    /// <summary>The <c>startsWith</c> operator of a text filter (allowed with <c>DataListFilter.Text().WithOperators(...)</c>).</summary>
+    public string OperatorStartsWith { get; init; } = "starts with";
+
+    /// <summary>The <c>endsWith</c> operator of a text filter (allowed with <c>DataListFilter.Text().WithOperators(...)</c>).</summary>
+    public string OperatorEndsWith { get; init; } = "ends with";
+
     /// <summary>Label of the first field of a range editor (the start of a number or date range).</summary>
     public string FilterFrom { get; init; } = "From";
 
@@ -212,6 +218,8 @@ public sealed partial record KlyToolsMessages
         Query.FilterOperator.After => OperatorAfter,
         Query.FilterOperator.IsEmpty => OperatorIsEmpty,
         Query.FilterOperator.IsNotEmpty => OperatorIsNotEmpty,
+        Query.FilterOperator.StartsWith => OperatorStartsWith,
+        Query.FilterOperator.EndsWith => OperatorEndsWith,
         _ => op.ToString(),
     };
 }

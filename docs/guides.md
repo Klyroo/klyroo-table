@@ -203,7 +203,7 @@ All three share the parameters for the title, alignment, widths, pinning, visibi
 
 Goal: filters on several kinds of fields, with the number of rows behind each option.
 
-Filters are declared on the schema fields. Five kinds exist: `DataListFilter.Text()`, `Option()`, `Boolean()`, `Number()` and `Date()`. `WithFacets()` on an option or boolean filter makes the list ask for the row count of each option and show it next to the option.
+Filters are declared on the schema fields. Five kinds exist: `DataListFilter.Text()`, `Option()`, `Boolean()`, `Number()` and `Date()`. `WithFacets()` on an option or boolean filter makes the list ask for the row count of each option and show it next to the option. A text filter offers "contains", "is" and "is not"; `DataListFilter.Text().WithOperators(FilterOperator.Contains, FilterOperator.StartsWith, FilterOperator.EndsWith)` adds "starts with" and "ends with", named in every message table.
 
 ```razor
 @page "/orders/filters"

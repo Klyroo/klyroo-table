@@ -144,6 +144,8 @@ public static partial class KlyToolsLocales
             OperatorAfter = "é depois de",
             OperatorIsEmpty = "está vazio",
             OperatorIsNotEmpty = "não está vazio",
+            OperatorStartsWith = "começa com",
+            OperatorEndsWith = "termina com",
             FilterFrom = "De",
             FilterTo = "Até",
             FilterFromFor = "{0}, de",

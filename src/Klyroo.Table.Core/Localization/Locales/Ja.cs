@@ -144,6 +144,8 @@ public static partial class KlyToolsLocales
             OperatorAfter = "より後",
             OperatorIsEmpty = "が空",
             OperatorIsNotEmpty = "が空ではない",
+            OperatorStartsWith = "で始まる",
+            OperatorEndsWith = "で終わる",
             FilterFrom = "開始",
             FilterTo = "終了",
             FilterFromFor = "{0}、開始",

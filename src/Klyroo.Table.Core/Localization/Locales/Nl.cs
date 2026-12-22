@@ -144,6 +144,8 @@ public static partial class KlyToolsLocales
             OperatorAfter = "is na",
             OperatorIsEmpty = "is leeg",
             OperatorIsNotEmpty = "is niet leeg",
+            OperatorStartsWith = "begint met",
+            OperatorEndsWith = "eindigt op",
             FilterFrom = "Van",
             FilterTo = "Tot",
             FilterFromFor = "{0}, van",

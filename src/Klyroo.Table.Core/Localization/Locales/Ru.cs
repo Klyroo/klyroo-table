@@ -144,6 +144,8 @@ public static partial class KlyToolsLocales
             OperatorAfter = "позже",
             OperatorIsEmpty = "пусто",
             OperatorIsNotEmpty = "не пусто",
+            OperatorStartsWith = "начинается с",
+            OperatorEndsWith = "заканчивается на",
             FilterFrom = "С",
             FilterTo = "По",
             FilterFromFor = "{0}, с",
