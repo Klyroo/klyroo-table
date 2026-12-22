@@ -54,6 +54,76 @@ public sealed class CursorPagingTests
         Assert.Equal(new[] { "a", "b", "c", "d" }, controller.Rows.Select(t => t.Title));
     }
 
+    private static (DataListController<Ticket> Controller, Ticket[] All) Hundred()
+    {
+        var schema = DataListSchema.For<Ticket>(s => s.RowKey(t => t.Id));
+        Ticket[] all = [.. Enumerable.Range(1, 100).Select(i => new Ticket(i, $"T{i}", null))];
+        DataListProvider<Ticket> provider = (request, _) =>
+        {
+            var paging = (DataListPaging.Cursor)request.Paging;
+            var start = paging.After is { } after ? int.Parse(after, CultureInfo.InvariantCulture) : 0;
+            var page = all.Skip(start).Take(paging.Take).ToList();
+            var next = start + page.Count < all.Length ? (start + page.Count).ToString(CultureInfo.InvariantCulture) : null;
+            return ValueTask.FromResult(new DataListResult<Ticket>(page, all.Length, next));
+        };
+        return (new DataListController<Ticket>(schema, provider) { PagingMode = DataListPagingMode.Cursor }, all);
+    }
+
+    [Fact]
+    public async Task The_rows_of_an_earlier_result_stay_what_they_were_after_more_pages_are_appended()
+    {
+        var (controller, all) = Hundred();
+        using var _ = controller;
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 });
+        await controller.LoadMoreAsync();
+        var earlier = controller.Result!;
+        var rows = controller.Rows;
+
+        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync();
+
+        // The pages share their rows (nothing is copied per page), but a result keeps the rows it had: a snapshot, as before.
+        Assert.Equal(20, rows.Count);
+        Assert.Equal(all.Take(20), rows);
+        Assert.Equal(all[19], rows[19]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => rows[20]);
+        Assert.Equal(20, earlier.Items.Count);
+        Assert.Equal(40, controller.Rows.Count);
+        Assert.Equal(all.Take(40), controller.Rows);
+        Assert.NotEqual(earlier, controller.Result);
+        Assert.Equal(earlier, earlier with { Items = [.. all.Take(20)] });
+    }
+
+    [Fact]
+    public async Task Pages_appended_after_an_update_of_the_rows_start_from_the_updated_rows()
+    {
+        var (controller, all) = Hundred();
+        using var _ = controller;
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 });
+        await controller.LoadMoreAsync();
+        Assert.Equal(1, controller.UpdateRows([new Ticket(5, "five", "me")]));
+        await controller.LoadMoreAsync();
+
+        Assert.Equal(30, controller.Rows.Count);
+        Assert.Equal("five", controller.Rows[4].Title);
+        Assert.Equal(all.Skip(20).Take(10), controller.Rows.Skip(20));
+    }
+
+    [Fact]
+    public void Appending_to_rows_that_are_not_the_last_of_their_store_copies_them_first()
+    {
+        var first = CursorRows<int>.Append([1, 2], 2, store => store.AddRange([3, 4]));
+        var second = CursorRows<int>.Append(first, 1, store => store.Add(5));
+        // first is no longer the last result of the store: appending to it again forks, so second keeps its rows.
+        var fork = CursorRows<int>.Append(first, 1, store => store.Add(9));
+
+        Assert.Equal([1, 2, 3, 4], first);
+        Assert.Equal([1, 2, 3, 4, 5], second);
+        Assert.Equal([1, 2, 3, 4, 9], fork);
+        Assert.Equal(9, fork[4]);
+        Assert.Equal(5, second[4]);
+    }
+
     private static int CountRead(StrongBox<int> reads, int id)
     {
         reads.Value++;

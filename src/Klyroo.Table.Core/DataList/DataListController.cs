@@ -491,12 +491,11 @@ public sealed class DataListController<TItem> : IDisposable
             if (version != Volatile.Read(ref _version)) return;
 
             // A row the source repeats on a later page (it moved while the user was scrolling, or the cursor overlaps) stays where it first appeared.
-            var combined = new List<TItem>(previous.Items.Count + page.Items.Count);
-            combined.AddRange(previous.Items);
             // The keys of the rows on screen are the ones kept from the last page appended, as long as those rows are still the ones on screen (no load, no UpdateRows since).
             var keys = ReferenceEquals(_keysOf, previous.Items) ? _keys : KeysOf(previous.Items);
             _keysOf = null;
-            AppendDistinct(combined, keys, page.Items);
+            // The rows go to the store the previous pages share (see CursorRows): the rows already on screen are not copied again.
+            var combined = CursorRows<TItem>.Append(previous.Items, page.Items.Count, store => AppendDistinct(store, keys, page.Items));
             _keys = keys;
             _keysOf = combined;
             Result = new DataListResult<TItem>(combined, page.TotalCount ?? previous.TotalCount, page.NextCursor, previous.Facets ?? page.Facets);
