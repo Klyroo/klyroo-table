@@ -84,17 +84,66 @@ public sealed partial class DataListContext<TItem>
         return DataListCsv.Write((string[])[.. columns.Select(c => c.Title)], lines, options with { Culture = culture });
     }
 
-    private sealed record ExportColumn(string Title, Func<TItem, CultureInfo, DataListCsvCell> Cell);
+    /// <summary>
+    /// Writes <paramref name="rows"/> as an Excel workbook (.xlsx) to <paramref name="output"/>: the columns of <see cref="ExportHeaders"/> in the same order, numbers, dates and booleans kept typed with the
+    /// spreadsheet format that matches the <c>Format</c> of their column, text as the table shows it, a bold header that stays in view and filter buttons. The rows stream through.
+    /// </summary>
+    /// <param name="output">Where to write the file (left open). It does not need to seek.</param>
+    /// <param name="rows">The rows to write.</param>
+    /// <param name="options">How to write the workbook. Its culture defaults to the current culture.</param>
+    /// <param name="cancellationToken">Stops the export.</param>
+    public ValueTask WriteXlsxAsync(Stream output, IEnumerable<TItem> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return WriteXlsxAsync(output, AsAsync(rows), options, cancellationToken);
+
+        static async IAsyncEnumerable<TItem> AsAsync(IEnumerable<TItem> rows)
+        {
+            foreach (var row in rows) yield return row;
+            await Task.CompletedTask.ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Writes rows as an Excel workbook (.xlsx) as they arrive: see <see cref="WriteXlsxAsync(Stream, IEnumerable{TItem}, DataListXlsxOptions?, CancellationToken)"/>.</summary>
+    /// <param name="output">Where to write the file (left open). It does not need to seek.</param>
+    /// <param name="rows">The rows to write.</param>
+    /// <param name="options">How to write the workbook.</param>
+    /// <param name="cancellationToken">Stops the export.</param>
+    public ValueTask WriteXlsxAsync(Stream output, IAsyncEnumerable<TItem> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(rows);
+        options ??= new DataListXlsxOptions();
+        var culture = options.Culture ?? CultureInfo.CurrentCulture;
+        var columns = ExportColumns();
+        var readers = columns.Select(c => c.Value()).ToArray();
+        return DataListXlsx.WriteAsync(output, (DataListXlsxColumn[])[.. columns.Select(c => c.Xlsx)], Cells(rows, readers, culture, cancellationToken), options with { Culture = culture }, cancellationToken);
+
+        static async IAsyncEnumerable<IReadOnlyList<DataListCellValue>> Cells(IAsyncEnumerable<TItem> rows, Func<TItem, CultureInfo, DataListCellValue>[] readers, CultureInfo culture,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (var item in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                var line = new DataListCellValue[readers.Length];
+                for (var i = 0; i < readers.Length; i++) line[i] = readers[i](item, culture);
+                yield return line;
+            }
+        }
+    }
+
+    private sealed record ExportColumn(string Title, Func<TItem, CultureInfo, DataListCsvCell> Cell, Func<Func<TItem, CultureInfo, DataListCellValue>> Value, DataListXlsxColumn Xlsx);
 
     private List<ExportColumn> ExportColumns()
     {
         var schema = _schema;
         if (_columns.Count > 0)
         {
-            return [.. TableColumns().Where(c => c.CanExport(schema)).Select(c => new ExportColumn(c.ResolvedTitle, (item, culture) => c.ReadCell(item, schema, culture)))];
+            return [.. TableColumns().Where(c => c.CanExport(schema)).Select(c => new ExportColumn(c.ResolvedTitle, (item, culture) => c.ReadCell(item, schema, culture), () => c.ValueReader(schema),
+                new DataListXlsxColumn(c.ResolvedTitle) { Format = c.Format, Width = Math.Round(EffectiveWidth(c, true) / 7.0, 1) }))];
         }
         if (schema is null) return [];
         return [.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => new ExportColumn(TableValues.Humanize(f.Key), (item, culture) =>
-            new DataListCsvCell(schema.FormatField(item, f.Key, null, culture), schema.HasStructuredValueFor(item, f.Key))))];
+            new DataListCsvCell(schema.FormatField(item, f.Key, null, culture), schema.HasStructuredValueFor(item, f.Key)),
+            () => new DataListFieldValueReader<TItem>(schema, f.Key, null).Read, new DataListXlsxColumn(TableValues.Humanize(f.Key))))];
     }
 }

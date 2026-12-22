@@ -49,6 +49,9 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
             ? new DataListCsvCell(TableValues.FormatValue(value, Format, culture), TableValues.IsStructured(value, typeof(TValue)))
             : new DataListCsvCell(null, TableValues.IsStructured(typeof(TValue)));
 
+    internal override Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema) =>
+        (item, culture) => TryRead(item, out var value) ? DataListCellValue.From(value, Format, culture) : DataListCellValue.Empty;
+
     internal override void Validate()
     {
         if (Property is null)

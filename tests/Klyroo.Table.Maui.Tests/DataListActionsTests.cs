@@ -630,6 +630,69 @@ public class DataListActionsTests
     }
 
     [Fact]
+    public async Task The_xlsx_export_writes_a_workbook_with_typed_cells_of_the_visible_columns()
+    {
+        var export = new KlyDataListExport<Person> { Format = DataListExportFormat.Xlsx, FileName = "staff", XlsxOptions = new DataListXlsxOptions { Culture = CultureInfo.InvariantCulture, SheetName = "Staff" } };
+        var files = new List<DataListExportResult>();
+        export.Exported += (_, file) => files.Add(file);
+        var table = new KlyDataListTable<Person>
+        {
+            Columns =
+            {
+                new KlyDataListColumn<Person, string> { Property = p => p.Name },
+                new KlyDataListColumn<Person, decimal> { Property = p => p.Salary, Format = "N0" },
+                new KlyDataListFieldColumn<Person> { Field = "hired", Format = "yyyy-MM-dd" },
+            },
+        };
+        await TableHarness.Mount(s =>
+        {
+            s.Children.Add(export);
+            s.Children.Add(table);
+        });
+        await export.ExportAsync(DataListExportScope.Page);
+
+        var file = Assert.Single(files);
+        Assert.Equal(DataListExportFormat.Xlsx, file.Format);
+        Assert.Equal("staff.xlsx", file.FileName);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file.MimeType);
+        Assert.Equal(2, file.RowCount);
+        using var zip = new System.IO.Compression.ZipArchive(file.OpenRead());
+        var workbook = Read(zip, "xl/workbook.xml");
+        Assert.Contains("name=\"Staff\"", workbook, StringComparison.Ordinal);
+        var sheet = Read(zip, "xl/worksheets/sheet1.xml");
+        Assert.Contains("<is><t>Name</t></is>", sheet, StringComparison.Ordinal);
+        Assert.Contains("<is><t>Alice Martin</t></is>", sheet, StringComparison.Ordinal);
+        Assert.Matches("<c r=\"B2\" s=\"\\d+\"><v>\\d+</v></c>", sheet);
+        Assert.Matches("<c r=\"C2\" s=\"\\d+\"><v>\\d+</v></c>", sheet);
+        var styles = Read(zip, "xl/styles.xml");
+        Assert.Contains("formatCode=\"#,##0\"", styles, StringComparison.Ordinal);
+        Assert.Contains("formatCode=\"yyyy-mm-dd\"", styles, StringComparison.Ordinal);
+
+        static string Read(System.IO.Compression.ZipArchive zip, string name)
+        {
+            using var reader = new StreamReader(zip.GetEntry(name)!.Open());
+            return reader.ReadToEnd();
+        }
+    }
+
+    [Fact]
+    public async Task A_workbook_is_written_in_the_directory_given()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "klyroo-export-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            byte[] data = [0x50, 0x4B, 3, 4, 9, 9];
+            var result = DataListExportResult.Xlsx("people.xlsx", new ArraySegment<byte>(data, 0, 4), 1, DataListExportScope.Page);
+            var path = await TableFileExport.WriteAsync(result, directory);
+            Assert.Equal(data[..4], await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public async Task The_export_button_is_disabled_when_there_is_nothing_to_export()
     {
         var (_, export, _) = await Export();

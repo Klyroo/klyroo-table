@@ -13,12 +13,14 @@ internal static class TableFileExport
         await Share.Default.RequestAsync(new ShareFileRequest { Title = result.FileName, File = new ShareFile(path, result.MimeType) });
     }
 
-    /// <summary>Writes the file in <paramref name="directory"/> (the UTF-8 bytes of the export, with its byte order mark when the options asked for one) and returns its path.</summary>
+    /// <summary>Writes the file in <paramref name="directory"/> (the UTF-8 bytes of a CSV export, with its byte order mark when the options asked for one, or the workbook) and returns its path.</summary>
     public static async Task<string> WriteAsync(DataListExportResult result, string directory)
     {
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, Path.GetFileName(result.FileName));
-        await File.WriteAllBytesAsync(path, result.ToBytes());
+        await using var source = result.OpenRead();
+        await using var file = File.Create(path);
+        await source.CopyToAsync(file);
         return path;
     }
 }

@@ -28,6 +28,13 @@ public sealed class KlyDataListTemplateColumn<TItem> : KlyDataListColumnBase<TIt
     internal override DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture) =>
         new(ReadText(item, schema, culture), ResolvedKey is { } key && schema?.HasStructuredValueFor(item, key) == true);
 
+    internal override Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema)
+    {
+        if (schema is null || ResolvedKey is not { } key) return static (_, _) => DataListCellValue.Empty;
+        var reader = new DataListFieldValueReader<TItem>(schema, key, Format);
+        return reader.Read;
+    }
+
     internal override void Validate()
     {
         if (Template is null)
