@@ -220,6 +220,16 @@ public sealed record DataListUi : ISlotOverrides
     public string? InfiniteEnd { get; init; }
     /// <summary>The live region of the Load more button. Classes given here are merged with the theme classes of the slot.</summary>
     public string? InfiniteStatus { get; init; }
+    /// <summary>The row of filter fields under the header (<see cref="KlyDataListTable{TItem}.FilterRow"/>), added to the classes of <c>tr</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRow { get; init; }
+    /// <summary>A cell of the filter row, added to the classes of <c>th</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowCell { get; init; }
+    /// <summary>The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowField { get; init; }
+    /// <summary>The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowClear { get; init; }
+    /// <summary>The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowClearIcon { get; init; }
     /// <summary>The header cell of a column group (<see cref="KlyDataListColumnGroup{TItem}"/>), added to the classes of <c>th</c>. Classes given here are merged with the theme classes of the slot.</summary>
     public string? ThGroup { get; init; }
     /// <summary>Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot.</summary>
@@ -514,6 +524,11 @@ public sealed record DataListUi : ISlotOverrides
         "infiniteEnd" => InfiniteEnd,
         "infiniteStatus" => InfiniteStatus,
         "thGroup" => ThGroup,
+        "filterRow" => FilterRow,
+        "filterRowCell" => FilterRowCell,
+        "filterRowField" => FilterRowField,
+        "filterRowClear" => FilterRowClear,
+        "filterRowClearIcon" => FilterRowClearIcon,
         "thPinnedStart" => ThPinnedStart,
         "thPinnedEnd" => ThPinnedEnd,
         "tdPinnedStart" => TdPinnedStart,

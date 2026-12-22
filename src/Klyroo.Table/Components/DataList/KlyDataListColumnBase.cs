@@ -108,6 +108,15 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     /// <summary>Overrides <see cref="KlyDataListTable{TItem}.HeaderMenu"/> for this column: <see langword="true"/> shows the header actions menu (sort, pin, hide), <see langword="false"/> omits it.</summary>
     [Parameter] public bool? HeaderMenu { get; set; }
 
+    /// <summary>
+    /// Whether the filter row of the table (<see cref="KlyDataListTable{TItem}.FilterRow"/>) draws a field under this column (<see langword="true"/> by default). The column needs a key that names a
+    /// filter of the schema; a column without one gets an empty cell.
+    /// </summary>
+    [Parameter] public bool FilterRow { get; set; } = true;
+
+    /// <summary>Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it (<see cref="DataListFilterCellContext{TItem}.Apply"/>).</summary>
+    [Parameter] public RenderFragment<DataListFilterCellContext<TItem>>? FilterTemplate { get; set; }
+
     internal bool HasSummary => Summary != DataListSummaryKind.None || HasCustomSummary || SummaryTemplate is not null;
 
     /// <summary>The key of the column: <see cref="Key"/>, or what its kind derives it from.</summary>

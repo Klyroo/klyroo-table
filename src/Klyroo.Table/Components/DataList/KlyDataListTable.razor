@@ -23,7 +23,8 @@
             var summaryActive = !treeActive && Context.SummaryViewActive && RowSummary is not null;
             // With column groups, the header has a row per level of groups above the row of the columns, and the body cells name their headers.
             var headerRows = summaryActive ? null : HeaderLayout(columns);
-            var headerCount = headerRows?.Count ?? 1;
+            var filterRow = FilterRow && !summaryActive && Context.IsInteractive && Context.Schema is not null;
+            var headerCount = (headerRows?.Count ?? 1) + (filterRow ? 1 : 0);
             var grouping = !treeActive && GroupBy is not null && !Context.IsInitial && !empty;
             var entries = Context.IsInitial || empty ? null : (treeActive ? TreeRowEntries() : RowEntries());
             var groups = grouping ? GroupRowEntries() : null;
@@ -181,6 +182,10 @@
                                     }
                                 </tr>
                             }
+                        }
+                        @if (filterRow)
+                        {
+                            @FilterCells(columns, detailing, selecting, acting, pinStart, pinEnd, virtualizing ? headerCount : null)
                         }
                     </thead>
                     <tbody class="@_slots["tbody"]" aria-busy="@(Context.IsLoading || Context.IsInitial ? "true" : null)">
@@ -446,6 +451,15 @@
     /// Controls inside a cell stay in the Tab order. Interactive only; the summary view (<see cref="RowSummary"/>) is a list, not a grid.
     /// </summary>
     [Parameter] public DataListKeyboardNavigation KeyboardNavigation { get; set; }
+
+    /// <summary>
+    /// Adds a row of filter fields under the header (<see langword="false"/> by default): under each column whose key names a filter of the schema, a field bound to the rule of that filter (text
+    /// "contains" with the search delay of <see cref="KlyrooTableOptions.SearchDebounce"/>, a number, a date, yes/no, one option), named "Value for {column}", and a button that takes the filter off.
+    /// The rules are the ones of the filter tags, the popover editors and the URL: a rule with another operator shows as the placeholder of its field. Every change goes back to the first page and
+    /// replaces the URL. A column opts out with <see cref="KlyDataListColumnBase{TItem}.FilterRow"/> or draws its own field with <see cref="KlyDataListColumnBase{TItem}.FilterTemplate"/>.
+    /// Interactive only, and not in the summary view.
+    /// </summary>
+    [Parameter] public bool FilterRow { get; set; }
 
     private bool GridKeys => KeyboardNavigation == DataListKeyboardNavigation.Grid && Context.IsInteractive && !Context.SummaryViewActive;
 
@@ -1044,6 +1058,34 @@
                 <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)" data-key="select"><DataListSelectAll TItem="TItem" /></th>
             }
         </text>;
+
+    // The filter row: a field under each column whose key names a filter of the schema with an editor, empty cells elsewhere.
+    private RenderFragment FilterCells(List<View> columns, bool detailing, bool selecting, bool acting, bool pinStart, bool pinEnd, int? rowIndex) =>
+        @<tr class="@($"{_slots["tr"]} {_slots["filterRow"]}".Trim())" data-slot="filter-row" aria-rowindex="@rowIndex">
+            @if (detailing)
+            {
+                <td class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)"></td>
+            }
+            @if (selecting)
+            {
+                <td class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)"></td>
+            }
+            @foreach (var column in columns)
+            {
+                var col = column;
+                var filtered = col.Key is { } key && (col.Source?.FilterRow ?? true) && Context.FilterOf(key) is { } filter && DataListContext<TItem>.HasEditor(filter);
+                <td class="@($"{HeaderClass(col)} {_slots["filterRowCell"]}".Trim())" style="@CellStyle(col)" data-pinned="@PinAttr(col)" data-key="@col.Key" headers="@col.Headers">
+                    @if (filtered)
+                    {
+                        <DataListFilterCell TItem="TItem" @key="col.Key" Key="@(col.Key!)" Label="@(Context.FilterLabel(col.Key!))" Template="@col.Source?.FilterTemplate" Ui="Ui" />
+                    }
+                </td>
+            }
+            @if (acting)
+            {
+                <td class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)"></td>
+            }
+        </tr>;
 
     // The header is read by assistive technology only: the cells hold buttons that name themselves.
     private RenderFragment ActionsHeader(bool pinEnd, int? rowSpan) =>

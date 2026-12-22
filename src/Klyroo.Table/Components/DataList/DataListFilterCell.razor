@@ -1,0 +1,174 @@
+@namespace Klyroo.Table
+@typeparam TItem
+@inherits DataListPartBase<TItem>
+@using Klyroo.Query
+
+@*
+    The field of one column in the filter row of the table (KlyDataListTable.FilterRow). It edits the rule of the filter with the operator the row stands for: the default operator of a text filter
+    (contains), "is" for a number, a date or a yes/no filter, "is any of" one option. A rule written elsewhere with another operator (the filter popover, the URL) shows as the placeholder of an empty field,
+    and the clear button takes it off. Every change replaces the URL rather than adding an entry to the history: a field typed in is not a navigation.
+*@
+@if (_filter is not null)
+{
+    var rule = Context.RuleFor(Key);
+    @if (Template is not null)
+    {
+        @Template(new DataListFilterCellContext<TItem>(Context, Key, Label, _filter, rule, Apply))
+    }
+    else
+    {
+        var name = string.Format(FormatCulture, ToolsMessages.FilterValueFor, Label);
+        var summary = rule is not null && !Shows(rule) ? Summary(rule) : null;
+        <div class="@_slots["filterRowField"]" data-slot="filter-row-field" data-key="@Key">
+            @switch (_filter.Kind)
+            {
+                case FilterKind.Text:
+                    <KlyInput @ref="_input" Value="@TextOf(rule)" ValueChanged="@OnText" Debounce="@Debounce" ClearOnEscape="true" Size="KlySize.Sm" Placeholder="@summary"
+                              aria-label="@name" autocomplete="off" data-slot="filter-row-input" />
+                    break;
+                case FilterKind.Number:
+                    <KlyInputNumber TNumber="decimal?" Value="@NumberOf(rule)" ValueChanged="@OnNumber" Min="_filter.Min" Max="_filter.Max" Step="@(_filter.Step ?? 1)" Size="KlySize.Sm" Placeholder="@summary"
+                                    aria-label="@name" data-slot="filter-row-input" />
+                    break;
+                case FilterKind.Date:
+                    <KlyInputDate TValue="DateOnly?" Value="@DateOf(rule)" ValueChanged="@OnDate" Size="KlySize.Sm" aria-label="@name" title="@summary" data-slot="filter-row-input" />
+                    break;
+                case FilterKind.Boolean:
+                    <KlySelect TValue="string" Items="BooleanItems" Value="@BooleanOf(rule)" ValueChanged="@OnBoolean" Size="KlySize.Sm" Placeholder="@(summary ?? ToolsMessages.FilterAny)"
+                               aria-label="@name" data-slot="filter-row-input" />
+                    break;
+                case FilterKind.Option:
+                    <KlySelect TValue="string" Items="OptionItems(rule)" Value="@OptionOf(rule)" ValueChanged="@OnOption" Size="KlySize.Sm" Placeholder="@(summary ?? ToolsMessages.FilterAny)"
+                               aria-label="@name" data-slot="filter-row-input" />
+                    break;
+            }
+            @if (rule is not null)
+            {
+                <button type="button" class="@_slots["filterRowClear"]" data-slot="filter-row-clear" aria-label="@string.Format(FormatCulture, ToolsMessages.RemoveFilter, Label)" @onclick="Clear">
+                    @RenderIcon(Options.Icons.Close, _slots["filterRowClearIcon"])
+                </button>
+            }
+        </div>
+    }
+}
+
+@code {
+    // The values of the yes/no select; "" stands for any.
+    private const string Any = "";
+    private SlotSet _slots = default!;
+    private DataListFilter? _filter;
+    private KlyInput? _input;
+    private string? _shownText;
+
+    internal override bool RendersOnSelection => false;
+
+    /// <summary>The key of the filter.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
+
+    /// <summary>The name of the filter.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>Replaces the field.</summary>
+    [Parameter] public RenderFragment<DataListFilterCellContext<TItem>>? Template { get; set; }
+
+    private int Debounce => Math.Max(0, ToolsOptions.SearchDebounce);
+
+    protected override void OnParametersSet()
+    {
+        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "filterRowField");
+        _filter = Context.FilterOf(Key) is { } filter && DataListContext<TItem>.HasEditor(filter) ? filter : null;
+    }
+
+    // The text of a rule changed elsewhere (a tag removed, the popover): the field follows it, unless the user is typing what it already says.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_input is null || _filter?.Kind != FilterKind.Text || !Context.IsInteractive) return;
+        var text = TextOf(Context.RuleFor(Key)) ?? "";
+        if (firstRender) { _shownText = text; return; }
+        if (text == _shownText) return;
+        _shownText = text;
+        await _input.SetValueAsync(text);
+    }
+
+    private FilterOperator TextOperator => _filter!.DefaultOperator is FilterOperator.IsEmpty or FilterOperator.IsNotEmpty ? FilterOperator.Contains : _filter.DefaultOperator;
+
+    // Whether the field of the row can show the rule as it is.
+    private bool Shows(FilterRule rule) => _filter!.Kind switch
+    {
+        FilterKind.Text => rule.Operator == TextOperator && rule.Value is FilterValue.Text && !rule.IncludeEmpty,
+        FilterKind.Number => rule.Operator == FilterOperator.Is && rule.Value is FilterValue.Number && !rule.IncludeEmpty,
+        FilterKind.Date => rule.Operator == FilterOperator.Is && rule.Value is FilterValue.Date && !rule.IncludeEmpty,
+        FilterKind.Boolean => rule.Operator == FilterOperator.Is && rule.Value is FilterValue.Boolean && !rule.IncludeEmpty,
+        FilterKind.Option => OptionOf(rule) is not null,
+        _ => false,
+    };
+
+    private string Summary(FilterRule rule)
+    {
+        var (op, value) = Context.Summarize(rule, ToolsMessages, FormatCulture);
+        return string.IsNullOrEmpty(value) ? op : $"{op} {value}";
+    }
+
+    private string? TextOf(FilterRule? rule) => rule is not null && Shows(rule) && rule.Value is FilterValue.Text t ? t.Value : null;
+
+    private decimal? NumberOf(FilterRule? rule) => rule is not null && Shows(rule) && rule.Value is FilterValue.Number n ? n.Value : null;
+
+    private DateOnly? DateOf(FilterRule? rule) => rule is not null && Shows(rule) && rule.Value is FilterValue.Date d ? d.Value : null;
+
+    private string BooleanOf(FilterRule? rule) => rule is not null && Shows(rule) && rule.Value is FilterValue.Boolean b ? (b.Value ? "true" : "false") : Any;
+
+    // One option of "is any of" or "is": the option the select shows.
+    private static string? OptionOf(FilterRule? rule) => rule switch
+    {
+        { IncludeEmpty: true } => null,
+        { Operator: FilterOperator.IsAnyOf, Value: FilterValue.List { Values: [var one] } } => one,
+        { Operator: FilterOperator.Is or FilterOperator.IsAnyOf, Value: FilterValue.Text t } => t.Value,
+        _ => null,
+    };
+
+    private IReadOnlyList<IKlySelectItem<string>> BooleanItems =>
+    [
+        new KlySelectItem(Any, ToolsMessages.FilterAny),
+        new KlySelectItem("true", ToolsMessages.FilterYes),
+        new KlySelectItem("false", ToolsMessages.FilterNo),
+    ];
+
+    private IReadOnlyList<IKlySelectItem<string>> OptionItems(FilterRule? rule)
+    {
+        var selected = OptionOf(rule) is { } one ? [one] : Array.Empty<string>();
+        var items = new List<IKlySelectItem<string>> { new KlySelectItem(Any, ToolsMessages.FilterAny) };
+        foreach (var choice in Context.FilterChoices(Key, selected, FormatCulture))
+        {
+            items.Add(new KlySelectItem(choice.Value, choice.Label) { Count = choice.Count });
+        }
+        return items;
+    }
+
+    private void Apply(FilterRule? rule) => Context.ApplyFilter(Key, rule, QueryHistory.Replace);
+
+    private void OnText(string? value)
+    {
+        _shownText = value?.Trim() ?? "";
+        Apply(value?.Trim() is { Length: > 0 } text ? new FilterRule(Key, TextOperator, new FilterValue.Text(text)) : null);
+    }
+
+    private void OnNumber(decimal? value) => Apply(value is { } n ? new FilterRule(Key, FilterOperator.Is, new FilterValue.Number(n)) : null);
+
+    private void OnDate(DateOnly? value) => Apply(value is { } d ? new FilterRule(Key, FilterOperator.Is, new FilterValue.Date(d)) : null);
+
+    private void OnBoolean(string? value) => Apply(value switch
+    {
+        "true" => new FilterRule(Key, FilterOperator.Is, new FilterValue.Boolean(true)),
+        "false" => new FilterRule(Key, FilterOperator.Is, new FilterValue.Boolean(false)),
+        _ => null,
+    });
+
+    private void OnOption(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) { Apply(null); return; }
+        var op = _filter!.AllowedOperators.Contains(FilterOperator.IsAnyOf) ? FilterOperator.IsAnyOf : FilterOperator.Is;
+        Apply(new FilterRule(Key, op, op == FilterOperator.IsAnyOf ? new FilterValue.List([value]) : new FilterValue.Text(value)));
+    }
+
+    private void Clear() => Apply(null);
+}

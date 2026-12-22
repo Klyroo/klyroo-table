@@ -4,7 +4,7 @@ Each guide solves one task and assumes you finished [Getting started](getting-st
 
 - [Load rows from your own API](#load-rows-from-your-own-api)
 - [Query a database with EF Core](#query-a-database-with-ef-core)
-- [Filter rows and show counts](#filter-rows-and-show-counts)
+- [Filter rows and show counts](#filter-rows-and-show-counts), including a [filter row under the header](#filter-from-a-row-under-the-header)
 - [Keep the state in the URL, or set it from code](#keep-the-state-in-the-url-or-set-it-from-code), including [remembered filters](#remember-a-filter-between-visits)
 - [Select rows and run actions](#select-rows-and-run-actions)
 - [Group rows, total columns and show a tree](#group-rows-total-columns-and-show-a-tree)
@@ -249,6 +249,29 @@ Filters are declared on the schema fields. Five kinds exist: `DataListFilter.Tex
 The filter tags show one tag per active filter and open its editor in a popover. The filter panel shows every filter of the schema as a section with the same editors, which suits a sidebar or a slideover on a small screen. A count leaves out the rule of its own filter, so ticking France does not hide the other countries, while every other filter and the search narrow the numbers. A filter with a very long or private list of options loads them page by page with `DataListFilter.WithRemoteOptions`, which is documented with the [Klyroo.Query](https://github.com/klyroo/klyroo-query) types.
 
 Both parts apply a change at once by default. Set `ApplyMode="DataListApplyMode.Submit"` to keep the changes until the user presses Apply. Statically rendered, the panel is one GET form whose Apply button sends every field.
+
+### Filter from a row under the header
+
+Goal: a field under each column header, as in a spreadsheet, that filters while the user types.
+
+Set `FilterRow="true"` on the table. Each column whose key names a filter of the schema gets a field bound to that filter, so the row, the filter tags, the panel and the URL always agree.
+
+```razor
+<KlyDataListTable TItem="Order" FilterRow="true">
+    <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+    <KlyDataListFieldColumn TItem="Order" Field="country" Title="Country" />
+    <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Align="DataListAlign.End" />
+    <KlyDataListFieldColumn TItem="Order" Field="paid" Title="Paid" FilterRow="false" />
+    <KlyDataListFieldColumn TItem="Order" Field="placed" Title="Placed" Format="d" />
+</KlyDataListTable>
+```
+
+- **One field per kind of filter.** A text filter "contains" what is typed (after the pause of `KlyrooTableOptions.SearchDebounce`, Enter or leaving the field; Escape empties it), a number or a date filter "is" the value, a yes/no filter and an option filter pick one value or Any from a select.
+- **Named and clearable.** Each field is named "Value for {column}", and a button named "Remove filter {column}" takes its filter off. A rule the row cannot show as is (a range set in the popover, several options) appears as the placeholder of its field, and the button still removes it.
+- **Server data.** A change sets the filter rule of the list, so a `Provider` or a `Queryable` receives it in its request like any other filter. A typed value replaces the URL instead of adding a history entry, and the list goes back to its first page.
+- **Columns choose.** `FilterRow="false"` on a column leaves its cell empty, and `FilterTemplate` draws a field of your own: its context has the `Rule` of the filter and `Apply(rule)` to change it.
+
+The row is interactive only (a static render has the filter tags and the panel), and the `filterRow`, `filterRowCell`, `filterRowField` and `filterRowClear` slots of `DataListUi` style it.
 
 ## Keep the state in the URL, or set it from code
 
