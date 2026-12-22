@@ -51,6 +51,9 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
     internal override DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture) =>
         TryRead(item, out var value) ? new DataListCsvCell(FormatValue(value, culture), DataListNumbers.IsStructured(value)) : new DataListCsvCell(null, DataListNumbers.IsStructured<TValue>(default!));
 
+    internal override Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema) =>
+        (item, culture) => TryRead(item, out var value) ? DataListCellValue.From(value, Format, culture) : DataListCellValue.Empty;
+
     internal override DataListSummaryValue ComputeSummary(IReadOnlyList<TItem> rows, DataListSchema<TItem>? schema, CultureInfo culture)
     {
         var format = !string.IsNullOrEmpty(SummaryFormat) ? SummaryFormat : Format;

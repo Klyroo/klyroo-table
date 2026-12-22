@@ -135,6 +135,12 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     /// <summary>The CSV cell of a row: the text, and whether the value is a number, date, time, GUID or boolean (the type writes its text, so a CSV export does not guard it against a formula). For a column declared <see cref="object"/> the runtime value decides.</summary>
     internal abstract DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture);
 
+    /// <summary>
+    /// Reads the typed value of a cell for an .xlsx export (a number stays a number, a date a date). It is made for one export: a column that reads a field of the schema learns the type of the
+    /// field from its first value.
+    /// </summary>
+    internal abstract Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema);
+
     /// <summary>The summary of the column over <paramref name="rows"/>: the custom aggregation, or the <see cref="Summary"/> kind. Empty when there is none.</summary>
     internal virtual DataListSummaryValue ComputeSummary(IReadOnlyList<TItem> rows, DataListSchema<TItem>? schema, CultureInfo culture)
     {

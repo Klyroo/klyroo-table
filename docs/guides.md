@@ -617,9 +617,9 @@ Some combinations are not supported:
 - The compact summary view (`RowSummary`) draws no detail rows.
 - A static render draws the buttons disabled and no detail: opening a row needs interactivity.
 
-## Export rows as CSV
+## Export rows as CSV or Excel
 
-Goal: a button that downloads the list as a CSV file, exactly as the user sees it.
+Goal: a button that downloads the list as a CSV file or an Excel workbook, exactly as the user sees it.
 
 ```razor
 <KlyDataList TItem="Order" Schema="Schema" Items="_orders" Label="Orders" Selectable="true">
@@ -657,6 +657,46 @@ The export holds at most `MaxRows` rows (100,000 by default, whatever the source
 The browser downloads the file by itself, through a small module of the package (`klyroo-table-download.js`), which receives the bytes as a stream (`DotNetStreamReference`), not as one big string in the interop message. To do something else with it, handle `OnExport`: it receives a `DataListExportResult` (file name, text, row count, scope, `ToBytes()`) and the browser download is skipped. That is the way to save the file in a .NET MAUI app, or to upload it. `OnError` receives an exception thrown by `LoadAll` or by your handler. A static render draws no export button.
 
 From code, `DataListContext<T>` has `ExportRows(scope)`, `ExportHeaders()`, `ToCsv(rows, options)` and `ExportCsv(scope, options)`, and the headless `DataListCsv` class (in Klyroo.Table.Core) writes any header and rows with the same rules.
+
+### Export an Excel workbook
+
+`Format="DataListExportFormat.Xlsx"` makes the same button write an Excel workbook (`.xlsx`) instead of a CSV file. Place two buttons to offer both:
+
+```razor
+<KlyDataList TItem="Order" Schema="Schema" Items="_orders" Label="Orders">
+    <KlyDataListExport TItem="Order" FileName="orders" Label="CSV" />
+    <KlyDataListExport TItem="Order" FileName="orders" Label="Excel" Format="DataListExportFormat.Xlsx"
+                       XlsxOptions="@(new DataListXlsxOptions { SheetName = "Orders" })" />
+    <KlyDataListTable TItem="Order">
+        <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+        <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C2" />
+        <KlyDataListFieldColumn TItem="Order" Field="placed" Title="Placed" Format="d" />
+    </KlyDataListTable>
+</KlyDataList>
+```
+
+The workbook has the columns, rows and scopes of the CSV export, with what a spreadsheet does better:
+
+- **Typed cells.** Numbers, booleans, dates (`DateOnly`, `DateTime`, `DateTimeOffset` at its own offset) and times (`TimeOnly`, `TimeSpan`) are stored as values, so the sheet sorts and adds them up. The `Format` of the column becomes the matching spreadsheet format in the culture of the page: `N2` is `#,##0.00`, `C2` the currency of the culture, `P1` a percentage, `d` the short date of the culture, a custom date pattern (`yyyy-MM-dd HH:mm`) its spreadsheet equivalent. A format with no equivalent (`X`) leaves the number in the general format. Anything else (text, enums, GUIDs) is written as the cell shows it.
+- **No formula injection.** Text is stored as a string, never as a formula, so a value that starts with `=` stays text without an apostrophe.
+- **A header that works.** The header row is bold, stays in view while the sheet scrolls (`FreezeHeader`) and has filter buttons (`AutoFilter`). The columns are as wide as the table's (`Width` of a column, in pixels, or the width the user dragged) or fit their header and first rows.
+- **Streaming.** The rows go through a ZIP archive as they are written, and the button keeps the compressed file once in memory and streams it to the browser. `MaxRows` still bounds one export.
+
+From code, `DataListContext<T>.WriteXlsxAsync(stream, rows, options)` writes the visible columns for any rows to any stream, and takes an `IAsyncEnumerable<T>` too, so a server endpoint can stream every result of a query straight into the response:
+
+```csharp
+app.MapGet("/orders.xlsx", async (HttpContext http, AppDb db, CancellationToken ct) =>
+{
+    http.Response.ContentType = DataListXlsx.MimeType;
+    http.Response.Headers.ContentDisposition = "attachment; filename=orders.xlsx";
+    var columns = new DataListXlsxColumn[] { new("Customer"), new("Total") { Format = "C2" }, new("Placed") { Format = "d" } };
+    var rows = db.Orders.AsNoTracking().OrderBy(o => o.Placed).AsAsyncEnumerable()
+        .Select(o => (IReadOnlyList<DataListCellValue>)[DataListCellValue.FromText(o.Customer), DataListCellValue.From(o.Total), DataListCellValue.From(o.Placed)]);
+    await DataListXlsx.WriteAsync(http.Response.Body, columns, rows, new DataListXlsxOptions { SheetName = "Orders" }, ct);
+});
+```
+
+`DataListXlsx` (in Klyroo.Table.Core, no dependency beyond the .NET libraries) writes a minimal, valid workbook: one sheet, inline strings, number formats, column widths, a frozen header, filter buttons and merged group headers. `DataListCellValue.From(value)` gives the cell of a typed value. `OnExport` receives the workbook as a `DataListExportResult` whose `Format` is `Xlsx`: read it with `OpenRead()` (no copy) or `ToBytes()`; its `Content` is empty.
 
 ## Group rows, total columns and show a tree
 

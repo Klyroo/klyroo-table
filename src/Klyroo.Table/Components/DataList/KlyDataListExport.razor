@@ -5,7 +5,7 @@
 @using Klyroo.Query
 @using Microsoft.Extensions.Logging
 
-@* A button that exports the list as a CSV file: the visible columns in the order the user sees them, formatted like the table. With more than one source of rows (this page, the selection, every result) it
+@* A button that exports the list as a CSV file or an Excel workbook (Format): the visible columns in the order the user sees them, formatted like the table. With more than one source of rows (this page, the selection, every result) it
    opens a menu; with one it exports at once. The file goes to the browser's downloads, or to OnExport when the app saves it itself (a MAUI app). Interactive only: a static render draws nothing. *@
 @if (Context.IsInteractive)
 {
@@ -60,8 +60,17 @@
     /// </summary>
     [Parameter] public int MaxRows { get; set; } = 100_000;
 
-    /// <summary>The name of the file, with or without <c>.csv</c>. Without it the label of the list, else <c>export</c>.</summary>
+    /// <summary>The name of the file, with or without <c>.csv</c> (or <c>.xlsx</c>). Without it the label of the list, else <c>export</c>.</summary>
     [Parameter] public string? FileName { get; set; }
+
+    /// <summary>
+    /// The file the button writes: <see cref="DataListExportFormat.Csv"/> (the default) or <see cref="DataListExportFormat.Xlsx"/>, an Excel workbook where numbers, dates and booleans stay typed with
+    /// the format of their column (see <see cref="DataListContext{TItem}.WriteXlsxAsync(Stream, IEnumerable{TItem}, DataListXlsxOptions?, CancellationToken)"/>). Place two buttons to offer both.
+    /// </summary>
+    [Parameter] public DataListExportFormat Format { get; set; }
+
+    /// <summary>How an .xlsx workbook is written: sheet name, frozen header, filter buttons. Its culture defaults to the culture of the page. Only for <see cref="DataListExportFormat.Xlsx"/>.</summary>
+    [Parameter] public DataListXlsxOptions? XlsxOptions { get; set; }
 
     /// <summary>How the file is written: delimiter, byte order mark, header, protection against formulas. Its culture defaults to the culture of the page, and the delimiter follows it (<c>;</c> where the decimal separator is a comma).</summary>
     [Parameter] public DataListCsvOptions? CsvOptions { get; set; }
@@ -126,10 +135,7 @@
             if (Expected(scope) is { } expected && expected > MaxRows) throw new DataListExportTooLargeException(expected, MaxRows);
             var rows = await RowsAsync(scope);
             if (rows.Count > MaxRows) throw new DataListExportTooLargeException(rows.Count, MaxRows);
-            var options = (CsvOptions ?? new DataListCsvOptions()) with { Culture = CsvOptions?.Culture ?? FormatCulture };
-            var content = Context.ToCsv(rows, options);
-            var name = DataListCsv.FileName(FileName ?? Context.Label);
-            var result = new DataListExportResult(name, content, rows.Count, scope);
+            var result = Format == DataListExportFormat.Xlsx ? await XlsxAsync(rows, scope) : Csv(rows, scope);
             if (OnExport.HasDelegate) await OnExport.InvokeAsync(result);
             else await DownloadAsync(result);
         }
@@ -148,6 +154,23 @@
             _busy = false;
             if (!_disposed) await InvokeAsync(StateHasChanged);
         }
+    }
+
+    private DataListExportResult Csv(IReadOnlyList<TItem> rows, DataListExportScope scope)
+    {
+        var options = (CsvOptions ?? new DataListCsvOptions()) with { Culture = CsvOptions?.Culture ?? FormatCulture };
+        var content = Context.ToCsv(rows, options);
+        return new DataListExportResult(DataListCsv.FileName(FileName ?? Context.Label), content, rows.Count, scope);
+    }
+
+    // The workbook is written once, compressed, in memory; the download reads that buffer without copying it.
+    private async Task<DataListExportResult> XlsxAsync(IReadOnlyList<TItem> rows, DataListExportScope scope)
+    {
+        var options = (XlsxOptions ?? new DataListXlsxOptions { SheetName = Context.Label ?? "Sheet1" }) with { Culture = XlsxOptions?.Culture ?? FormatCulture };
+        var buffer = new MemoryStream();
+        await Context.WriteXlsxAsync(buffer, rows, options, Context.LifetimeToken);
+        var data = buffer.TryGetBuffer(out var segment) ? segment : new ArraySegment<byte>(buffer.ToArray());
+        return DataListExportResult.Xlsx(DataListXlsx.FileName(FileName ?? Context.Label), data, rows.Count, scope);
     }
 
     // How many rows a scope holds when that is known without loading them.
@@ -174,7 +197,7 @@
         _module ??= ImportAsync();
         if (await _module is not { } module) throw new InvalidOperationException("The browser side of the export is not available here: handle OnExport to save the file.");
         // The bytes go to the browser as a stream, not as one big string through the interop message.
-        using var reference = new DotNetStreamReference(new MemoryStream(result.ToBytes()), leaveOpen: false);
+        using var reference = new DotNetStreamReference(result.OpenRead(), leaveOpen: false);
         try
         {
             await module.InvokeVoidAsync("downloadStream", result.FileName, reference, result.MimeType);

@@ -66,18 +66,39 @@ public readonly record struct DataListCsvCell(string? Text, bool Trusted = false
     public static implicit operator DataListCsvCell(string? text) => new(text);
 }
 
-/// <summary>A CSV file as text, ready to download or hand to the app.</summary>
-/// <param name="FileName">The suggested file name, with <c>.csv</c>.</param>
-/// <param name="Content">The text, with the byte order mark when it was asked for.</param>
+/// <summary>An exported file, ready to download or hand to the app: a CSV file as text, or an .xlsx workbook as bytes (<see cref="Format"/>).</summary>
+/// <param name="FileName">The suggested file name, with <c>.csv</c> or <c>.xlsx</c>.</param>
+/// <param name="Content">The text of a CSV file, with the byte order mark when it was asked for; empty for an .xlsx workbook, which is binary (read it with <see cref="OpenRead"/>).</param>
 /// <param name="RowCount">How many data rows it holds (not counting the header).</param>
 /// <param name="Scope">Which rows were exported.</param>
 public sealed record DataListExportResult(string FileName, string Content, int RowCount, DataListExportScope Scope)
 {
-    /// <summary>The media type of the file.</summary>
-    public string MimeType => "text/csv;charset=utf-8";
+    private ArraySegment<byte> Binary { get; init; }
 
-    /// <summary>The bytes to write to a file: UTF-8 of <see cref="Content"/>, without adding a byte order mark that <see cref="Content"/> does not hold.</summary>
-    public byte[] ToBytes() => new UTF8Encoding(false).GetBytes(Content);
+    /// <summary>What kind of file it is: <see cref="DataListExportFormat.Csv"/> unless it was made by <see cref="Xlsx"/>.</summary>
+    public DataListExportFormat Format { get; private init; }
+
+    /// <summary>The media type of the file.</summary>
+    public string MimeType => Format == DataListExportFormat.Xlsx ? DataListXlsx.MimeType : "text/csv;charset=utf-8";
+
+    /// <summary>An .xlsx workbook that was written in <paramref name="data"/>, which the result keeps without copying it.</summary>
+    /// <param name="fileName">The suggested file name, with <c>.xlsx</c>.</param>
+    /// <param name="data">The bytes of the file.</param>
+    /// <param name="rowCount">How many data rows it holds.</param>
+    /// <param name="scope">Which rows were exported.</param>
+    public static DataListExportResult Xlsx(string fileName, ArraySegment<byte> data, int rowCount, DataListExportScope scope) =>
+        new(fileName, "", rowCount, scope) { Format = DataListExportFormat.Xlsx, Binary = data };
+
+    /// <summary>
+    /// The bytes to write to a file: UTF-8 of <see cref="Content"/> (without adding a byte order mark that <see cref="Content"/> does not hold), or a copy of the workbook. To send the file
+    /// without a copy, use <see cref="OpenRead"/>.
+    /// </summary>
+    public byte[] ToBytes() => Format == DataListExportFormat.Xlsx ? Binary.ToArray() : new UTF8Encoding(false).GetBytes(Content);
+
+    /// <summary>A stream that reads the file from its start: the workbook as it is held, without a copy, or the UTF-8 bytes of a CSV text.</summary>
+    public Stream OpenRead() => Format == DataListExportFormat.Xlsx && Binary.Array is { } array
+        ? new MemoryStream(array, Binary.Offset, Binary.Count, writable: false)
+        : new MemoryStream(ToBytes(), writable: false);
 }
 
 /// <summary>An export refused because it holds more rows than the limit.</summary>
