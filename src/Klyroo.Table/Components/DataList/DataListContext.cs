@@ -215,7 +215,12 @@ public sealed partial class DataListContext<TItem>
 
     internal void AddColumn(KlyDataListColumnBase<TItem> column)
     {
-        if (!_columns.Contains(column)) _columns.Add(column);
+        if (!_columns.Contains(column))
+        {
+            _columns.Add(column);
+            // A column inside a component of its own (a wrapper, a column group) registers after the table drew its rows: the rows draw again with it.
+            _owner.ColumnRegistered();
+        }
         // Stable: equal orders keep the order of first rendering.
         _columns.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : a.RegistrationIndex.CompareTo(b.RegistrationIndex));
     }

@@ -51,6 +51,8 @@ public partial class KlyDataList<TItem>
 
     internal int ColumnsVersion => _columnsVersion;
 
+    internal void ColumnRegistered() => _columnsVersion++;
+
     /// <summary>The last change made through the column panel, as a sentence for a live region; empty before any.</summary>
     internal string ColumnAnnouncement { get; private set; } = "";
 
