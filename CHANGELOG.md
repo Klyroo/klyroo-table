@@ -17,6 +17,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- A virtualized table (`Virtualize`) no longer stays blank after a script scrolls it (back to the top after an infinite load, `scrollTop` set by an app, the focus moved to a row out of view) on .NET 11. Blazor 11's `Virtualize` restores its scroll anchor when rows are appended at the end and then ignores the next scroll that no wheel, touch or key preceded, so its spacer came into view and no row was rendered (the intermittent failure of the virtualized cursor E2E test, about 30% of runs). When a scroll of the table settles with a spacer in view, the table now sends a wheel event of zero distance, which scrolls nothing and makes `Virtualize` look at its spacers again (at most 8 times, 250 ms apart). .NET 10 is not affected.
 - `Klyroo.Table.Maui`: the `SelectedKeys` of a `DataListActionContext` follow the order the rows were ticked, like its `SelectedItems` and like the Blazor list; they came from a set, in no defined order.
 - A table wider than its box shows an edge shadow on the side where columns are out of view, and none at the start of the scroll.
 - The FAQ headings set only the identifiers in code.

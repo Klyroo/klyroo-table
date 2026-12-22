@@ -602,6 +602,7 @@
     }
 
     // A row that scrolls out of the window takes the focus it held with it: the browser gives it back when the row returns.
+    // The same call watches the window of Blazor 11's Virtualize, which can stop following a scroll made by a script (see watchVirtualWindow in Klyroo.Table.lib.module.js).
     private async Task KeepVirtualFocusAsync()
     {
         try
