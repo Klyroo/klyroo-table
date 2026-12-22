@@ -229,6 +229,23 @@ public class DataListActionsTests
     }
 
     [Fact]
+    public async Task An_action_gets_the_rows_in_the_order_they_were_ticked()
+    {
+        // The order lives in DataListSelection of Klyroo.Table.Core, shared with the Blazor list: a row ticked after another was unticked comes last.
+        DataListActionContext<Person>? context = null;
+        var (list, bar) = await Bar([Bulk("x", c => { context = c; return Task.CompletedTask; })]);
+        var rows = list.Context.Rows;
+        list.Context.SetSelected(rows[1], true);
+        list.Context.SetSelected(rows[0], true);
+        list.Context.SetSelected(rows[1], false);
+        list.Context.SetSelected(rows[1], true);
+        Assert.Equal([rows[0], rows[1]], list.Context.SelectedItems);
+        await bar.Choose("x");
+        Assert.Equal([rows[0].Id, rows[1].Id], context!.SelectedItems.Select(p => p.Id));
+        Assert.Equal([rows[0].Id.ToString(), rows[1].Id.ToString()], context.SelectedKeys);
+    }
+
+    [Fact]
     public async Task A_failing_action_keeps_the_selection_and_reports_the_failure()
     {
         var action = new DataListAction<Person> { Key = "x", Label = "X", ClearSelection = DataListSelectionClear.Success, RefreshOnSuccess = true, OnExecute = _ => throw new InvalidOperationException("no") };

@@ -37,7 +37,7 @@ public sealed partial class DataListContext<TItem>
             return new DataListActionContext<TItem>(this, scope, items, keys, matching, matching ?? items.Count, AllResultsRequest, cancellationToken);
         }
         var selected = SelectedItems;
-        return new DataListActionContext<TItem>(this, scope, selected, (string[])[.. SelectedKeys], matching, _selection.Count, AllResultsRequest, cancellationToken);
+        return new DataListActionContext<TItem>(this, scope, selected, (string[])[.. _selection.Keys], matching, _selection.Count, AllResultsRequest, cancellationToken);
     }
 
     /// <summary>The same as <see cref="CreateActionContextAsync"/> without loading anything: what <c>Visible</c> and <c>Disabled</c> of an action read.</summary>
@@ -45,7 +45,7 @@ public sealed partial class DataListContext<TItem>
     {
         var matching = MatchingCount;
         var selected = SelectedItems;
-        return new DataListActionContext<TItem>(this, scope, scope == DataListActionScope.All ? [] : selected, (string[])[.. SelectedKeys], matching,
+        return new DataListActionContext<TItem>(this, scope, scope == DataListActionScope.All ? [] : selected, (string[])[.. _selection.Keys], matching,
             scope == DataListActionScope.All ? matching ?? _selection.Count : _selection.Count, AllResultsRequest, LifetimeToken);
     }
 
