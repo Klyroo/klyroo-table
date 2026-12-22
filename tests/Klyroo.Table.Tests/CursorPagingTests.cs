@@ -54,6 +54,56 @@ public sealed class CursorPagingTests
         Assert.Equal(new[] { "a", "b", "c", "d" }, controller.Rows.Select(t => t.Title));
     }
 
+    // A source that says what comes before and after each page: page n (from 0) has rows before it from page 1 on, and rows after it up to the third page.
+    private static DataListController<Ticket> Bounded()
+    {
+        var schema = DataListSchema.For<Ticket>(s => s.RowKey(t => t.Id));
+        DataListProvider<Ticket> provider = (request, _) =>
+        {
+            var paging = (DataListPaging.Cursor)request.Paging;
+            var start = paging.After is { } after ? int.Parse(after, CultureInfo.InvariantCulture) : 0;
+            var rows = Enumerable.Range(start + 1, 2).Select(i => new Ticket(i, $"T{i}", null)).ToList();
+            var next = start < 4 ? (start + 2).ToString(CultureInfo.InvariantCulture) : null;
+            return ValueTask.FromResult(new DataListResult<Ticket>(rows, null, next) { PreviousCursor = $"before-{start}", HasNextPage = next is not null });
+        };
+        return new DataListController<Ticket>(schema, provider) { PagingMode = DataListPagingMode.Cursor };
+    }
+
+    [Fact]
+    public async Task An_appended_page_keeps_what_comes_before_the_first_page_and_takes_what_comes_after_it()
+    {
+        using var controller = Bounded();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 });
+        await controller.LoadMoreAsync();
+
+        var result = controller.Result!;
+        Assert.Equal(4, result.Items.Count);
+        Assert.Equal("before-0", result.PreviousCursor);
+        Assert.True(result.HasPreviousPage);
+        Assert.Equal("4", result.NextCursor);
+        Assert.True(result.HasNextPage);
+
+        await controller.LoadMoreAsync();
+        Assert.Null(controller.Result!.NextCursor);
+        Assert.False(controller.Result.HasNextPage);
+        Assert.Equal("before-0", controller.Result.PreviousCursor);
+    }
+
+    [Fact]
+    public async Task A_refresh_of_several_pages_keeps_the_cursors_of_its_ends()
+    {
+        using var controller = Bounded();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 });
+        await controller.LoadMoreAsync();
+        await controller.RefreshAsync();
+
+        var result = controller.Result!;
+        Assert.Equal(4, result.Items.Count);
+        Assert.Equal("before-0", result.PreviousCursor);
+        Assert.Equal("4", result.NextCursor);
+        Assert.True(result.HasNextPage);
+    }
+
     private static (DataListController<Ticket> Controller, Ticket[] All) Hundred()
     {
         var schema = DataListSchema.For<Ticket>(s => s.RowKey(t => t.Id));

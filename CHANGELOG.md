@@ -23,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- `DataListController` kept only the rows, the count, the next cursor and the facets when it appended a cursor page or refreshed several: the `PreviousCursor`, `HasNextPage` and `HasPreviousPage` of Klyroo.Query results were dropped. The list now keeps what comes before its first page and takes what comes after its last one.
 - A column declared inside other components (a wrapper of the app, two levels deep) showed in the header but not in the rows until the next result: the rows now draw again when a column registers.
 - A virtualized table (`Virtualize`) no longer stays blank after a script scrolls it (back to the top after an infinite load, `scrollTop` set by an app, the focus moved to a row out of view) on .NET 11. Blazor 11's `Virtualize` restores its scroll anchor when rows are appended at the end and then ignores the next scroll that no wheel, touch or key preceded, so its spacer came into view and no row was rendered (the intermittent failure of the virtualized cursor E2E test, about 30% of runs). When a scroll of the table settles with a spacer in view, the table now sends a wheel event of zero distance, which scrolls nothing and makes `Virtualize` look at its spacers again (at most 8 times, 250 ms apart). .NET 10 is not affected.
 - `Klyroo.Table.Maui`: the `SelectedKeys` of a `DataListActionContext` follow the order the rows were ticked, like its `SelectedItems` and like the Blazor list; they came from a set, in no defined order.

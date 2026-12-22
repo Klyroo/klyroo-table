@@ -361,7 +361,8 @@ public sealed class DataListController<TItem> : IDisposable
         {
             return (head, 1);
         }
-        return (new DataListResult<TItem>(items, head.TotalCount, last.NextCursor, head.Facets), pages);
+        // The pages read as one: what comes before is the first page's (PreviousCursor, HasPreviousPage), what comes after the last page's.
+        return (head with { Items = items, NextCursor = last.NextCursor, HasNextPage = last.HasNextPage }, pages);
     }
 
     // The keys of the rows already held (the row key of the schema), or null when the schema has none: rows then cannot be told apart and none is dropped.
@@ -498,7 +499,15 @@ public sealed class DataListController<TItem> : IDisposable
             var combined = CursorRows<TItem>.Append(previous.Items, page.Items.Count, store => AppendDistinct(store, keys, page.Items));
             _keys = keys;
             _keysOf = combined;
-            Result = new DataListResult<TItem>(combined, page.TotalCount ?? previous.TotalCount, page.NextCursor, previous.Facets ?? page.Facets);
+            // The rows before the list are still those before its first page (PreviousCursor, HasPreviousPage); the rows after it are those after the page appended.
+            Result = previous with
+            {
+                Items = combined,
+                TotalCount = page.TotalCount ?? previous.TotalCount,
+                NextCursor = page.NextCursor,
+                HasNextPage = page.HasNextPage,
+                Facets = previous.Facets ?? page.Facets,
+            };
             ResultVersion++;
             _pagesLoaded++;
         }
