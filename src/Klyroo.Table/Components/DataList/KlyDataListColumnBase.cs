@@ -18,6 +18,12 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     // The list: columns register with it, not with a table, so a columns panel can see them.
     [CascadingParameter] private DataListContext<TItem>? Context { get; set; }
 
+    // The KlyDataListColumnGroup the column is placed in, if any.
+    [CascadingParameter] private KlyDataListColumnGroup<TItem>? ColumnGroup { get; set; }
+
+    /// <summary>The groups of the column (<see cref="KlyDataListColumnGroup{TItem}"/>), from the outermost; empty outside any group.</summary>
+    internal IReadOnlyList<KlyDataListColumnGroup<TItem>> Groups => KlyDataListColumnGroup<TItem>.Chain(ColumnGroup);
+
     /// <summary>
     /// The key of the column, and of the schema field its header sorts by. A <see cref="KlyDataListColumn{TItem, TValue}"/> takes the member path of its <c>Property</c> in camel case when it has none (<c>name</c>, <c>department.name</c>),
     /// a <see cref="KlyDataListFieldColumn{TItem}"/> its field, and a <see cref="KlyDataListTemplateColumn{TItem}"/> needs one to sort.

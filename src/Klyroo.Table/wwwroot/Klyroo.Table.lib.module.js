@@ -87,6 +87,21 @@ function gridFindRow(table,n){
   for(var r of rows)if(gridRowNumber(r,rows)===n)return r;
   return null;
 }
+// The cells of a row by visual column: a cell that spans columns fills each of them, and in a header with column groups a cell of a row above that spans rows down fills its place too.
+function gridSlots(row){
+  var head=row.parentElement&&String(row.parentElement.tagName||"").toUpperCase()==="THEAD"?row.parentElement:null;
+  var rows=head?Array.from(head.rows):[row],grid=rows.map(function(){return[];});
+  for(var y=0;y<rows.length;y++){
+    var x=0;
+    for(var cell of rows[y].cells){
+      while(grid[y][x])x++;
+      var span=Math.max(1,Number(cell.colSpan)||1),down=head?Math.max(1,Number(cell.rowSpan)||1):1;
+      for(var dy=y;dy<Math.min(rows.length,y+down);dy++)for(var dx=x;dx<x+span;dx++)grid[dy][dx]=cell;
+      x+=span;
+    }
+  }
+  return grid[rows.indexOf(row)]||[];
+}
 function gridCellOf(table,target){
   var cell=target.closest("td,th");
   if(cell&&cell.closest("table")===table)return cell;
@@ -124,11 +139,19 @@ function gridKey(root,table,event){
   var height=row.getBoundingClientRect().height||36;
   var page=Math.max(1,Math.floor((root.clientHeight||height)/height)-1);
   var rtl=typeof getComputedStyle==="function"&&getComputedStyle(table).direction==="rtl";
-  var to=gridMove(event.key,{row:current,col:cell.cellIndex},{rows:total,cols:row.cells.length,page:page},{rtl:rtl,ctrlKey:event.ctrlKey});
+  // Columns are counted as the eye sees them: a group header spans several, a header spans the rows of the levels of groups it has none for. Moving forward leaves a cell from its
+  // last column, moving down from its last row.
+  var slots=gridSlots(row),start=slots.indexOf(cell),width=Math.max(1,Number(cell.colSpan)||1);
+  var inHead=row.parentElement&&String(row.parentElement.tagName||"").toUpperCase()==="THEAD";
+  var height2=inHead?Math.max(1,Number(cell.rowSpan)||1):1;
+  var forward=rtl?"ArrowLeft":"ArrowRight";
+  var col=start<0?cell.cellIndex:(event.key===forward?start+width-1:start);
+  var from=event.key==="ArrowDown"||event.key==="PageDown"?current+height2-1:current;
+  var to=gridMove(event.key,{row:from,col:col},{rows:total,cols:Math.max(slots.length,row.cells.length),page:page},{rtl:rtl,ctrlKey:event.ctrlKey});
   if(!to)return;
   event.preventDefault();
   // End goes to the last cell of the row it lands on, which may have more or fewer cells (a footer label spans columns).
-  var land=function(r){if(r.cells.length)gridFocus(table,r.cells[event.key==="End"?r.cells.length-1:Math.min(to.col,r.cells.length-1)]);};
+  var land=function(r){var s=gridSlots(r);if(s.length)gridFocus(table,s[event.key==="End"?s.length-1:Math.min(to.col,s.length-1)]);};
   var found=gridFindRow(table,to.row);
   if(found)return land(found);
   // A virtualized row outside the rendered window: scroll by the rows between, then wait for Virtualize to render it.

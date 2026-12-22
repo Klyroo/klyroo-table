@@ -220,6 +220,8 @@ public sealed record DataListUi : ISlotOverrides
     public string? InfiniteEnd { get; init; }
     /// <summary>The live region of the Load more button. Classes given here are merged with the theme classes of the slot.</summary>
     public string? InfiniteStatus { get; init; }
+    /// <summary>The header cell of a column group (<see cref="KlyDataListColumnGroup{TItem}"/>), added to the classes of <c>th</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? ThGroup { get; init; }
     /// <summary>Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot.</summary>
     public string? ThPinnedStart { get; init; }
     /// <summary>Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot.</summary>
@@ -511,6 +513,7 @@ public sealed record DataListUi : ISlotOverrides
         "cursorReset" => CursorReset,
         "infiniteEnd" => InfiniteEnd,
         "infiniteStatus" => InfiniteStatus,
+        "thGroup" => ThGroup,
         "thPinnedStart" => ThPinnedStart,
         "thPinnedEnd" => ThPinnedEnd,
         "tdPinnedStart" => TdPinnedStart,

@@ -10,6 +10,7 @@ Each guide solves one task and assumes you finished [Getting started](getting-st
 - [Group rows, total columns and show a tree](#group-rows-total-columns-and-show-a-tree)
 - [Page by cursor and virtualize a long table](#page-by-cursor-and-virtualize-a-long-table)
 - [Let users choose their columns](#let-users-choose-their-columns)
+- [Group columns under a shared header](#group-columns-under-a-shared-header)
 - [Change the texts, the look and the delays](#change-the-texts-the-look-and-the-delays)
 - [Test your lists](#test-your-lists)
 
@@ -679,7 +680,7 @@ The workbook has the columns, rows and scopes of the CSV export, with what a spr
 
 - **Typed cells.** Numbers, booleans, dates (`DateOnly`, `DateTime`, `DateTimeOffset` at its own offset) and times (`TimeOnly`, `TimeSpan`) are stored as values, so the sheet sorts and adds them up. The `Format` of the column becomes the matching spreadsheet format in the culture of the page: `N2` is `#,##0.00`, `C2` the currency of the culture, `P1` a percentage, `d` the short date of the culture, a custom date pattern (`yyyy-MM-dd HH:mm`) its spreadsheet equivalent. A format with no equivalent (`X`) leaves the number in the general format. Anything else (text, enums, GUIDs) is written as the cell shows it.
 - **No formula injection.** Text is stored as a string, never as a formula, so a value that starts with `=` stays text without an apostrophe.
-- **A header that works.** The header row is bold, stays in view while the sheet scrolls (`FreezeHeader`) and has filter buttons (`AutoFilter`). The columns are as wide as the table's (`Width` of a column, in pixels, or the width the user dragged) or fit their header and first rows.
+- **A header that works.** The header row is bold, stays in view while the sheet scrolls (`FreezeHeader`) and has filter buttons (`AutoFilter`). The columns are as wide as the table's (`Width` of a column, in pixels, or the width the user dragged) or fit their header and first rows. With [column groups](#group-columns-under-a-shared-header), each level of groups is a header row with merged cells.
 - **Streaming.** The rows go through a ZIP archive as they are written, and the button keeps the compressed file once in memory and streams it to the browser. `MaxRows` still bounds one export.
 
 From code, `DataListContext<T>.WriteXlsxAsync(stream, rows, options)` writes the visible columns for any rows to any stream, and takes an `IAsyncEnumerable<T>` too, so a server endpoint can stream every result of a query straight into the response:
@@ -854,6 +855,55 @@ Place a `KlyDataListColumnPanel` in the list, turn on `Resizable` on the table, 
 ```
 
 A pinned column sticks from the `sm` breakpoint up and needs a width (150 px when you give none). `Required` keeps a column from being hidden, moved or pinned from the panel. The cookie is capped at 3,000 characters across up to 32 lists, 600 per list, with the least recently updated list evicted first; two lists cannot share a `PreferencesKey`. A statically rendered list or a prerender reads the cookie from the request only when the server project calls `AddKlyrooServer()` from the `Klyroo.UI.Server` package. Without it, those renders paint the default columns and the interactive render then applies the user's choice, and the list logs one warning in Development.
+
+## Group columns under a shared header
+
+Goal: a header of two or more rows, where one cell names the columns below it ("Address" over "City" and "Country").
+
+Place the columns in a `KlyDataListColumnGroup`. Groups nest: each level is one more header row.
+
+```razor
+@page "/orders/grouped-header"
+
+<KlyDataList TItem="Order" Schema="Schema" Items="Orders" Label="Orders">
+    <KlyDataListTable TItem="Order">
+        <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+        <KlyDataListColumnGroup TItem="Order" Title="Delivery">
+            <KlyDataListFieldColumn TItem="Order" Field="city" Title="City" />
+            <KlyDataListFieldColumn TItem="Order" Field="country" Title="Country" />
+        </KlyDataListColumnGroup>
+        <KlyDataListColumnGroup TItem="Order" Title="Amounts">
+            <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Align="DataListAlign.End" />
+            <KlyDataListColumnGroup TItem="Order" Title="Tax">
+                <KlyDataListFieldColumn TItem="Order" Field="rate" Title="Rate" Format="P0" Align="DataListAlign.End" />
+                <KlyDataListFieldColumn TItem="Order" Field="tax" Title="Amount" Format="C0" Align="DataListAlign.End" />
+            </KlyDataListColumnGroup>
+        </KlyDataListColumnGroup>
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    private sealed record Order(int Id, string Customer, string City, string Country, decimal Total, decimal Rate, decimal Tax);
+
+    private static readonly DataListSchema<Order> Schema = DataListSchema.For<Order>(s => s
+        .RowKey(o => o.Id)
+        .Field(o => o.Customer, f => f.Sortable())
+        .Field(o => o.City)
+        .Field(o => o.Country)
+        .Field(o => o.Total, f => f.Sortable())
+        .Field(o => o.Rate)
+        .Field(o => o.Tax));
+
+    private static readonly Order[] Orders = [new(1, "Acme", "Lyon", "France", 1200m, 0.2m, 240m)];
+}
+```
+
+- **The header is a real table header.** A group cell spans its columns (`colspan`, `scope="colgroup"`), a column with fewer levels of groups spans the rows below its last group (`rowspan`), and each body cell lists its group cells and its column cell in its `headers` attribute, so a screen reader reads "Amounts, Tax, Rate, 20 %". `KeyboardNavigation="Grid"` moves through the header by the columns you see, and a virtualized table counts the header rows in `aria-rowcount`.
+- **The columns stay columns.** They sort, hide, move, pin and resize one by one. When a move, a pin or a hidden column splits a group, the group cell is drawn over each run of adjacent columns.
+- **Styling.** `Class` and `Align` (centered by default) style one group, `HeaderTemplate` replaces its text, and the `ThGroup` slot of `DataListUi` styles every group cell.
+- **Export.** In an `.xlsx` export each level of groups is a header row with merged cells. A CSV file keeps one header row of column titles.
+
+A table without groups renders exactly as before: one header row, no ids and no `headers` attributes.
 
 ## Change the texts, the look and the delays
 

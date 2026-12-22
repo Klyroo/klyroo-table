@@ -35,7 +35,7 @@ internal static partial class ToolsThemes
                 "groupRow", "groupCell", "summaryGroupRow", "gridGroup", "gridGroupHeader", "groupHeader", "groupToggle", "groupChevron", "groupChevronExpanded", "groupLabel", "groupSummary",
                 "detailRow", "detailCell", "detailToggle", "treeCell", "treeRailBlank", "treeRailPass", "treeRailBranch", "treeRailLast", "treeToggle", "treeChevron", "treeChevronExpanded", "treeSpacer", "treeContent",
                 "tfoot", "tfootRow", "tfootCell", "tfootCellPinnedStart", "tfootCellPinnedEnd", "tfootLabel",
-                "progressLine", "progressLineBar", "headerCell", "headerMenu", "headerMenuTrigger")
+                "progressLine", "progressLineBar", "headerCell", "headerMenu", "headerMenuTrigger", "thGroup")
             .Slot("root", "flex w-full min-w-0 flex-col gap-3")
             .Slot("toolbar", "flex flex-wrap items-center justify-between gap-2")
             .Slot("search", "flex w-full min-w-0 items-center gap-2 sm:max-w-sm")
@@ -62,6 +62,7 @@ internal static partial class ToolsThemes
             .Slot("thStart", "text-start")
             .Slot("thCenter", "text-center")
             .Slot("thEnd", "text-end")
+            .Slot("thGroup", "border-x border-(--klyroo-border) first:border-s-0 last:border-e-0")
             .Slot("sortButton", "-mx-1 inline-flex items-center gap-1 rounded-(--klyroo-radius) px-1 font-semibold hover:text-(--klyroo-text-muted) " +
                                 "disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-(--klyroo-primary-text)")
             .Slot("sortIcon", "size-4 shrink-0 text-(--klyroo-text-dimmed)")

@@ -233,3 +233,41 @@ test('Enter on a cell of a clickable row activates the row in the grid mode only
     table.removeAttribute('data-kly-grid');
     assert.equal(rowActivation(enter, 'key'), null);
 });
+
+test('a header with column groups is walked by the columns the eye sees', () => {
+    // Name (rowspan 2) | Work (colspan 2)   then   Team | Salary   then body rows of three cells.
+    const root = new Element('div', { 'data-slot': 'table-root' });
+    root.clientHeight = 200;
+    const table = new Element('table', { role: 'grid', 'data-kly-grid': 'true' });
+    const span = (element, props) => Object.assign(element, props);
+    const name = span(new Element('th'), { rowSpan: 2 }), work = span(new Element('th'), { colSpan: 2 });
+    const team = new Element('th'), salary = new Element('th');
+    const head = new Element('thead').append(new Element('tr').append(name, work), new Element('tr').append(team, salary));
+    const tbody = new Element('tbody').append(row(3, { 'data-slot': 'row' }), row(3, { 'data-slot': 'row' }));
+    table.append(head, tbody);
+    root.append(table);
+    gridNavigation(root);
+    const body = r => tbody.children[r].cells;
+
+    press(root, name, 'ArrowRight');
+    assert.equal(document.activeElement, work);
+    press(root, work, 'ArrowDown');
+    assert.equal(document.activeElement, team);
+    press(root, team, 'ArrowRight');
+    assert.equal(document.activeElement, salary);
+    press(root, salary, 'ArrowDown');
+    assert.equal(document.activeElement, body(0)[2]);
+    press(root, body(0)[2], 'ArrowUp');
+    assert.equal(document.activeElement, salary);
+    press(root, salary, 'ArrowUp');
+    assert.equal(document.activeElement, work);
+    press(root, work, 'ArrowLeft');
+    assert.equal(document.activeElement, name);
+    // A header that spans the two rows goes down to the first row of data, not to the row of the group.
+    press(root, name, 'ArrowDown');
+    assert.equal(document.activeElement, body(0)[0]);
+    press(root, body(0)[0], 'ArrowUp');
+    assert.equal(document.activeElement, name);
+    press(root, team, 'ArrowLeft');
+    assert.equal(document.activeElement, name);
+});

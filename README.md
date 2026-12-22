@@ -51,6 +51,7 @@ The [playground](https://klyroo.xyz/playground/table/) runs the real component i
 - **Master-detail**: `DetailTemplate` draws an expandable full-width row under each row, driven by the row expansion state of the list.
 - **Row hooks**: `RowHref` stretches an accessible link over each row (static renders too), `OnRowClick` reports clicks and Enter on a row with the modifier keys, and `RowClass`, `RowAttributes` and `CellClass` style rows and cells from the data.
 - **Column control**: show, hide, reorder, pin and resize columns, with preferences kept in a cookie (or `localStorage` in a MAUI web view).
+- **Grouped column headers**: `KlyDataListColumnGroup` puts a header over several columns, nested to any depth, with `colspan`, `rowspan` and the `headers` of each cell for screen readers, and the same merged rows in the Excel export.
 
 ## Packages
 

@@ -104,6 +104,9 @@ public sealed partial class DataListContext<TItem>
         }
     }
 
+    // The titles of the groups of a column (KlyDataListColumnGroup), from the outermost: the rows of the header of an .xlsx export.
+    private static IReadOnlyList<string> GroupTitles(KlyDataListColumnBase<TItem> column) => column.Groups is { Count: > 0 } groups ? [.. groups.Select(g => g.Title)] : [];
+
     private sealed record ExportColumn(string Title, Func<TItem, CultureInfo, DataListCsvCell> Cell, Func<Func<TItem, CultureInfo, DataListCellValue>> Value, DataListXlsxColumn Xlsx);
 
     private List<ExportColumn> ExportColumns()
@@ -115,7 +118,7 @@ public sealed partial class DataListContext<TItem>
             return [.. _owner.TableColumns()
                 .Where(c => c.CanExport(schema))
                 .Select(c => new ExportColumn(c.ResolvedTitle, (item, culture) => c.ReadCell(item, schema, culture), () => c.ValueReader(schema),
-                    new DataListXlsxColumn(c.ResolvedTitle) { Format = c.Format, Width = EffectiveColumnWidth(c) is { } px ? Math.Round(px / 7.0, 1) : null }))];
+                    new DataListXlsxColumn(c.ResolvedTitle) { Format = c.Format, Width = EffectiveColumnWidth(c) is { } px ? Math.Round(px / 7.0, 1) : null, Groups = GroupTitles(c) }))];
         }
         if (schema is null) return [];
         return [.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => new ExportColumn(DataListText.Humanize(f.Key), (item, culture) =>

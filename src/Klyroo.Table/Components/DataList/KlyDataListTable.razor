@@ -21,6 +21,9 @@
             var empty = Context.Result is not null && Context.Rows.Count == 0 && !Context.HasError;
             var treeActive = Tree is not null && !Context.IsInitial && !empty;
             var summaryActive = !treeActive && Context.SummaryViewActive && RowSummary is not null;
+            // With column groups, the header has a row per level of groups above the row of the columns, and the body cells name their headers.
+            var headerRows = summaryActive ? null : HeaderLayout(columns);
+            var headerCount = headerRows?.Count ?? 1;
             var grouping = !treeActive && GroupBy is not null && !Context.IsInitial && !empty;
             var entries = Context.IsInitial || empty ? null : (treeActive ? TreeRowEntries() : RowEntries());
             var groups = grouping ? GroupRowEntries() : null;
@@ -110,7 +113,7 @@
                 }
                 else
                 {
-                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + 1 + (footerScopes?.Count ?? 0) : null)" role="@(GridKeys ? "grid" : null)" data-kly-grid="@(GridKeys ? "true" : null)">
+                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + headerCount + (footerScopes?.Count ?? 0) : null)" role="@(GridKeys ? "grid" : null)" data-kly-grid="@(GridKeys ? "true" : null)">
                     @if (Caption is not null)
                     {
                         <caption class="@_slots["caption"]">@Caption</caption>
@@ -137,58 +140,48 @@
                         </colgroup>
                     }
                     <thead class="@_slots["thead"]">
-                        <tr class="@_slots["tr"]" aria-rowindex="@(virtualizing ? 1 : null)">
-                            @if (detailing)
+                        @if (headerRows is null)
+                        {
+                            <tr class="@_slots["tr"]" aria-rowindex="@(virtualizing ? 1 : null)">
+                                @LeadingHeaders(detailing, selecting, pinStart, null)
+                                @foreach (var column in columns)
+                                {
+                                    @ColumnHeader(column, resizing, null, null)
+                                }
+                                @if (acting)
+                                {
+                                    @ActionsHeader(pinEnd, null)
+                                }
+                            </tr>
+                        }
+                        else
+                        {
+                            @for (var r = 0; r < headerRows.Count; r++)
                             {
-                                @* Read by assistive technology only: the cells hold a button that names itself. *@
-                                <th scope="col" class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)" data-key="detail"><span class="sr-only">@ToolsMessages.DetailColumn</span></th>
-                            }
-                            @if (selecting)
-                            {
-                                @* The box of the header is named by itself: the cell has no text. *@
-                                <th scope="col" class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)" data-key="select"><DataListSelectAll TItem="TItem" /></th>
-                            }
-                            @foreach (var column in columns)
-                            {
-                                var col = column;
-                                var menuItems = (col.Source?.HeaderMenu ?? HeaderMenu) && Context.IsInteractive ? BuildHeaderMenuItems(col) : null;
-                                <th scope="col" class="@HeaderClass(col)" style="@CellStyle(col)" data-pinned="@PinAttr(col)" aria-sort="@AriaSort(col)" data-key="@col.Key">
-                                    @if (menuItems is { Count: > 0 })
+                                var level = r;
+                                <tr class="@_slots["tr"]" aria-rowindex="@(virtualizing ? level + 1 : null)" data-header-level="@level">
+                                    @if (level == 0)
                                     {
-                                        <div class="@_slots["headerCell"]" data-slot="header-cell">
-                                            @Header(col)
-                                            <div class="@_slots["headerMenu"]" data-slot="header-menu" data-col-key="@col.Key">
-                                                <KlyDropdownMenu Items="menuItems" OnSelect="@(item => OnHeaderMenuSelect(col, item))" Placement="KlyPlacement.BottomEnd">
-                                                    <button type="button" class="@_slots["headerMenuTrigger"]" data-slot="header-menu-trigger" data-col-key="@col.Key"
-                                                            aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMenuOpen, col.Title)">
-                                                        @RenderIcon("ellipsis", "size-3.5 shrink-0")
-                                                    </button>
-                                                </KlyDropdownMenu>
-                                            </div>
-                                        </div>
+                                        @LeadingHeaders(detailing, selecting, pinStart, headerRows.Count)
                                     }
-                                    else
+                                    @foreach (var slot in headerRows[level])
                                     {
-                                        @Header(col)
+                                        @if (slot.Group is { } group)
+                                        {
+                                            <th scope="colgroup" colspan="@(slot.ColSpan > 1 ? slot.ColSpan : null)" id="@slot.Id" class="@GroupHeaderClass(slot)" style="@GroupHeaderStyle(slot)" data-pinned="@PinAttr(slot.First)" data-slot="column-group">@(group.HeaderTemplate ?? GroupTitle(group))</th>
+                                        }
+                                        else
+                                        {
+                                            @ColumnHeader(slot.First, resizing, slot.RowSpan > 1 ? slot.RowSpan : null, slot.Id)
+                                        }
                                     }
-                                    @if (resizing && col.Resizable && col.Key is not null)
+                                    @if (level == 0 && acting)
                                     {
-                                        @* A separator the keyboard and the pointer both move (js/column-resize.js): the width is changed in the browser and reported once, as the value of kly-change. *@
-                                        <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnResize, col.Title)"
-                                             aria-valuemin="@col.MinWidth" aria-valuemax="@col.MaxWidth" aria-valuenow="@(col.Width ?? col.DeclaredWidth)"
-                                             aria-valuetext="@((col.Width ?? col.DeclaredWidth) is { } known ? string.Format(FormatCulture, ToolsMessages.ColumnWidthPixels, known) : null)"
-                                             class="@_slots["colResize"]" data-slot="col-resize" data-col-key="@col.Key" data-min-width="@col.MinWidth" data-max-width="@col.MaxWidth"
-                                             data-default-width="@col.DeclaredWidth" data-value-text="@ToolsMessages.ColumnWidthPixels"
-                                             @onklychange="@(e => OnResizeReported(col, e))" @onklychange:stopPropagation="true"></div>
+                                        @ActionsHeader(pinEnd, headerRows.Count)
                                     }
-                                </th>
+                                </tr>
                             }
-                            @if (acting)
-                            {
-                                @* The header is read by assistive technology only: the cells hold buttons that name themselves. *@
-                                <th scope="col" class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)" data-key="actions"><span class="sr-only">@ToolsMessages.ActionsMenu</span></th>
-                            }
-                        </tr>
+                        }
                     </thead>
                     <tbody class="@_slots["tbody"]" aria-busy="@(Context.IsLoading || Context.IsInitial ? "true" : null)">
                         @if (Context.IsInitial)
@@ -227,7 +220,7 @@
                         else if (virtualizing)
                         {
                             <Virtualize TItem="RowEntry" Items="entries" ItemSize="EffectiveItemSize" OverscanCount="OverscanCount" SpacerElement="tr" Context="row">
-                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="row.Position + 1" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="row.Position + headerCount" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                     @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                 </DataListRowView>
                             </Virtualize>
@@ -276,7 +269,7 @@
                     @if (footerScopes is not null)
                     {
                         var scopes = footerScopes;
-                        var footerIndex = virtualizing ? entries!.Count + 2 : 0;
+                        var footerIndex = virtualizing ? entries!.Count + headerCount + 1 : 0;
                         <tfoot class="@_slots["tfoot"]" data-slot="tfoot" aria-busy="@(_summaryLoading ? "true" : null)">
                             @foreach (var scope in scopes)
                             {
@@ -359,6 +352,7 @@
     // The rows with their keys, for the rows they were built from: built again for a new result or after a render of the parent, not for every flag of the list.
     private (IReadOnlyList<TItem> Rows, int Render, List<RowEntry> Entries)? _rowEntries;
     private readonly string _scrollId = NewId("table-scroll");
+    private readonly string _headId = NewId("th");
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -1036,6 +1030,63 @@
             }
         </text>;
 
+    // The header cells before the columns (the detail toggle and the selection box) and after them (the row actions): with column groups they span every header row.
+    private RenderFragment LeadingHeaders(bool detailing, bool selecting, bool pinStart, int? rowSpan) =>
+        @<text>
+            @if (detailing)
+            {
+                @* Read by assistive technology only: the cells hold a button that names itself. *@
+                <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)" data-key="detail"><span class="sr-only">@ToolsMessages.DetailColumn</span></th>
+            }
+            @if (selecting)
+            {
+                @* The box of the header is named by itself: the cell has no text. *@
+                <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)" data-key="select"><DataListSelectAll TItem="TItem" /></th>
+            }
+        </text>;
+
+    // The header is read by assistive technology only: the cells hold buttons that name themselves.
+    private RenderFragment ActionsHeader(bool pinEnd, int? rowSpan) =>
+        @<th scope="col" rowspan="@rowSpan" class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)" data-key="actions"><span class="sr-only">@ToolsMessages.ActionsMenu</span></th>;
+
+    // The header cell of a column: its title or sort button, its menu and its resize handle. Under column groups it has an id (named by the headers of its cells) and spans the rows of the levels it has no group for.
+    private RenderFragment ColumnHeader(View col, bool resizing, int? rowSpan, string? id)
+    {
+        var menuItems = (col.Source?.HeaderMenu ?? HeaderMenu) && Context.IsInteractive ? BuildHeaderMenuItems(col) : null;
+        return @<text>
+        <th scope="col" rowspan="@rowSpan" id="@id" class="@HeaderClass(col)" style="@CellStyle(col)" data-pinned="@PinAttr(col)" aria-sort="@AriaSort(col)" data-key="@col.Key">
+            @if (menuItems is { Count: > 0 })
+            {
+                <div class="@_slots["headerCell"]" data-slot="header-cell">
+                    @Header(col)
+                    <div class="@_slots["headerMenu"]" data-slot="header-menu" data-col-key="@col.Key">
+                        <KlyDropdownMenu Items="menuItems" OnSelect="@(item => OnHeaderMenuSelect(col, item))" Placement="KlyPlacement.BottomEnd">
+                            <button type="button" class="@_slots["headerMenuTrigger"]" data-slot="header-menu-trigger" data-col-key="@col.Key"
+                                    aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMenuOpen, col.Title)">
+                                @RenderIcon("ellipsis", "size-3.5 shrink-0")
+                            </button>
+                        </KlyDropdownMenu>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @Header(col)
+            }
+            @if (resizing && col.Resizable && col.Key is not null)
+            {
+                @* A separator the keyboard and the pointer both move (js/column-resize.js): the width is changed in the browser and reported once, as the value of kly-change. *@
+                <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnResize, col.Title)"
+                     aria-valuemin="@col.MinWidth" aria-valuemax="@col.MaxWidth" aria-valuenow="@(col.Width ?? col.DeclaredWidth)"
+                     aria-valuetext="@((col.Width ?? col.DeclaredWidth) is { } known ? string.Format(FormatCulture, ToolsMessages.ColumnWidthPixels, known) : null)"
+                     class="@_slots["colResize"]" data-slot="col-resize" data-col-key="@col.Key" data-min-width="@col.MinWidth" data-max-width="@col.MaxWidth"
+                     data-default-width="@col.DeclaredWidth" data-value-text="@ToolsMessages.ColumnWidthPixels"
+                     @onklychange="@(e => OnResizeReported(col, e))" @onklychange:stopPropagation="true"></div>
+            }
+        </th>
+        </text>;
+    }
+
     private RenderFragment Cells(RowEntry row, bool selecting, bool acting, bool detailing, List<View> columns, bool pinStart, bool pinEnd) =>
         @<text>
             @if (detailing)
@@ -1070,7 +1121,7 @@
                 if (i == 0 && row.TreeNode is { } treeNode)
                 {
                     var expanded = treeNode.HasChildren && Context.IsNodeExpanded(treeNode);
-                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" data-tree-depth="@treeNode.Depth">
+                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers" data-tree-depth="@treeNode.Depth">
                         <div class="@_slots["treeCell"]" data-slot="tree-cell" data-depth="@treeNode.Depth">
                             @foreach (var cont in treeNode.AncestorContinuations)
                             {
@@ -1104,7 +1155,7 @@
                 }
                 else
                 {
-                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)">
+                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers">
                         @Cell(column, row.Item)
                         @if (i == linkColumn)
                         {
@@ -1228,7 +1279,75 @@
         int MinWidth,
         int MaxWidth,
         bool Resizable,
-        string? PinOffset);
+        string? PinOffset,
+        IReadOnlyList<KlyDataListColumnGroup<TItem>>? Groups = null,
+        string? Headers = null);
+
+    // A cell of a header with column groups: a group over the adjacent columns First to Last, or the header of the column First.
+    private sealed record HeaderSlot(View First, View Last, KlyDataListColumnGroup<TItem>? Group, int ColSpan, int RowSpan, string Id);
+
+    // The rows of a header with column groups (KlyDataListColumnGroup), from the outermost level of groups to the row of the columns; null without groups, so the header stays one row.
+    // A group spans the adjacent columns that share it and the same pin edge (a pinned run sticks with its columns); a column with fewer levels of groups spans the rows below its last group.
+    // The ids of the cells over each column go to the headers attribute of its body cells (View.Headers).
+    private List<List<HeaderSlot>>? HeaderLayout(List<View> columns)
+    {
+        var depth = 0;
+        foreach (var column in columns) depth = Math.Max(depth, column.Groups?.Count ?? 0);
+        if (depth == 0) return null;
+        var headers = new List<string>[columns.Count];
+        for (var i = 0; i < columns.Count; i++) headers[i] = [];
+        var rows = new List<List<HeaderSlot>>(depth + 1);
+        for (var level = 0; level <= depth; level++)
+        {
+            var row = new List<HeaderSlot>();
+            for (var i = 0; i < columns.Count;)
+            {
+                var groups = columns[i].Groups ?? [];
+                if (groups.Count > level)
+                {
+                    var group = groups[level];
+                    var end = i + 1;
+                    while (end < columns.Count && columns[end].Groups is { } next && next.Count > level && ReferenceEquals(next[level], group) && columns[end].Pinned == columns[i].Pinned) end++;
+                    var id = $"{_headId}-g{level}-{i}";
+                    row.Add(new HeaderSlot(columns[i], columns[end - 1], group, end - i, 1, id));
+                    for (var k = i; k < end; k++) headers[k].Add(id);
+                    i = end;
+                    continue;
+                }
+                if (groups.Count == level)
+                {
+                    var id = $"{_headId}-c{i}";
+                    row.Add(new HeaderSlot(columns[i], columns[i], null, 1, depth + 1 - level, id));
+                    headers[i].Add(id);
+                }
+                i++;
+            }
+            rows.Add(row);
+        }
+        for (var i = 0; i < columns.Count; i++) columns[i] = columns[i] with { Headers = string.Join(' ', headers[i]) };
+        return rows;
+    }
+
+    private string GroupHeaderClass(HeaderSlot slot)
+    {
+        var pin = slot.First.Pinned switch
+        {
+            DataListPin.Start => _slots["thPinnedStart"],
+            DataListPin.End => _slots["thPinnedEnd"],
+            _ => "",
+        };
+        return $"{_slots["th"]} {AlignClass(slot.Group!.Align, "th")} {_slots["thGroup"]} {pin} {slot.Group.Class}".Trim();
+    }
+
+    // A pinned group sticks where its first column does (its last one for the end edge).
+    private static string? GroupHeaderStyle(HeaderSlot slot) => slot.First.Pinned switch
+    {
+        DataListPin.Start => $"inset-inline-start:{slot.First.PinOffset}",
+        DataListPin.End => $"inset-inline-end:{slot.Last.PinOffset}",
+        _ => null,
+    };
+
+    private static RenderFragment GroupTitle(KlyDataListColumnGroup<TItem> group) => builder => builder.AddContent(0, group.Title);
 
     // The leading columns (the detail toggle and the selection box) are 2.5rem wide each (the w-10 of their slot): a column pinned to the start sticks after them.
 
@@ -1278,7 +1397,7 @@
                 var min = Math.Max(DataListColumnPreferences.MinAllowedWidth, c.MinWidth);
                 var max = Math.Clamp(c.MaxWidth, min, DataListColumnPreferences.MaxAllowedWidth);
                 int? declared = c.Width is { } w ? Math.Clamp(w, min, max) : pins[i] != DataListPin.None ? Math.Clamp(KlyDataList<TItem>.DefaultPinnedWidth, min, max) : null;
-                views.Add(new View(c, key, c.ResolvedTitle, c.Align, sortable, c.Class, pins[i], widths[i], declared, min, max, c.Resizable, offsets[i]));
+                views.Add(new View(c, key, c.ResolvedTitle, c.Align, sortable, c.Class, pins[i], widths[i], declared, min, max, c.Resizable, offsets[i], c.Groups is { Count: > 0 } groups ? groups : null));
             }
             return views;
         }
