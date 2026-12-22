@@ -275,6 +275,18 @@ public sealed partial class DataListContext<TItem>
     /// <summary>The opaque cursor for the next page (cursor paging only), or <see langword="null"/> after the last one.</summary>
     public string? NextCursor => _owner.Controller?.NextCursor;
 
+    /// <summary>Whether the page before the rows on screen can be loaded: the list pages by cursor with <c>BackwardPaging</c> and the source gave a <see cref="DataListResult{T}.PreviousCursor"/>.</summary>
+    public bool HasPrevious => _owner.Controller?.HasPrevious ?? false;
+
+    /// <summary>Shows the page before the rows on screen (<see cref="HasPrevious"/>), with a history entry by default. Nothing happens without one, or in a renderer that is not interactive: link to <see cref="PreviousHref"/>.</summary>
+    public void LoadPrevious(QueryHistory history = QueryHistory.Push)
+    {
+        if (_owner.Controller is { } controller && controller.PreviousPageState(State) is { } previous) SetState(_ => previous, history);
+    }
+
+    /// <summary>The URL of the page before the rows on screen, for a link of a static render; <see langword="null"/> without one (<see cref="HasPrevious"/>) or when the list is not synced with the URL.</summary>
+    public string? PreviousHref => _owner.Controller is { } controller && controller.PreviousPageState(State) is { } previous ? HrefWith(_ => previous) : null;
+
     /// <summary>The newest load-more request failed while the previously loaded rows stayed on screen.</summary>
     public bool HasLoadMoreError => _owner.Controller?.HasLoadMoreError ?? false;
 

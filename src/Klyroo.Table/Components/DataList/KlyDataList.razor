@@ -155,6 +155,13 @@
     [Parameter] public DataListPagingMode PagingMode { get; set; }
 
     /// <summary>
+    /// Lets a list that pages by cursor go back a page (<see langword="false"/> by default): <see cref="KlyDataListInfiniteLoader{TItem}"/> shows a "Previous page" control while rows come before the ones on
+    /// screen, which loads the page before the first row. The address holds that page under the key <c>cb</c> (the cursor of the row it ends before), in place of <c>c</c>. The source has to give
+    /// <see cref="DataListResult{T}.PreviousCursor"/> and answer <see cref="DataListPaging.Cursor.Before"/>: <c>Items</c> and a <c>Queryable</c> do.
+    /// </summary>
+    [Parameter] public bool BackwardPaging { get; set; }
+
+    /// <summary>
     /// The name of the list. Its table is named by it (<c>Results</c> when it has none), and its pagination landmark is "Pagination, &lt;label&gt;": give the lists of a page distinct labels, because two landmarks with the same name cannot be told apart.
     /// </summary>
     [Parameter] public string? Label { get; set; }
@@ -316,6 +323,21 @@
         var controller = Controller;
         if (controller is null || _disposed) return;
         var reload = false;
+        if (controller.BackwardPaging != BackwardPaging)
+        {
+            controller.BackwardPaging = BackwardPaging;
+            // Turned off on a page before another: the list starts again from its first rows.
+            if (!controller.Normalize(_state).Equals(_state) && controller.PagingMode == PagingMode)
+            {
+                var restart = controller.Normalize(_state with { Page = 1, Cursor = null });
+                if (UrlSync && Query.Interactive == true) WriteUrl(restart, QueryHistory.Replace);
+                else
+                {
+                    _state = restart;
+                    reload = true;
+                }
+            }
+        }
         if (controller.PagingMode != PagingMode)
         {
             // Pages of one mode mean nothing in another (a cursor of the address in a list with numbered pages, a page number in a list with a cursor): the list starts again from its first rows.
@@ -387,6 +409,7 @@
         var controller = Controller = new DataListController<TItem>(_schema, DataListController<TItem>.CreateProvider(_schema, Items, Provider, Queryable, _executor))
         {
             PagingMode = PagingMode,
+            BackwardPaging = BackwardPaging,
         };
         controller.Changed += OnControllerChanged;
         _lastItems = Items;
@@ -474,7 +497,32 @@
 
     // The state the URL holds, with defaults for what it does not say.
     // A date-time of the URL without an offset (what a static form posts) is a wall clock in the zone of the request.
-    private DataListState ReadState() => DataListStateQuery.FromQuery(Query.Snapshot(NormalizedUrlKey ?? ""), _schema!, NormalizedUrlKey, _timeZone);
+    // A list that pages backward reads the page before a cursor from cb, when the address has no c.
+    private DataListState ReadState()
+    {
+        var pairs = Query.Snapshot(NormalizedUrlKey ?? "");
+        var state = DataListStateQuery.FromQuery(pairs, _schema!, NormalizedUrlKey, _timeZone);
+        if (!BackwardPaging || PagingMode != DataListPagingMode.Cursor || !string.IsNullOrEmpty(state.Cursor)) return state;
+        var key = OwnKey("cb");
+        foreach (var (name, value) in pairs)
+        {
+            if (name == key && !string.IsNullOrEmpty(value)) return state with { Cursor = BackwardCursors.Wrap(value), Page = 1 };
+        }
+        return state;
+    }
+
+    private string OwnKey(string name) => NormalizedUrlKey is null ? name : NormalizedUrlKey + "." + name;
+
+    // The query keys of a state: those of DataListStateQuery, with a backward cursor under cb (without its mark) in place of c.
+    private IReadOnlyDictionary<string, string> ToQuery(DataListState state)
+    {
+        var query = DataListStateQuery.ToQuery(state, _schema!, NormalizedUrlKey);
+        if (!BackwardCursors.TryUnwrap(state.Cursor, out var before)) return query;
+        var keys = new Dictionary<string, string>(query, StringComparer.Ordinal);
+        keys.Remove(OwnKey("c"));
+        keys[OwnKey("cb")] = before;
+        return keys;
+    }
 
     // The state a list starts from: its URL; the State of the parent when the URL holds none of the keys of the list.
     private DataListState InitialState()
@@ -569,8 +617,8 @@
         {
             if (!IsOwned(key) && value is not null) fields.Add(new(key, value));
         }
-        var skipped = exclude.Select(name => NormalizedUrlKey is null ? name : NormalizedUrlKey + "." + name).ToHashSet(StringComparer.Ordinal);
-        foreach (var (key, value) in DataListStateQuery.ToQuery(state, _schema, NormalizedUrlKey))
+        var skipped = exclude.Concat(exclude.Contains("c") ? ["cb"] : []).Select(OwnKey).ToHashSet(StringComparer.Ordinal);
+        foreach (var (key, value) in ToQuery(state))
         {
             if (!skipped.Contains(key)) fields.Add(new(key, value));
         }
@@ -598,13 +646,13 @@
         if (prefix is null) name = key;
         else if (key.Length > prefix.Length + 1 && key.StartsWith(prefix, StringComparison.Ordinal) && key[prefix.Length] == '.') name = key[(prefix.Length + 1)..];
         else return false;
-        return name is "q" or "p" or "ps" or "s" or "c" or "l" || name.StartsWith("f.", StringComparison.Ordinal);
+        return name is "q" or "p" or "ps" or "s" or "c" or "l" || name.StartsWith("f.", StringComparison.Ordinal) || (name == "cb" && BackwardPaging);
     }
 
     // The URL keys that write a state: the ones it needs, and a null for every key of this list the URL holds and the state no longer does.
     private List<KeyValuePair<string, string?>> Changes(DataListState state)
     {
-        var wanted = DataListStateQuery.ToQuery(state, _schema!, NormalizedUrlKey);
+        var wanted = ToQuery(state);
         var changes = new List<KeyValuePair<string, string?>>();
         foreach (var (key, value) in wanted) changes.Add(new(key, value));
         foreach (var (key, _) in Query.Snapshot(NormalizedUrlKey ?? ""))

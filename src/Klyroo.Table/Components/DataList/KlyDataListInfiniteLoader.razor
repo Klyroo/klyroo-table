@@ -7,6 +7,7 @@
     Cursor paging: appends the next page as the user approaches the end of the list (Auto = true, via KlyInfiniteScroll) or on click (Auto = false).
     Statically rendered (and prerendered), the button is a link to the next cursor (?c=...) so paging works without JavaScript, alongside a link back to the start once past the first page.
     A list that was entered at a cursor (?c=...) has a "Back to start" control as long as it shows that state, interactive too: a link when static, a button that goes back to the first page when interactive.
+    With BackwardPaging on the list, a "Previous page" control shows the page before the first row on screen (?cb=...) while the source says rows come before it, a link when static.
     A load-more failure keeps the rows loaded so far and shows an inline retry alert.
     With a virtualized table (the table scrolls in a box of its own) and Auto, the loader is drawn inside that box, after the table: the sentinel then scrolls with the rows and the observer watches the box.
 *@
@@ -81,11 +82,24 @@
 
     private Task OnLoadMoreAsync() => Context.LoadMoreAsync();
 
-    private async Task OnBackToStartAsync()
+    private Task OnBackToStartAsync()
     {
         _epoch++;
         Context.SetState(s => s with { Cursor = null, Page = 1 }, QueryHistory.Push);
         // The control goes away with the cursor: the focus goes to the table, which now starts from its first page.
+        return FocusTableAsync();
+    }
+
+    private Task OnPreviousAsync()
+    {
+        _epoch++;
+        Context.LoadPrevious();
+        // The rows on screen are replaced by the ones before them, read from the top: the focus goes to the table (the control may go away on the first page).
+        return FocusTableAsync();
+    }
+
+    private async Task FocusTableAsync()
+    {
         try
         {
             await JS.InvokeVoidAsync("Klyroo.tools.focusTable", _root);
@@ -101,6 +115,32 @@
         Context.HostInTable(this, null);
         base.Dispose();
     }
+
+    private RenderFragment Navigation(bool previous, bool reset, bool outline) =>
+        @<text>
+            @if (previous)
+            {
+                @Previous(outline)
+            }
+            @if (reset)
+            {
+                @BackToStart(outline && !previous)
+            }
+        </text>;
+
+    private RenderFragment Previous(bool outline) =>
+        @<text>
+            @if (Context.IsInteractive)
+            {
+                <KlyButton Variant="@(outline ? ButtonVariant.Outline : ButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@Messages.PreviousPage"
+                          OnClick="OnPreviousAsync" Class="@_slots["cursorPrevious"]" data-slot="cursor-previous" />
+            }
+            else if (Context.CanLink && Context.PreviousHref is { } href)
+            {
+                <KlyButton Variant="@(outline ? ButtonVariant.Outline : ButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@Messages.PreviousPage"
+                          Href="@href" Class="@_slots["cursorPrevious"]" data-slot="cursor-previous" />
+            }
+        </text>;
 
     private RenderFragment BackToStart(bool outline) =>
         @<text>
@@ -121,6 +161,7 @@
             @if (Context.PagingMode == DataListPagingMode.Cursor && Context.Result is not null)
             {
                 var hasResetLink = EnteredMidWay && (Context.IsInteractive || Context.CanLink);
+                var hasPrevious = Context.HasPrevious && (Context.IsInteractive || Context.CanLink);
                 if (Context.HasLoadMoreError)
                 {
                     <div @ref="_root" class="@_slots["infiniteLoader"]" data-slot="infinite-loader" @attributes="AdditionalAttributes">
@@ -136,9 +177,9 @@
                                           OnClick="OnLoadMoreAsync" data-slot="load-more-retry" />
                             }
                         </div>
-                        @if (hasResetLink)
+                        @if (hasResetLink || hasPrevious)
                         {
-                            @BackToStart(false)
+                            @Navigation(hasPrevious, hasResetLink, false)
                         }
                     </div>
                 }
@@ -165,16 +206,16 @@
                             }
                             <div role="status" aria-live="polite" aria-atomic="true" class="@_slots["infiniteStatus"]" data-slot="status">@ManualAnnouncement</div>
                         }
-                        @if (hasResetLink)
+                        @if (hasResetLink || hasPrevious)
                         {
-                            @BackToStart(false)
+                            @Navigation(hasPrevious, hasResetLink, false)
                         }
                     </div>
                 }
-                else if (hasResetLink)
+                else if (hasResetLink || hasPrevious)
                 {
                     <div @ref="_root" class="@_slots["infiniteLoader"]" data-slot="infinite-loader" @attributes="AdditionalAttributes">
-                        @BackToStart(true)
+                        @Navigation(hasPrevious, hasResetLink, true)
                     </div>
                 }
             }

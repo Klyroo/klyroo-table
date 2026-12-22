@@ -216,6 +216,8 @@ public sealed record DataListUi : ISlotOverrides
     public string? LoadMoreErrorText { get; init; }
     /// <summary>The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot.</summary>
     public string? CursorReset { get; init; }
+    /// <summary>The button that shows the page before the rows on screen, in a list with <c>BackwardPaging</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? CursorPrevious { get; init; }
     /// <summary>The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot.</summary>
     public string? InfiniteEnd { get; init; }
     /// <summary>The live region of the Load more button. Classes given here are merged with the theme classes of the slot.</summary>
@@ -527,6 +529,7 @@ public sealed record DataListUi : ISlotOverrides
         "loadMoreError" => LoadMoreError,
         "loadMoreErrorText" => LoadMoreErrorText,
         "cursorReset" => CursorReset,
+        "cursorPrevious" => CursorPrevious,
         "infiniteEnd" => InfiniteEnd,
         "infiniteStatus" => InfiniteStatus,
         "thGroup" => ThGroup,

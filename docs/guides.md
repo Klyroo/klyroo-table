@@ -278,7 +278,7 @@ The row is interactive only (a static render has the filter tags and the panel),
 
 Goal: several lists on one page that keep their own state, and a button that changes a list from outside.
 
-By default a list writes its state to the query string: `q` (search), `p` (page), `ps` (page size), `s` (sort, `name|-total` with a leading `-` for descending), `f.<key>` (filters), `c` (cursor) and `l` (layout). Values equal to the defaults of the schema are left out. A page with more than one list needs a distinct `UrlKey` on each, which prefixes the keys (`late.p`, `paid.p`); two lists that claim the same keys on one page throw an `InvalidOperationException`.
+By default a list writes its state to the query string: `q` (search), `p` (page), `ps` (page size), `s` (sort, `name|-total` with a leading `-` for descending), `f.<key>` (filters), `c` (cursor), `cb` (the cursor a page ends before, with `BackwardPaging` only) and `l` (layout). Values equal to the defaults of the schema are left out. A page with more than one list needs a distinct `UrlKey` on each, which prefixes the keys (`late.p`, `paid.p`); two lists that claim the same keys on one page throw an `InvalidOperationException`.
 
 Bind `State` to read or set the state from your code. A value you set is written to the URL as a history entry, or loaded directly when `UrlSync` is off:
 
@@ -894,6 +894,17 @@ Cursor paging asks the source for the page after the last row seen, which stays 
 ```
 
 Virtualization is interactive only (static renders and prerenders draw every loaded row), uses fixed single-line row heights from the density (36, 44 or 60 px, or `ItemSize`), and puts the table in a scroll box of its own (`max-h-[32rem]` by default, change it with `Ui` or the theme). It is skipped while the table shows groups, a tree or the phone summary rows. Statically rendered, the infinite loader is a link to the next cursor, so paging works without JavaScript. Use `DataListPagingMode.None` to load every matching row at once, only for lists you know are small or virtualized.
+
+A cursor names a row, so the list can also go back. Set `BackwardPaging="true"` on the list and the infinite loader shows a **Previous page** control while rows come before the first one on screen; it replaces the rows with the page before them (`DataListPaging.Cursor.Backward` in the request), and **Load more** goes on forward from there. The address holds that page under `cb`, the cursor of the row it ends before, instead of `c`, so the Back button and a shared link return to it; a list without the option never reads or writes `cb`. The source has to fill `DataListResult<T>.PreviousCursor` and answer `DataListPaging.Cursor.Before`, which `Items` and a `Queryable` do:
+
+```razor
+<KlyDataList TItem="LogEvent" Schema="Schema" Provider="LoadAsync" PagingMode="DataListPagingMode.Cursor" BackwardPaging="true" Label="Events">
+    <KlyDataListTable TItem="LogEvent">...</KlyDataListTable>
+    <KlyDataListInfiniteLoader TItem="LogEvent" Auto="false" />
+</KlyDataList>
+```
+
+A part of your own calls `Context.LoadPrevious()` when `Context.HasPrevious` is true, or links to `Context.PreviousHref` in a static render.
 
 To move through a long table with the keyboard, set `KeyboardNavigation="DataListKeyboardNavigation.Grid"` on it. The table becomes an ARIA grid with one cell in the Tab order: the arrows move from cell to cell, Home and End go to the ends of the row (with Ctrl, to the first and last row), PageUp and PageDown move by a screen of rows, and Enter or Space on a cell of a row with `OnRowClick` activates it. A virtualized table scrolls to a row that is not rendered yet and focuses it once it is. Fields, menus, column resize handles and the toggles of trees and detail rows keep their own keys, and controls inside a cell stay in the Tab order. The mode is off by default and interactive only.
 

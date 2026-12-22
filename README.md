@@ -44,7 +44,7 @@ The [playground](https://klyroo.xyz/playground/table/) runs the real component i
 - **One schema for search, filters and sort**: a `DataListSchema<T>` declares which fields sort, filter and search, and requests are sanitized against it before they reach the data.
 - **State in the URL**: search, filters, sort, page, page size and layout are written to the query string by default, so Back, shared links and static server rendering work; `@bind-State` reads and sets it from your code.
 - **Table, card grid and phone summary rows**: the same list renders as a table, as cards, or as compact rows below the `md` breakpoint.
-- **Three paging modes**: numbered pages, keyset cursor paging with an infinite loader, or no paging; the table can virtualize rows in the last two.
+- **Three paging modes**: numbered pages, keyset cursor paging with an infinite loader (and an opt-in Previous page), or no paging; the table can virtualize rows in the last two.
 - **Selection and actions**: checkbox column, a bulk action bar that can target every result of a query, per-row actions with confirmation dialogs, and a toolbar actions menu.
 - **Grouping, totals and trees**: collapsible row groups, footer aggregates (sum, average, count, min, max) and a headless `DataListTree<T>` for hierarchical rows.
 - **Multi-column sort**: Shift+click appends a column to the sort, headers number the sorts, and the sort menu edits the list.

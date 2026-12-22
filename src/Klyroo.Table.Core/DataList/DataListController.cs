@@ -47,6 +47,30 @@ public sealed class DataListController<TItem> : IDisposable
     /// <summary>How requests page: numbered pages (<see cref="DataListPagingMode.Offset"/>), keyset cursors (<see cref="DataListPagingMode.Cursor"/>) or all matching rows (<see cref="DataListPagingMode.None"/>).</summary>
     public DataListPagingMode PagingMode { get; set; }
 
+    /// <summary>
+    /// Lets a cursor-paged list go back a page (<see langword="false"/> by default). <see cref="PreviousPageState"/> then gives the state of the page before the rows on screen, which the
+    /// controller asks for with <see cref="DataListPaging.Cursor.Backward"/>; the source has to fill <see cref="DataListResult{T}.PreviousCursor"/> (the in-memory and queryable sources do).
+    /// Off, such a state is brought back to the first page by <see cref="Normalize"/>.
+    /// </summary>
+    public bool BackwardPaging { get; set; }
+
+    /// <summary>The cursor of the first row on screen, for the page before it, when <see cref="BackwardPaging"/> is on, the list pages by cursor and rows come before; otherwise <see langword="null"/>.</summary>
+    public string? PreviousCursor => BackwardPaging && PagingMode == DataListPagingMode.Cursor && Result?.PreviousCursor is { Length: > 0 } cursor ? cursor : null;
+
+    /// <summary>Whether the page before the rows on screen can be loaded (<see cref="PreviousCursor"/> is set).</summary>
+    public bool HasPrevious => PreviousCursor is not null;
+
+    /// <summary>
+    /// The state that shows the page before the rows on screen: <paramref name="state"/> on its first page with a cursor that pages backward from <see cref="PreviousCursor"/>, or
+    /// <see langword="null"/> when there is no such page (<see cref="HasPrevious"/>). The cursor of that state is opaque: give the state back to <see cref="LoadAsync"/>, not its cursor to a source.
+    /// </summary>
+    /// <param name="state">The state on screen.</param>
+    public DataListState? PreviousPageState(DataListState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return PreviousCursor is { } before ? state with { Cursor = BackwardCursors.Wrap(before), Page = 1 } : null;
+    }
+
     /// <summary>Raised on whatever thread finished a load or started one, whenever a flag or the result changes. A component calls <c>InvokeAsync</c> before it renders.</summary>
     public event Action? Changed;
 
@@ -140,7 +164,7 @@ public sealed class DataListController<TItem> : IDisposable
 
     /// <summary>
     /// Brings a state into the range the schema allows: a page of at least 1, a page size from 1 to <see cref="DataListSchema.MaxPageSize"/> (the default one for zero or less), a search without the spaces around it
-    /// and no cursor unless the list pages by cursor (a stray <c>c</c> in the address of a list with numbered pages, or with no paging, is dropped).
+    /// and no cursor unless the list pages by cursor (a stray <c>c</c> in the address of a list with numbered pages, or with no paging, is dropped), nor a backward one unless <see cref="BackwardPaging"/> is on.
     /// </summary>
     public DataListState Normalize(DataListState state)
     {
@@ -148,7 +172,8 @@ public sealed class DataListController<TItem> : IDisposable
         var size = state.PageSize <= 0 ? Schema.DefaultPageSize : Math.Min(state.PageSize, Schema.MaxPageSize);
         var page = Math.Clamp(state.Page, 1, DataListState.MaxPage);
         var search = state.Search.Trim();
-        var cursor = PagingMode == DataListPagingMode.Cursor ? state.Cursor : null;
+        // A cursor that pages backward needs BackwardPaging: without it, the list starts from its first page.
+        var cursor = PagingMode == DataListPagingMode.Cursor && (BackwardPaging || !BackwardCursors.IsBackward(state.Cursor)) ? state.Cursor : null;
         return size == state.PageSize && page == state.Page && search == state.Search && cursor == state.Cursor
             ? state
             : state with { Page = page, PageSize = size, Search = search, Cursor = cursor };
@@ -166,7 +191,10 @@ public sealed class DataListController<TItem> : IDisposable
             DataListPagingMode.None => normalized.ToRequest(cursorPaging: false, facets: facets, timeZone: TimeZone) with { Paging = DataListPaging.None.Instance },
             DataListPagingMode.Cursor => normalized.ToRequest(cursorPaging: true, facets: facets, timeZone: TimeZone) with
             {
-                Paging = new DataListPaging.Cursor(afterCursor ?? normalized.Cursor, Math.Max(1, normalized.PageSize), Count: includeCount ?? true),
+                // The page a state names by a backward cursor (PreviousPageState) is the one before that cursor; the pages appended after it go forward.
+                Paging = afterCursor is null && BackwardCursors.TryUnwrap(normalized.Cursor, out var before)
+                    ? DataListPaging.Cursor.Backward(before, Math.Max(1, normalized.PageSize), includeCount ?? true)
+                    : new DataListPaging.Cursor(afterCursor ?? normalized.Cursor, Math.Max(1, normalized.PageSize), Count: includeCount ?? true),
             },
             _ => normalized.ToRequest(cursorPaging: false, facets: facets, timeZone: TimeZone),
         };

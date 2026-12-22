@@ -24,7 +24,7 @@ internal static partial class ToolsThemes
                 "filterPanel", "filterPanelHeader", "filterPanelTitle", "filterPanelCount", "filterPanelDescription", "filterPanelSection", "filterPanelTrigger", "filterPanelContent", "filterPanelEditor", "filterPanelFooter", "filterPanelEmpty", "filterPanelResults", "filterNativeLabel", "filterNativeInput",
                 "export", "exportMessage", "selectCell", "rowSelected", "rowClickable", "rowLinked", "rowLink", "selectionActions", "selectionBar", "selectionCount", "selectionLive", "selectionScope", "selectionGroup", "actionsDropdown",
                 "rowActionsCell", "rowActions", "rowActionsInline", "rowActionsMenu", "rowActionsPhone", "sheetList", "sheetDivider", "sheetEntry", "sheetHeading", "sheetItem", "sheetReason", "sheetIcon",
-                "infiniteLoader", "loadMoreError", "loadMoreErrorText", "cursorReset", "infiniteEnd", "infiniteStatus",
+                "infiniteLoader", "loadMoreError", "loadMoreErrorText", "cursorReset", "cursorPrevious", "infiniteEnd", "infiniteStatus",
                 "thPinnedStart", "thPinnedEnd", "tdPinnedStart", "tdPinnedEnd", "colResize", "colSized", "columnsAll", "columnsHint", "columnsGrip", "columnsLive", "columnsPinGroup", "columnsSearch",
                 "columnsPanel", "columnsPopover", "columnsContent", "columnsHeader", "columnsTitle", "columnsCount", "columnsList", "columnsItem", "columnsLabel", "columnsActions", "columnsIconBtn", "columnsIconBtnActive",
                 "sortOrder", "sortOrderHeading", "sortOrderList", "sortOrderItem", "sortOrderIndex", "sortOrderControls", "sortOrderButton",
@@ -175,6 +175,7 @@ internal static partial class ToolsThemes
             .Slot("loadMoreError", "flex flex-wrap items-center justify-center gap-3 rounded-(--klyroo-radius) border border-(--klyroo-error)/30 bg-(--klyroo-error)/5 px-3 py-2 text-sm")
             .Slot("loadMoreErrorText", "text-(--klyroo-error-text)")
             .Slot("cursorReset", "")
+            .Slot("cursorPrevious", "")
             .Slot("infiniteEnd", "text-sm text-(--klyroo-text-muted)")
             .Slot("infiniteStatus", "sr-only")
             // Pinned columns stick from the sm breakpoint up: on a phone they would leave no room for the others, so there they scroll with the table (they keep their place in the order).
