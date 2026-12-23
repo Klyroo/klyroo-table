@@ -222,7 +222,16 @@ public sealed partial class DataListContext<TItem>
             _owner.ColumnRegistered();
         }
         // Stable: equal orders keep the order of first rendering.
-        _columns.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : a.RegistrationIndex.CompareTo(b.RegistrationIndex));
+        _columns.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : ComparePositions(a.RegistrationPosition, b.RegistrationPosition));
+    }
+
+    private static int ComparePositions(IReadOnlyList<int> a, IReadOnlyList<int> b)
+    {
+        for (var i = 0; i < a.Count && i < b.Count; i++)
+        {
+            if (a[i] != b[i]) return a[i].CompareTo(b[i]);
+        }
+        return a.Count.CompareTo(b.Count);
     }
 
     internal void RemoveColumn(KlyDataListColumnBase<TItem> column) => _columns.Remove(column);

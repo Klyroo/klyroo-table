@@ -172,7 +172,9 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
         }
         Validate();
         _registeredWith = Context;
-        _index ??= Context.NextColumnIndex();
+        // A column of a group takes its place inside the place of the group, which the group took among its siblings when it was created: the columns of a group register
+        // when the group renders, after the columns that follow it in the markup.
+        _position ??= ColumnGroup is { } group ? [.. group.Position, group.NextChildIndex()] : [Context.NextColumnIndex()];
         Context.AddColumn(this);
     }
 
@@ -180,9 +182,10 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     private protected abstract void Validate();
 
     private DataListContext<TItem>? _registeredWith;
-    private int? _index;
+    private int[]? _position;
 
-    internal int RegistrationIndex => _index ?? int.MaxValue;
+    // Where the column first rendered: its index among the columns and groups of the table, after the indexes of its groups. Compared item by item.
+    internal IReadOnlyList<int> RegistrationPosition => _position ?? [int.MaxValue];
 
     // The table reads the values of its columns when it renders, after them: a column never renders by itself.
     /// <inheritdoc />

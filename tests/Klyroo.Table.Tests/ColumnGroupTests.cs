@@ -36,6 +36,46 @@ public sealed class ColumnGroupTests : TableHarness
         });
     }
 
+    // Name | Work (Pay (Salary) | Team) | Hired: a column after a group, and a column of a group after a nested group.
+    private static void ColumnsAroundGroups(RenderTreeBuilder b)
+    {
+        var s = 1;
+        Column(b, ref s, "name", "Name");
+        Group(b, ref s, "Work", w =>
+        {
+            var t = 100;
+            Group(w, ref t, "Pay", p =>
+            {
+                var u = 200;
+                Column(p, ref u, "salary", "Salary", format: "N0");
+            });
+            Column(w, ref t, "team", "Team");
+        });
+        Column(b, ref s, "hired", "Hired");
+    }
+
+    [Fact]
+    public void Columns_keep_the_order_of_the_markup_around_and_inside_groups()
+    {
+        // The columns of a group register when the group renders, after the columns that follow it in the markup: their place comes from the place of the group.
+        Prepare();
+        DataListContext<Person>? context = null;
+        var cut = Mount(columns: ColumnsAroundGroups, before: b =>
+        {
+            b.OpenComponent<CaptureContext>(0);
+            b.AddComponentParameter(1, nameof(CaptureContext.OnContext), (Action<DataListContext<Person>>)(c => context = c));
+            b.CloseComponent();
+        });
+
+        Assert.Equal(["name", "salary", "team", "hired"], context!.Columns.Select(c => c.ResolvedKey));
+        var rows = cut.FindAll("thead tr");
+        Assert.Equal(["Name", "Work", "Hired"], rows[0].QuerySelectorAll("th").Select(th => th.TextContent.Trim()));
+        Assert.Equal(["Pay", "Team"], rows[1].QuerySelectorAll("th").Select(th => th.TextContent.Trim()));
+        string Id(string text) => cut.FindAll("thead th").Single(th => th.TextContent.Trim() == text).Id!;
+        var cells = cut.FindAll("tbody tr[data-slot=row]")[0].QuerySelectorAll("td");
+        Assert.Equal([Id("Name"), $"{Id("Work")} {Id("Pay")} {Id("Salary")}", $"{Id("Work")} {Id("Team")}", Id("Hired")], cells.Select(td => td.GetAttribute("headers")));
+    }
+
     [Fact]
     public void Groups_make_a_header_row_per_level_with_colspan_rowspan_and_colgroup_scope()
     {
