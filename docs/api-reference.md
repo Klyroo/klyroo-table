@@ -4,7 +4,7 @@
 
 ## Klyroo.Table.Core
 
-Static classes and extensions (2) · Classes (5) · Records (4) · Structs (1) · Interfaces (1) · Enums (12)
+Static classes and extensions (3) · Classes (5) · Records (6) · Structs (2) · Interfaces (1) · Enums (14)
 
 ### Static classes and extensions
 
@@ -20,6 +20,24 @@ A CSV writer: RFC 4180 quoting, a delimiter that fits the culture, and protectio
 | `static Field(DataListCsvCell cell, char delimiter, bool protectFormulas = true)` | `string` | One field as it is written in the file: protected against formula injection when it is text and the protection is on, and quoted when it needs quotes. |
 | `static FileName(string? name)` | `string` | A file name for an export: `name` without the characters Windows file names refuse, and `.csv`. `export.csv` when nothing is left. |
 | `static Write(IReadOnlyList<string> header, IEnumerable<IReadOnlyList<DataListCsvCell>> rows, DataListCsvOptions? options = null)` | `string` | Writes a header line and rows as CSV text. |
+
+#### `DataListXlsx`
+
+`Klyroo.Table` · service
+
+A minimal, valid Office Open XML workbook (.xlsx) writer: one sheet, typed cells (numbers, booleans, dates and times with a number format, text as inline strings), a bold header that can stay in view, filter buttons, column widths and merged group headers. It streams: the rows are written as they come, through a ZIP archive on the output stream, so a big export never holds the rows as text, nor the file twice. Text cells are stored as strings, so a value that starts with `=` is never run as a formula.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `const MaxColumns = 16384` | `int` | The most columns a sheet holds. |
+| `const MaxRows = 1048576` | `int` | The most rows a sheet holds, the header included. |
+| `const MimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"` | `string` | The media type of an .xlsx file. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `static FileName(string? name)` | `string` | A file name for an .xlsx export: `name` without the characters Windows file names refuse, and `.xlsx`. `export.xlsx` when nothing is left. |
+| `static Write(Stream output, IReadOnlyList<DataListXlsxColumn> columns, IEnumerable<IReadOnlyList<DataListCellValue>> rows, DataListXlsxOptions? options = null)` | `void` | Writes a workbook to `output` (left open). |
+| `static WriteAsync(Stream output, IReadOnlyList<DataListXlsxColumn> columns, IAsyncEnumerable<IReadOnlyList<DataListCellValue>> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)` | `ValueTask` | Writes a workbook to `output` (left open) as the rows arrive, from a database query or a paged API. |
 
 #### `KlyToolsLocales`
 
@@ -58,10 +76,12 @@ Loads the rows of a data list: turns a `DataListState` into a request, runs it a
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
+| `BackwardPaging` (get, set) | `bool` | Lets a cursor-paged list go back a page (`false` by default). `DataListController.PreviousPageState` then gives the state of the page before the rows on screen (`DataListState.Before`), which the controller asks for with `Cursor.Backward`; the source has to fill `DataListResult.PreviousCursor` (the in-memory and queryable sources do). Off, `DataListController.Normalize` drops `DataListState.Before`. |
 | `Error` | `Exception?` | Why the newest load failed; `null` when it did not. The rows of the previous result stay in `DataListController.Rows`. |
 | `HasError` | `bool` | The newest load failed. |
 | `HasLoadMoreError` | `bool` | The newest `DataListController.LoadMoreAsync` failed. |
 | `HasMore` | `bool` | Whether there is another page to append in cursor mode. |
+| `HasPrevious` | `bool` | Whether the page before the rows on screen can be loaded (`DataListController.PreviousCursor` is set). |
 | `IsInitial` | `bool` | No result yet and nothing failed: the first load is running or has not started. A table shows placeholder rows. |
 | `IsLoading` | `bool` | A load is running. |
 | `IsLoadingMore` | `bool` | The next page of a cursor-paged list is being loaded (`DataListController.LoadMoreAsync`) to append to `DataListController.Rows`. |
@@ -74,6 +94,7 @@ Loads the rows of a data list: turns a `DataListState` into a request, runs it a
 | `NextCursor` | `string?` | The opaque cursor of the next page (cursor paging only), or `null` after the last one. |
 | `PagesLoaded` | `int` | How many cursor pages `DataListController.Rows` holds right now: 1 after a load, one more after each `DataListController.LoadMoreAsync` that appended a page (cursor paging only). |
 | `PagingMode` (get, set) | `DataListPagingMode` | How requests page: numbered pages (`DataListPagingMode.Offset`), keyset cursors (`DataListPagingMode.Cursor`) or all matching rows (`DataListPagingMode.None`). |
+| `PreviousCursor` | `string?` | The cursor of the first row on screen, for the page before it, when `DataListController.BackwardPaging` is on, the list pages by cursor and rows come before; otherwise `null`. |
 | `Provider` (get, set) | `DataListProvider<TItem>` | Where the rows come from. Replace it when the source of the list changes; the next load uses it. |
 | `RequestedState` | `DataListState?` | The state of the newest load, finished or not. |
 | `Result` | `DataListResult<TItem>?` | The last result that loaded, kept while the next one loads. `null` until the first one. |
@@ -95,7 +116,8 @@ Loads the rows of a data list: turns a `DataListState` into a request, runs it a
 | `Dispose()` | `void` | Cancels the running load. The controller cannot load afterwards. |
 | `LoadAsync(DataListState state, bool refresh = false)` | `Task` | Loads the rows for a state. A load that is still running is cancelled and its result, should it arrive, is ignored. The rows of the previous result stay until this one replaces them; a failure keeps them and sets `DataListController.Error`. A page past the last one is replaced by the last page when the total is known (read it back as `DataListController.LoadedState`). |
 | `LoadMoreAsync()` | `Task` | Appends the next page of a cursor-paged list using `DataListController.NextCursor`. Does nothing outside `DataListPagingMode.Cursor`, while a load is running or when there is no next cursor. A newer `DataListController.LoadAsync` cancels this load and ignores its result; a failure keeps the rows loaded so far and `DataListController.NextCursor`, sets `DataListController.LoadMoreError` and lets the caller retry. |
-| `Normalize(DataListState state)` | `DataListState` | Brings a state into the range the schema allows: a page of at least 1, a page size from 1 to `DataListSchema.MaxPageSize` (the default one for zero or less), a search without the spaces around it and no cursor unless the list pages by cursor (a stray `c` in the address of a list with numbered pages, or with no paging, is dropped). |
+| `Normalize(DataListState state)` | `DataListState` | Brings a state into the range the schema allows: a page of at least 1, a page size from 1 to `DataListSchema.MaxPageSize` (the default one for zero or less), a search without the spaces around it and no cursor unless the list pages by cursor (a stray `c` or `cb` in the address of a list with numbered pages, or with no paging, is dropped), nor a `DataListState.Before` unless `DataListController.BackwardPaging` is on. |
+| `PreviousPageState(DataListState state)` | `DataListState?` | The state that shows the page before the rows on screen: `state` on its first page, without `DataListState.Cursor` and with `DataListController.PreviousCursor` as `DataListState.Before`, or `null` when there is no such page (`DataListController.HasPrevious`). |
 | `RefreshAsync()` | `Task` | Loads the state of the newest load again: the retry after an error and the refresh button. |
 | `SetLoadedTimeZone(string? timeZone)` | `void` | Sets the time zone of the request an adopted result stands for, once the browser told it (the prerender ran in UTC). |
 | `UpdateRow(TItem item)` | `bool` | Replaces a single row in the loaded `DataListController.Result` in place by matching its schema `RowKey`, without querying the provider again. Returns `true` when a matching row was found and replaced. |
@@ -196,23 +218,26 @@ How `DataListCsv.Write` writes a file.
 
 `Klyroo.Table` · record
 
-A CSV file as text, ready to download or hand to the app.
+An exported file, ready to download or hand to the app: a CSV file as text, or an .xlsx workbook as bytes (`DataListExportResult.Format`).
 
 | Constructor | Description |
 | :--- | :--- |
-| `DataListExportResult(string FileName, string Content, int RowCount, DataListExportScope Scope)` | A CSV file as text, ready to download or hand to the app. |
+| `DataListExportResult(string FileName, string Content, int RowCount, DataListExportScope Scope)` | An exported file, ready to download or hand to the app: a CSV file as text, or an .xlsx workbook as bytes (`DataListExportResult.Format`). |
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `Content` (init) | `string` | The text, with the byte order mark when it was asked for. |
-| `FileName` (init) | `string` | The suggested file name, with `.csv`. |
+| `Content` (init) | `string` | The text of a CSV file, with the byte order mark when it was asked for; empty for an .xlsx workbook, which is binary (read it with `DataListExportResult.OpenRead`). |
+| `FileName` (init) | `string` | The suggested file name, with `.csv` or `.xlsx`. |
+| `Format` | `DataListExportFormat` | What kind of file it is: `DataListExportFormat.Csv` unless it was made by `DataListExportResult.Xlsx`. |
 | `MimeType` | `string` | The media type of the file. |
 | `RowCount` (init) | `int` | How many data rows it holds (not counting the header). |
 | `Scope` (init) | `DataListExportScope` | Which rows were exported. |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `ToBytes()` | `byte[]` | The bytes to write to a file: UTF-8 of `DataListExportResult.Content`, without adding a byte order mark that `DataListExportResult.Content` does not hold. |
+| `OpenRead()` | `Stream` | A stream that reads the file from its start: the workbook as it is held, without a copy, or the UTF-8 bytes of a CSV text. |
+| `ToBytes()` | `byte[]` | The bytes to write to a file: UTF-8 of `DataListExportResult.Content` (without adding a byte order mark that `DataListExportResult.Content` does not hold), or a copy of the workbook. To send the file without a copy, use `DataListExportResult.OpenRead`. |
+| `static Xlsx(string fileName, ArraySegment<byte> data, int rowCount, DataListExportScope scope)` | `DataListExportResult` | An .xlsx workbook that was written in `data`, which the result keeps without copying it. |
 
 #### `DataListSortOption`
 
@@ -228,6 +253,39 @@ An option offered by a sort menu.
 | :--- | :--- | :--- |
 | `Key` (init) | `string` | The key of the sortable field in the schema. |
 | `Label` (init) | `string?` | The display label; when `null`, uses the title of the matching column or the humanized key. |
+
+#### `DataListXlsxColumn`
+
+`Klyroo.Table` · record
+
+A column of an .xlsx export.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListXlsxColumn(string Title)` | A column of an .xlsx export. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Format` (init) | `string?` | The .NET format string the table shows the values with (`N2`, `C`, `d`, `yyyy-MM-dd`): numbers and dates get the matching spreadsheet format in the culture of the export, and a value that is written as text (an enum, a GUID) is formatted with it. `null` for the default of each type (the short date of the culture for a day). |
+| `Groups` (init) | `IReadOnlyList<string>` | The titles of the column groups the column belongs to, from the outermost (`["Contact", "Address"]`): the export writes one header row per level above the row of titles, with the cells of adjacent columns of the same group merged. Empty for a column outside any group. |
+| `NumberFormat` (init) | `string?` | A spreadsheet number format (`#,##0.00 "kg"`) for the numbers, dates and times of the column, used as it is instead of one derived from `DataListXlsxColumn.Format`. |
+| `Title` (init) | `string` | The header of the column. |
+| `Width` (init) | `double?` | The width of the column in characters; `null` sizes it to its header and its first rows. |
+
+#### `DataListXlsxOptions`
+
+`Klyroo.Table` · record
+
+How `DataListXlsx` writes a workbook.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `AutoFilter` (init) | `bool` | Puts filter buttons on the header row (true by default). |
+| `Culture` (init) | `CultureInfo?` | The culture of the formats: the currency symbol of `C`, the short date of `d`. `null` for the current culture; a component passes the culture of the page. |
+| `FreezeHeader` (init) | `bool` | Keeps the header in view while the sheet scrolls (true by default). |
+| `IncludeHeader` (init) | `bool` | Writes the header row(s) (true by default), in bold. |
+| `SheetName` (init) | `string` | The name of the sheet (31 characters at most, without `[ ] : * ? / \`, which are removed). "Sheet1" by default. |
+| `SizingRows` (init) | `int` | How many of the first rows size the columns that have no `DataListXlsxColumn.Width` (100 by default): they are read before the sheet is written, the rest stream through. |
 
 #### `KlyToolsMessages`
 
@@ -296,7 +354,10 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `DetailCollapse` (init) | `string` | Accessible name of the button that closes the detail row of a row. {0} is the label of the row, or its position (`#3`) when it has none. |
 | `DetailColumn` (init) | `string` | Header, read by assistive technology only, of the column of the buttons that open the detail rows. |
 | `DetailExpand` (init) | `string` | Accessible name of the button that opens the detail row of a row. {0} is the label of the row (`RowLabel` of the schema), or its position (`#3`) when it has none. |
+| `EditCancel` (init) | `string` | The button that closes an edited row without its changes (`EditMode="Row"`). |
 | `EditFilter` (init) | `string` | Accessible name of the editor panel of a filter. {0} is the name of the filter. |
+| `EditInvalidValue` (init) | `string` | Shown under a cell editor whose text is not a value of its column (a number field holding letters, an empty field for a value that cannot be empty). |
+| `EditSave` (init) | `string` | The button that commits an edited row (`EditMode="Row"`). |
 | `ErrorDescription` (init) | `string` | Text of the error state of a data list. |
 | `ErrorTitle` (init) | `string` | Title of the error state of a data list. |
 | `ExportAll` (init) | `string` | Menu entry that exports every result of the search and the filters. {0} is how many results match. |
@@ -355,6 +416,7 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `OperatorBefore` (init) | `string` | The `before` operator of a date filter. |
 | `OperatorBetween` (init) | `string` | The `between` operator of a number or date filter. |
 | `OperatorContains` (init) | `string` | The `contains` operator of a text filter: "Name contains ann". |
+| `OperatorEndsWith` (init) | `string` | The `endsWith` operator of a text filter (allowed with `DataListFilter.Text().WithOperators(...)`). |
 | `OperatorGt` (init) | `string` | The `gt` operator of a number filter. |
 | `OperatorGte` (init) | `string` | The `gte` operator of a number filter. |
 | `OperatorIs` (init) | `string` | The `is` operator. Also what a filter tag says for `isAnyOf`: "Status is Active, Paused". |
@@ -364,6 +426,7 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `OperatorIsNotEmpty` (init) | `string` | The `isNotEmpty` operator. |
 | `OperatorLt` (init) | `string` | The `lt` operator of a number filter. |
 | `OperatorLte` (init) | `string` | The `lte` operator of a number filter. |
+| `OperatorStartsWith` (init) | `string` | The `startsWith` operator of a text filter (allowed with `DataListFilter.Text().WithOperators(...)`). |
 | `PageSize` (init) | `string` | Label of the page size picker. |
 | `PaginationFor` (init) | `string` | The accessible name of the pagination of a labelled data list. {0} is the label of the list. |
 | `Refresh` (init) | `string` | Button that loads the rows again. |
@@ -426,6 +489,32 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `OperatorLabel(FilterOperator op, bool forTag = false)` | `string` | The text of an operator for a filter tag and an operator picker. |
 
 ### Structs
+
+#### `DataListCellValue`
+
+`Klyroo.Table` · struct
+
+The typed value of a cell of an export: a number stays a number, a date a date, so that a spreadsheet (`DataListXlsx`) sorts and adds them up, while a CSV file writes the text the table shows. Build one with `DataListCellValue.From` or the factory of its kind.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Boolean` | `bool` | The flag of a `DataListCellKind.Boolean` cell. |
+| `DateTime` | `DateTime` | The day of a `DataListCellKind.Date` cell (at midnight), or the date and time of a `DataListCellKind.DateTime` cell. |
+| `static Empty` | `DataListCellValue` | An empty cell. |
+| `Kind` | `DataListCellKind` | What the cell holds. |
+| `Number` | `double` | The number of a `DataListCellKind.Number` cell. |
+| `Text` | `string?` | The text of a `DataListCellKind.Text` cell; `null` for the other kinds. |
+| `Time` | `TimeSpan` | The time of a `DataListCellKind.Time` cell: a time of day, or a duration. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `static From<T>(T value, string? format = null, IFormatProvider? provider = null)` | `DataListCellValue` | The cell of a typed value: numbers, booleans, dates (`DateTime`, `DateTimeOffset` at its own offset, `DateOnly`) and times (`TimeOnly`, `TimeSpan`) keep their kind; anything else (text, enums, GUIDs, objects) becomes the text `format` gives it, as a table cell shows it. |
+| `static FromBoolean(bool value)` | `DataListCellValue` | A boolean cell. |
+| `static FromDate(DateOnly date)` | `DataListCellValue` | A calendar day. |
+| `static FromDateTime(DateTime value)` | `DataListCellValue` | A date and a time of day, written as the clock shows it (its `DateTime.Kind` is not converted). |
+| `static FromNumber(double number)` | `DataListCellValue` | A number cell. A number that is not finite is written as its text. |
+| `static FromText(string? text)` | `DataListCellValue` | A text cell; an empty cell for `null`. |
+| `static FromTime(TimeSpan time)` | `DataListCellValue` | A time of day or a duration. A negative duration is written as its text. |
 
 #### `DataListCsvCell`
 
@@ -495,6 +584,22 @@ How a filter editor applies what the user changes.
 | `Live` | Each change applies at once (a text filter after a pause in the typing). The history gets an entry per change. |
 | `Submit` | Changes wait in the editor until the Apply button; Cancel, Escape or a click outside drop them. |
 
+#### `DataListCellKind`
+
+`Klyroo.Table` · enum
+
+What a cell of an export holds, which decides how a spreadsheet stores it.
+
+| Value | Description |
+| :--- | :--- |
+| `Empty` | No value: an empty cell. |
+| `Text` | Text, stored as typed (a spreadsheet never runs it as a formula). |
+| `Number` | A number, stored as a number so that a spreadsheet adds it up. |
+| `Boolean` | A boolean. |
+| `Date` | A calendar day (`DateOnly`). |
+| `DateTime` | A date and a time of day (`DateTime`, or the local time of a `DateTimeOffset`). |
+| `Time` | A time of day (`TimeOnly`) or a duration (`TimeSpan`). |
+
 #### `DataListCsvNewLine`
 
 `Klyroo.Table` · enum
@@ -518,6 +623,17 @@ How tight the rows of a data list are.
 | `Default` | Normal rows. |
 | `Compact` | Little padding, for long lists. |
 | `Comfortable` | Generous padding. |
+
+#### `DataListExportFormat`
+
+`Klyroo.Table` · enum
+
+The file an export writes.
+
+| Value | Description |
+| :--- | :--- |
+| `Csv` | A CSV text file (`DataListCsv`): the cells as the table shows them, in the delimiter of the culture. The default. |
+| `Xlsx` | An Excel workbook (`DataListXlsx`): numbers, dates and booleans stay typed, with the format of their column, a bold header that stays in view and filter buttons. |
 
 #### `DataListExportScope`
 
@@ -603,7 +719,7 @@ Which rows of a hierarchical tree table can be selected with checkboxes.
 
 ## Klyroo.Table
 
-Components (37) · Static classes and extensions (2) · Classes (16) · Records (9) · Structs (1) · Enums (4)
+Components (39) · Static classes and extensions (2) · Classes (21) · Records (9) · Structs (1) · Enums (5)
 
 ### Components
 
@@ -656,6 +772,18 @@ A card of the grid layout. Like `DataListRowView` for the table, it builds its c
 | `Item` | `TItem` | The row. |
 | `Key` | `object?` | The key of the row, written as `data-key`. |
 | `Revision` | `int` | Changes when the content must be built again. |
+
+#### `DataListFilterCell<TItem>`
+
+`Klyroo.Table` · component · inherits `DataListPartBase<TItem>`
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `Key` | `string` | The key of the filter. |
+| `Label` | `string` | The name of the filter. |
+| `Template` | `RenderFragment<DataListFilterCellContext<TItem>>?` | Replaces the field. |
+
+Also accepts the parameters of `DataListPartBase<TItem>`.
 
 #### `DataListLoadTrigger<TItem>`
 
@@ -721,6 +849,7 @@ A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Qu
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
+| `BackwardPaging` | `bool` | Lets a list that pages by cursor go back a page (`false` by default): `KlyDataListInfiniteLoader` shows a "Previous page" control while rows come before the ones on screen, which loads the page before the first row. The address holds that page under the key `cb` (the cursor of the row it ends before), in place of `c`. The source has to give `DataListResult.PreviousCursor` and answer `Cursor.Before`: `Items` and a `Queryable` do. |
 | `ChildContent` | `RenderFragment?` | The parts of the list: toolbar items, the table with its columns, the pagination. Without it the list renders a default layout: result count, refresh, error state, table and pagination. |
 | `Density` | `DataListDensity` | How tight the rows are. |
 | `Items` | `IEnumerable<TItem>?` | The rows, kept in memory: the list sorts and pages them itself, with the semantics of `InMemoryDataList`. Give a stable collection (a field, not a new list on every render): a new reference loads the list again. A list takes one source: `KlyDataList.Items`, `KlyDataList.Queryable` or `KlyDataList.Provider`. |
@@ -801,9 +930,14 @@ A column that shows a typed value of the row, `<KlyDataListColumn Property="@(o 
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
+| `CanEdit` | `Func<TItem, bool>?` | Whether a given row can edit this cell (every row by default). |
+| `Editable` | `bool` | Whether the cells of this column can be edited when the table has an `KlyDataListTable.EditMode`. Without an `KlyDataListColumn.EditTemplate` the editor follows the type of the value: a text field for a string, a number field for a number, a check box for a boolean, a date picker for a `DateOnly` or a `DateTime`, a select of its names for an enum; a value of another type needs an `KlyDataListColumn.EditTemplate`. Once committed, the value is written to the row when `KlyDataListColumn.Property` is a member with a setter (not `init`). |
+| `EditTemplate` | `RenderFragment<DataListCellEditor<TItem, TValue>>?` | Draws the editor of a cell in place of the default one. Spread `DataListCellEditor.Attributes` on the field. |
 | `Property` | `Expression<Func<TItem, TValue>>` | The value of a cell as an expression, `@(e => e.Name)`: the cell shows it, formatted with `KlyDataListColumnBase.Format`. |
 | `SummaryValue` | `Func<IReadOnlyList<TItem>, TValue>?` | Custom synchronous aggregation calculator for this column in the table's summary footer (`<tfoot>`), receiving the rows of the active `DataListSummaryScope`. A numeric result stays a number (formatted with `KlyDataListColumnBase.SummaryFormat`), anything else is shown as text. |
 | `Template` | `RenderFragment<TItem>?` | The content of a cell, instead of the formatted value (which still sorts, summarizes and exports). |
+| `ValidateEdit` | `Func<TItem, TValue, string?>?` | Checks an edited value before it is committed: a message refuses it (the editor stays open and shows it), `null` accepts it. |
+| `ValidateEditAsync` | `Func<TItem, TValue, CancellationToken, ValueTask<string?>>?` | Checks an edited value asynchronously (a call to the server), after `KlyDataListColumn.ValidateEdit`: a message refuses it, `null` accepts it. |
 
 Also accepts the parameters of `KlyDataListColumnBase<TItem>`.
 
@@ -818,6 +952,8 @@ The parameters and behavior every column of `KlyDataListTable` shares. A column 
 | `Align` | `DataListAlign` | Where the text of the column sits. Numbers read best at the end. |
 | `CellClass` | `Func<TItem, string?>?` | Classes added to the cell of this column for a row (a color for an overdue date, a muted style for an archived row): it receives the row. The header is not affected; use `KlyDataListColumnBase.Class` for both. It runs on every render of the row: keep it cheap. |
 | `Class` | `string?` | Classes added to the header and the cells of this column. |
+| `FilterRow` | `bool` | Whether the filter row of the table (`KlyDataListTable.FilterRow`) draws a field under this column (`true` by default). The column needs a key that names a filter of the schema; a column without one gets an empty cell. |
+| `FilterTemplate` | `RenderFragment<DataListFilterCellContext<TItem>>?` | Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it (`DataListFilterCellContext.Apply`). |
 | `Format` | `string?` | A format string for the value of a cell (`"C2"`, `"d"`), used with the culture of the page. Ignored by a `KlyDataListTemplateColumn` and by a template. |
 | `HeaderMenu` | `bool?` | Overrides `KlyDataListTable.HeaderMenu` for this column: `true` shows the header actions menu (sort, pin, hide), `false` omits it. |
 | `HeaderTemplate` | `RenderFragment?` | The content of the header cell, instead of `KlyDataListColumnBase.Title` and the sort control: a select-all checkbox, or an accessible name that is not shown (an actions column). It renders inside the list, so a part that derives from `DataListPartBase` works in it. A column that sorts but has this template has no sort control. |
@@ -841,6 +977,20 @@ The parameters and behavior every column of `KlyDataListTable` shares. A column 
 | :--- | :--- | :--- |
 | `EffectiveKey` | `string?` | The key of the column: `KlyDataListColumnBase.Key`, or what its kind derives it from. |
 | `EffectiveTitle` | `string` | The header of the column: `KlyDataListColumnBase.Title`, or its key written as words. |
+
+#### `KlyDataListColumnGroup<TItem>`
+
+`Klyroo.Table` · component · inherits `ComponentBase`
+
+A header over several columns of a `KlyDataListTable`: the columns placed inside it are drawn under one more header cell that spans them (`colspan`, `scope="colgroup"`). Groups nest, each level of groups is a header row, and a column outside any group (or in fewer levels) spans the rows above it (`rowspan`). Every body cell then names its column and its groups in its `headers` attribute, so a screen reader reads "Pay, Salary, 52 000". The columns of a group stay separate columns: they sort, hide, move, pin and resize one by one, and a group whose columns are split by a move or a pin is drawn in each run of adjacent columns. The groups are rows of the header in the .xlsx export too. A table without groups renders as before.
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `Align` | `DataListAlign` | Where the header cell places its content (`DataListAlign.Center` by default). |
+| `ChildContent` | `RenderFragment?` | The columns of the group, and groups nested in it. |
+| `Class` | `string?` | Classes added to the header cell of the group. |
+| `HeaderTemplate` | `RenderFragment?` | The content of the header cell, in place of `KlyDataListColumnGroup.Title` (which still names the group in the export). |
+| `Title` | `string` | The text of the header cell over the columns of the group. |
 
 #### `KlyDataListColumnPanel<TItem>`
 
@@ -897,7 +1047,8 @@ A button that exports the list as a CSV file: the visible columns in the order t
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `CsvOptions` | `DataListCsvOptions?` | How the file is written: delimiter, byte order mark, header, protection against formulas. Its culture defaults to the culture of the page, and the delimiter follows it (`;` where the decimal separator is a comma). |
-| `FileName` | `string?` | The name of the file, with or without `.csv`. Without it the label of the list, else `export`. |
+| `FileName` | `string?` | The name of the file, with or without `.csv` (or `.xlsx`). Without it the label of the list, else `export`. |
+| `Format` | `DataListExportFormat` | The file the button writes: `DataListExportFormat.Csv` (the default) or `DataListExportFormat.Xlsx`, an Excel workbook where numbers, dates and booleans stay typed with the format of their column (see `DataListContext.WriteXlsxAsync`). Place two buttons to offer both. |
 | `Icon` | `string` | The name of the icon of the button (`download` by default). |
 | `Label` | `string?` | The label of the button. Without it the localized "Export". |
 | `LoadAll` | `Func<DataListRequest, CancellationToken, Task<IReadOnlyList<TItem>>>?` | Loads every row a request matches, for `DataListExportScope.All` on a list over a provider or a queryable (the list never holds those rows). It receives the request without paging and facets, as the list sent it: send it to your server and apply it there with `schema.Apply(query, request)`. A list of rows in memory does not need it. |
@@ -905,6 +1056,7 @@ A button that exports the list as a CSV file: the visible columns in the order t
 | `OnError` | `EventCallback<Exception>` | Raised when loading the rows or saving the file threw. Without a handler the failure is logged. |
 | `OnExport` | `EventCallback<DataListExportResult>` | Raised with the finished file instead of the browser's download: save it yourself (a file picker in a MAUI app, an upload, a copy to the clipboard). Without a handler the browser downloads the file. |
 | `Scopes` | `IReadOnlyList<DataListExportScope>?` | The sources of rows the user can pick from, in the order of the menu. By default this page, the selection and every result; each is offered only while it applies (the selection needs a ticked row, every result needs a list of rows in memory or `KlyDataListExport.LoadAll`). With one source left the button exports at once. |
+| `XlsxOptions` | `DataListXlsxOptions?` | How an .xlsx workbook is written: sheet name, frozen header, filter buttons. Its culture defaults to the culture of the page. Only for `DataListExportFormat.Xlsx`. |
 
 Also accepts the parameters of `DataListPartBase<TItem>`.
 
@@ -1181,14 +1333,18 @@ The table of the list: `KlyDataListColumnBase` children define the columns, and 
 | `Caption` | `string?` | Names the table for assistive technologies (visually hidden), and the scrolling region around it. Without it, the `AriaLabel` of the table, then the label of the list, then the localized "Results". |
 | `ChildContent` | `RenderFragment?` | The columns: `KlyDataListColumnBase` components. Without any, the table shows one column per field of the schema. |
 | `DetailTemplate` | `RenderFragment<TItem>?` | What to show under a row when it is expanded: a full-width row (master-detail) with this content. Each row gets a first column with a button (`aria-expanded`, named "Show details for {row label}") that opens and closes it; the state is the row expansion state of the list (`DataListContext.IsRowExpanded` and `DataListContext.SetRowExpanded`, by row key, so give the schema a `RowKey` to keep a row open across reloads). Interactive only (a static render draws the button disabled and no detail). Not supported with `KlyDataListTable.Virtualize` (its rows need one fixed height, a detail row has none: the detail is switched off), with `KlyDataListTable.Tree` (which uses the same expansion state for child rows), and not drawn in the compact summary view. |
+| `EditMode` | `DataListEditMode` | Edits the cells of the columns that allow it (`KlyDataListColumn.Editable`) in place (`DataListEditMode.None` by default). The table becomes an ARIA grid with the keys of `DataListKeyboardNavigation.Grid`. On an editable cell, Enter, F2 or a double click opens the editor and moves the focus into it. In `DataListEditMode.Cell` mode Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus out of the cell commits. In `DataListEditMode.Row` mode every editable cell of the row opens; Enter or Save commits the row, Escape or Cancel drops it. A value is checked by its column (`ValidateEdit`, `ValidateEditAsync`), then by `KlyDataListTable.OnCellCommit` or `KlyDataListTable.OnRowCommit`; a refused value keeps its editor open with the message, tied to the field by `aria-invalid` and `aria-describedby`. Cells that cannot be edited say so with `aria-readonly`. Interactive only. |
 | `Empty` | `RenderFragment<DataListContext<TItem>>?` | Shown when the list has no rows. It receives the list, whose `DataListContext.IsFiltered` tells "nothing matches" from "nothing exists". Without it, `KlyDataListTable.EmptyState` or `KlyDataListEmpty`. |
 | `EmptyState` | `DataListEmptyState?` | Declarative configuration for the unfiltered empty state (icon, title, description, and an optional first-use `DataListEmptyState.Action`). When search or filters are active, the filtered empty state is still displayed instead and the first-use action is omitted. |
+| `FilterRow` | `bool` | Adds a row of filter fields under the header (`false` by default): under each column whose key names a filter of the schema, a field bound to the rule of that filter (text "contains" with the search delay of `KlyrooTableOptions.SearchDebounce`, a number, a date, yes/no, one option), named "Value for {column}", and a button that takes the filter off. The rules are the ones of the filter tags, the popover editors and the URL: a rule with another operator shows as the placeholder of its field. Every change goes back to the first page and replaces the URL. A column opts out with `KlyDataListColumnBase.FilterRow` or draws its own field with `KlyDataListColumnBase.FilterTemplate`. Interactive only, and not in the summary view. |
 | `GroupBy` | `DataListGroupBy<TItem>?` | Optional visual grouping of the loaded rows under collapsible `KlyDataListGroupHeader` headers with per-group selection checkboxes. Ignored when `KlyDataListTable.Tree` is set. |
 | `HeaderMenu` | `bool` | Adds a dropdown menu button to each column header in interactive mode with quick actions to sort ascending/descending, stop sorting, pin/unpin, or hide the column. Individual columns can override this via `KlyDataListColumnBase.HeaderMenu`. |
 | `ItemSize` | `float?` | Height in pixels of one row when `KlyDataListTable.Virtualize` is on. Without it, follows `DataListDensity` (36, 44 or 60 px). |
 | `KeyboardNavigation` | `DataListKeyboardNavigation` | How the keyboard moves through the table (`DataListKeyboardNavigation.None` by default). `DataListKeyboardNavigation.Grid` makes it an ARIA grid with one cell in the Tab order (a roving tabindex): the arrows move from cell to cell, Home and End go to the ends of the row and, with Ctrl, of the table, PageUp and PageDown move by a screen of rows, and Enter or Space on a cell of a row with `KlyDataListTable.OnRowClick` activates it. With `KlyDataListTable.Virtualize`, a row that is not rendered yet is scrolled to and focused once it is. Keys typed in a field, a menu or a column resize handle are left alone, and the toggles of a `KlyDataListTable.Tree` or a detail row keep ArrowLeft and ArrowRight. Controls inside a cell stay in the Tab order. Interactive only; the summary view (`KlyDataListTable.RowSummary`) is a list, not a grid. |
+| `OnCellCommit` | `EventCallback<DataListCellCommitArgs<TItem>>` | Raised when an edited cell commits a new value (`DataListEditMode.Cell`), before the value is written to the row: cancel it or refuse it with a message. |
 | `OnRowActionError` | `EventCallback<DataListRowActionFailure<TItem>>` | Raised when a row action threw or reported a failure. |
 | `OnRowClick` | `EventCallback<DataListRowClickArgs<TItem>>` | Raised when the user activates a row: a click anywhere on it that did not land on a link, button, box, field or other control inside the row (the padding of the selection, detail and actions cells counts as inside, and so does anything marked `data-row-ignore`; a click that ends a text selection is ignored too), or Enter or Space while the row itself has the focus. The browser decides this, so an ignored click costs no round trip. The row is then reachable with Tab, but it has no role: a screen reader announces its cells, not an action. `KlyDataListTable.RowHref` is the accessible way to open a row, and the click is best kept as a shortcut for it. The event carries the row and the modifier keys (for Ctrl or Shift to open in another way). Interactive only: a static render has no row click; use `KlyDataListTable.RowHref`. |
+| `OnRowCommit` | `EventCallback<DataListRowCommitArgs<TItem>>` | Raised when an edited row commits changed values (`DataListEditMode.Row`), before they are written to the row: cancel them or refuse them with a message. |
 | `OverscanCount` | `int` | Extra rows rendered above and below the viewport when `KlyDataListTable.Virtualize` is on (3 by default). |
 | `Resizable` | `bool` | Puts a resize handle (a vertical separator) on the end edge of the header of each `KlyDataListColumnBase.Resizable` column (false by default): drag it, or focus it and press ArrowLeft and ArrowRight (16 px, 64 with Shift; in right-to-left text the arrow that points away from the start edge grows the column), Home and End for the limits, Delete or a double click for the declared width. The browser changes the width while the gesture runs and reports it once; the list keeps it in its column preferences (`KlyDataList.PreferencesKey`). Interactive only: a static render has no handle but still applies a saved width. |
 | `RowActions` | `IReadOnlyList<DataListRowAction<TItem>>?` | The actions of each row: a last column with buttons up to `KlyDataListTable.RowActionsMaxVisible`, then a menu, and below the `md` breakpoint one button that opens a sheet (`KlyDataListRowActions`). Interactive only, except the actions that are links. |
@@ -1320,6 +1476,41 @@ What an action receives when it runs: the rows it targets, the scope and the req
 | `SelectedKeys` | `IReadOnlyList<string>` | The row keys (`RowKey` of the schema) of `DataListActionContext.SelectedItems`; empty where those are empty too. |
 | `TargetCount` | `long` | How many rows the action will act on: `DataListActionContext.MatchingCount` when `DataListActionContext.Scope` is `DataListActionScope.All` (and the source knows it), else the number of ticked rows. Use it, not `SelectedItems.Count`, in the text of a confirmation and in `Visible` and `Disabled`: before the action runs, `DataListActionContext.SelectedItems` holds only the ticked rows (a list is never loaded just to describe an action), while the action itself gets every matching row of a list in memory. |
 
+#### `DataListCellCommitArgs<TItem>`
+
+`Klyroo.Table` · class
+
+A cell about to take a new value (`KlyDataListTable.OnCellCommit`). The value is checked (`Validate`, `ValidateAsync` of the column) before this is raised. Set `DataListCellCommitArgs.Cancel` to drop the change and close the editor, or `DataListCellCommitArgs.Error` to refuse it with a message and keep the editor open. Otherwise, once the handler returns, the value is written to the row when the `Property` of the column is a member with a setter; for a read-only member (a record) write the row yourself, with `DataListContext.UpdateRow` for instance.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cancel` (get, set) | `bool` | Drops the change: the editor closes and the row keeps its value. |
+| `ColumnKey` | `string` | The key of the column. |
+| `Error` (get, set) | `string?` | Refuses the change with this message: the editor stays open and shows it. |
+| `Item` | `TItem` | The row. |
+| `List` | `DataListContext<TItem>` | The list. |
+| `NewValue` | `object?` | The value the user entered. |
+| `OldValue` | `object?` | The value the cell had. |
+
+#### `DataListCellEditor<TItem, TValue>`
+
+`Klyroo.Table` · class
+
+What the `EditTemplate` of a `KlyDataListColumn` gets to draw the editor of a cell. Spread `DataListCellEditor.Attributes` on the field: they carry its id, its accessible name and, after a refused value, `aria-invalid` and `aria-describedby` pointing at the message. The keys (Enter, Tab, Escape) are handled by the table.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Attributes` | `IReadOnlyDictionary<string, object>` | The id of the field, its accessible name, and the invalid state with the id of its message. |
+| `Error` | `string?` | The message of a refused value, or `null`. |
+| `Item` | `TItem` | The row. |
+| `Value` | `TValue` | The value being edited. |
+| `ValueChanged` | `EventCallback<TValue>` | Sets the value being edited (it is checked and written when the cell commits). |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `Cancel()` | `void` | Closes the editor without a change. |
+| `CommitAsync()` | `Task` | Commits the cell (or the row in `DataListEditMode.Row`). |
+
 #### `DataListContext<TItem>`
 
 `Klyroo.Table` · class
@@ -1346,6 +1537,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `HasError` | `bool` | The newest load failed. The previous rows, if any, are still in `DataListContext.Rows`. |
 | `HasLoadMoreError` | `bool` | The newest load-more request failed while the previously loaded rows stayed on screen. |
 | `HasMore` | `bool` | Whether the source has another page after the rows loaded so far (cursor paging only). |
+| `HasPrevious` | `bool` | Whether the page before the rows on screen can be loaded: the list pages by cursor with `BackwardPaging` and the source gave a `DataListResult.PreviousCursor`. |
 | `HasRowSummary` | `bool` | Whether the table has a `DataListRowSummary` configured. |
 | `HasTree` | `bool` | Whether the table has a `DataListTree` configured. |
 | `HoldsAllRows` | `bool` | Whether the list holds every row its query matches (a list of rows in memory, `Items`), so that `DataListContext.ExportRows` can return them for `DataListExportScope.All`. A list over a provider or a queryable does not: export those rows from the request in `DataListContext.AllResultsRequest`. |
@@ -1364,6 +1556,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `PageSelection` | `bool?` | The state of the select-all box for the rows on screen: `true` when all are ticked, `false` when none is (or there are no rows), `null` when only some are (the mixed state). |
 | `PagingMode` | `DataListPagingMode` | How the list pages its rows. |
 | `Path` | `string` | The path of the current page, the action of a GET form. |
+| `PreviousHref` | `string?` | The URL of the page before the rows on screen, for a link of a static render; `null` without one (`DataListContext.HasPrevious`) or when the list is not synced with the URL. |
 | `Result` | `DataListResult<TItem>?` | The result on screen: the last one that loaded, kept while the next one loads. `null` before the first load. |
 | `ResultVersion` | `int` | Counts the results shown so far; it does not change when only a flag does, which lets rows skip a render. |
 | `Rows` | `IReadOnlyList<TItem>` | The rows of `DataListContext.Result`; empty before the first load. |
@@ -1409,6 +1602,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `IsRowExpanded(string key, int depth = 0)` | `bool` | Whether the row with `key` is currently expanded: for a tree the row at `depth` shows its children, for a table with a `KlyDataListTable.DetailTemplate` (`depth` stays 0) it shows its detail row. Always `false` when the table has neither. |
 | `IsSelected(TItem item)` | `bool` | Whether a row is ticked. |
 | `LoadMoreAsync()` | `Task` | Appends the next page of a cursor-paged list. Does nothing outside cursor mode, while a load is running, when there is no next cursor, or when the renderer is not interactive. |
+| `LoadPrevious(QueryHistory history = Push)` | `void` | Shows the page before the rows on screen (`DataListContext.HasPrevious`), with a history entry by default. Nothing happens without one, or in a renderer that is not interactive: link to `DataListContext.PreviousHref`. |
 | `MoveColumn(string key, int delta)` | `void` | Moves a column earlier (`-1`) or later (`+1`) in the column order. |
 | `MoveColumnNextTo(string key, string targetKey, bool after)` | `void` | Puts a column right before or right after another one in the column order: what dropping a dragged column on another does. |
 | `MoveSort(DataListState state, string key, int offset)` | `DataListState` | The state with `key` moved `offset` places in the sort (negative is earlier), kept inside the list. First page. |
@@ -1448,6 +1642,8 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `VisibleTreeNodes()` | `IReadOnlyList<DataListTreeNode<TItem>>` | The visible (unfolded) tree nodes in display order when `DataListContext.Tree` is configured; empty otherwise. |
 | `WithLayout(DataListState state, DataListLayout layout)` | `DataListState` | The state with `DataListState.Layout` set to `layout`. |
 | `WithSort(DataListState state, string key, bool descending = false)` | `DataListState` | The state with `key` sorted in the given direction, on the first page. |
+| `WriteXlsxAsync(Stream output, IEnumerable<TItem> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)` | `ValueTask` | Writes `rows` as an Excel workbook (.xlsx) to `output`: the columns of `DataListContext.ExportHeaders` in the same order, numbers, dates and booleans kept typed with the spreadsheet format that matches the `Format` of their column, text as the table shows it, a bold header that stays in view and filter buttons. The rows stream through: pass the rows of `DataListContext.ExportRows`, or the rows your source returns for `DataListContext.AllResultsRequest`. |
+| `WriteXlsxAsync(Stream output, IAsyncEnumerable<TItem> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)` | `ValueTask` | Writes rows as an Excel workbook (.xlsx) as they arrive, from a database query (`AsAsyncEnumerable()`) or a paged API: see `DataListContext.WriteXlsxAsync`. |
 
 #### `DataListEmptyAction`
 
@@ -1485,6 +1681,24 @@ Declarative configuration for the unfiltered empty state of `KlyDataListTable` o
 | `HideDescription` (init) | `bool` | When `true`, hides the description line on the unfiltered empty state. |
 | `Icon` (init) | `string?` | Optional icon name overriding the default empty-state icon (or empty string to hide the icon). |
 | `Title` (init) | `string?` | Optional title overriding the localized `KlyToolsMessages.NoResults`. |
+
+#### `DataListFilterCellContext<TItem>`
+
+`Klyroo.Table` · class
+
+What a `KlyDataListColumnBase.FilterTemplate` gets to draw the field of its column in the filter row of the table (`KlyDataListTable.FilterRow`).
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Filter` | `DataListFilter` | The filter the schema declares for the key. |
+| `Key` | `string` | The key of the filter (the key of the column). |
+| `Label` | `string` | The name of the filter, for the accessible name of the field ("Value for {0}"). |
+| `List` | `DataListContext<TItem>` | The list. |
+| `Rule` | `FilterRule?` | The rule of the filter in the state of the list, or `null` while it filters nothing. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `Apply(FilterRule? rule)` | `void` | Sets the rule of the filter (`null` takes it off): the list goes back to its first page and the URL is replaced, not pushed, as a field typed in does. |
 
 #### `DataListGroup<TItem>`
 
@@ -1615,6 +1829,22 @@ What a row action receives when it runs: the row, its key and place, and a way t
 | :--- | :--- | :--- |
 | `Fail(string? message = null)` | `void` | Reports that the action did not do what it was asked (a refusal of the server, a conflict) without throwing: the list is not refreshed and `OnError` of the part is raised. Call it, then return. |
 
+#### `DataListRowCommitArgs<TItem>`
+
+`Klyroo.Table` · class
+
+A row about to take the values of its editors (`KlyDataListTable.OnRowCommit`, `DataListEditMode.Row`). Each value was checked by its column first. `DataListRowCommitArgs.Cancel` drops the changes, `DataListRowCommitArgs.Error` refuses them and keeps the row open; otherwise the values are written like those of `DataListCellCommitArgs`.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cancel` (get, set) | `bool` | Drops the changes: the row closes and keeps its values. |
+| `ChangedKeys` | `IEnumerable<string>` | The keys of the columns whose value changed. |
+| `Error` (get, set) | `string?` | Refuses the changes with this message: the row stays open and shows it. |
+| `Item` | `TItem` | The row. |
+| `List` | `DataListContext<TItem>` | The list. |
+| `NewValues` | `IReadOnlyDictionary<string, object?>` | The values the user entered, by column key (every editable cell, changed or not). |
+| `OldValues` | `IReadOnlyDictionary<string, object?>` | The values the editable cells had, by column key. |
+
 #### `DataListSummaries<TItem>`
 
 `Klyroo.Table` · class
@@ -1631,6 +1861,16 @@ Footer summary configuration (`<tfoot>`) for `KlyDataListTable`. When omitted on
 | `ResolveAsync` (init) | `Func<DataListSummaryResolveContext<TItem>, ValueTask<IReadOnlyDictionary<string, DataListSummaryValue>>>?` | Optional asynchronous resolver returning a map of column key to aggregated value (`DataListSummaryValue`, converted implicitly from a number or a text) for a scope (for remote sources or custom async totals). Columns not present in the returned dictionary fall back to their declared `KlyDataListColumnBase.Summary` or `KlyDataListColumn.SummaryValue`. |
 | `Scope` (init) | `DataListSummaryScope` | The default scope aggregated when `DataListSummaries.Scopes` is not set (`DataListSummaryScope.Filtered` by default). |
 | `Scopes` (init) | `IReadOnlyList<DataListSummaryScope>?` | Optional list of scopes to render as separate summary rows in `<tfoot>` (for example `[DataListSummaryScope.Page, DataListSummaryScope.Filtered]`). When `null` or empty, renders one row for `DataListSummaries.Scope`. |
+
+#### `KlyCellEditEventArgs`
+
+`Klyroo.Table` · class · inherits `EventArgs`
+
+Payload of the `klycelledit` browser event: what a key or a double click asks of an editable cell.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Action` (get, set) | `string?` | `start`, `commit` or `cancel`. |
 
 #### `KlyrooTableOptions`
 
@@ -1837,6 +2077,8 @@ Per-instance class overrides of the slots of the data list parts (`KlyDataList`,
 | `ActionsDropdown` (init) | `string?` | The trigger button of `KlyDataListActionsDropdown`. Classes given here are merged with the theme classes of the slot. |
 | `AddFilter` (init) | `string?` | The add filter button of `KlyDataListAddFilter`. Classes given here are merged with the theme classes of the slot. |
 | `Caption` (init) | `string?` | The visually hidden caption of the table. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` (init) | `string?` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` (init) | `string?` | The editor of a cell being edited (`KlyDataListTable.EditMode`) and its message. Classes given here are merged with the theme classes of the slot. |
 | `ClearFilters` (init) | `string?` | The clear filters button of `KlyDataListClearFilters`. Classes given here are merged with the theme classes of the slot. |
 | `ColResize` (init) | `string?` | The resize handle at the end edge of a header cell. Classes given here are merged with the theme classes of the slot. |
 | `ColSized` (init) | `string?` | Added to the cells of a column that has a fixed width. Classes given here are merged with the theme classes of the slot. |
@@ -1858,6 +2100,7 @@ Per-instance class overrides of the slots of the data list parts (`KlyDataList`,
 | `ColumnsPopover` (init) | `string?` | The popover of the columns panel. Classes given here are merged with the theme classes of the slot. |
 | `ColumnsSearch` (init) | `string?` | The search field of the panel. Classes given here are merged with the theme classes of the slot. |
 | `ColumnsTitle` (init) | `string?` | The title of the columns popover. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` (init) | `string?` | The button that shows the page before the rows on screen, in a list with `BackwardPaging`. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` (init) | `string?` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
 | `Empty` (init) | `string?` | The cell that holds the empty state of the table. Classes given here are merged with the theme classes of the slot. |
 | `Error` (init) | `string?` | The error state shown when a load failed. Classes given here are merged with the theme classes of the slot. |
@@ -1899,6 +2142,11 @@ Per-instance class overrides of the slots of the data list parts (`KlyDataList`,
 | `FilterPresets` (init) | `string?` | The group of preset buttons of a date filter editor. Classes given here are merged with the theme classes of the slot. |
 | `FilterRange` (init) | `string?` | The container of the inputs of a range filter. Classes given here are merged with the theme classes of the slot. |
 | `FilterRangeSlider` (init) | `string?` | The slider of a number range filter. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` (init) | `string?` | The row of filter fields under the header (`KlyDataListTable.FilterRow`), added to the classes of `tr`. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` (init) | `string?` | A cell of the filter row, added to the classes of `th`. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` (init) | `string?` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` (init) | `string?` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` (init) | `string?` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
 | `Filters` (init) | `string?` | The container of the filter tags and of the add and clear buttons. Classes given here are merged with the theme classes of the slot. |
 | `FilterSection` (init) | `string?` | A section of an editor. Classes given here are merged with the theme classes of the slot. |
 | `FilterTag` (init) | `string?` | One filter tag. Classes given here are merged with the theme classes of the slot. |
@@ -1956,6 +2204,7 @@ Per-instance class overrides of the slots of the data list parts (`KlyDataList`,
 | `RowActionsInline` (init) | `string?` | The inline buttons of the row actions. Classes given here are merged with the theme classes of the slot. |
 | `RowActionsMenu` (init) | `string?` | The menu of the row actions that do not fit inline. Classes given here are merged with the theme classes of the slot. |
 | `RowActionsPhone` (init) | `string?` | The single button that opens the row actions sheet on a phone. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` (init) | `string?` | The Save and Cancel buttons of a row being edited (`DataListEditMode.Row`). Classes given here are merged with the theme classes of the slot. |
 | `RowSelected` (init) | `string?` | Added to a row while it is ticked. Classes given here are merged with the theme classes of the slot. |
 | `Search` (init) | `string?` | The search form of `KlyDataListSearch`. Classes given here are merged with the theme classes of the slot. |
 | `SearchClear` (init) | `string?` | The button that clears the search text. Classes given here are merged with the theme classes of the slot. |
@@ -2016,6 +2265,7 @@ Per-instance class overrides of the slots of the data list parts (`KlyDataList`,
 | `TfootRow` (init) | `string?` | A summary row of the footer. Classes given here are merged with the theme classes of the slot. |
 | `Th` (init) | `string?` | A header cell. Classes given here are merged with the theme classes of the slot. |
 | `Thead` (init) | `string?` | The table header section. Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` (init) | `string?` | The header cell of a column group (`KlyDataListColumnGroup`), added to the classes of `th`. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` (init) | `string?` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` (init) | `string?` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `Toolbar` (init) | `string?` | The row that holds the search field, the result count and the refresh button in the default layout. Classes given here are merged with the theme classes of the slot. |
@@ -2060,6 +2310,18 @@ The value of a summary footer cell: a number, which the column formats with its 
 | `implicit operator DataListSummaryValue(string? text)` | `DataListSummaryValue` | Converts a text. |
 
 ### Enums
+
+#### `DataListEditMode`
+
+`Klyroo.Table` · enum
+
+How the cells of a `KlyDataListTable` are edited (`KlyDataListTable.EditMode`).
+
+| Value | Description |
+| :--- | :--- |
+| `None` | The cells are read only (the default). |
+| `Cell` | One cell at a time: Enter, F2 or a double click opens its editor, Enter or Tab commits it (`KlyDataListTable.OnCellCommit`) and Escape cancels it. |
+| `Row` | A whole row at a time: every editable cell of the row opens, Enter or Save commits them together (`KlyDataListTable.OnRowCommit`) and Escape or Cancel drops them. |
 
 #### `DataListKeyboardNavigation`
 
