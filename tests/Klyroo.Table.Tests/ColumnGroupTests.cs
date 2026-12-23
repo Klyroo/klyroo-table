@@ -1,6 +1,7 @@
 using Bunit;
 using Klyroo.Query;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Klyroo.Table.Tests;
@@ -220,4 +221,50 @@ public sealed class ColumnGroupTests : TableHarness
         Assert.Contains("<mergeCell ref=\"A1:A3\"/>", sheet, StringComparison.Ordinal);
         Assert.Contains("<pane ySplit=\"3\"", sheet, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_static_render_draws_the_columns_of_the_groups()
+    {
+        // A static render (SSR) draws the page once, with no OnAfterRender: the columns of a group, which register after the table drew its header and rows, must still be in it.
+        Prepare(interactive: false);
+        var fragment = (Microsoft.AspNetCore.Components.RenderFragment)(b =>
+        {
+            b.OpenComponent<KlyDataList<Person>>(0);
+            b.AddComponentParameter(1, nameof(KlyDataList<Person>.Schema), PersonSchema);
+            b.AddComponentParameter(2, nameof(KlyDataList<Person>.UrlSync), false);
+            b.AddComponentParameter(3, nameof(KlyDataList<Person>.Items), People());
+            b.AddComponentParameter(4, nameof(KlyDataList<Person>.ChildContent), (Microsoft.AspNetCore.Components.RenderFragment)(lb =>
+            {
+                lb.OpenComponent<KlyDataListTable<Person>>(0);
+                lb.AddComponentParameter(1, nameof(KlyDataListTable<Person>.ChildContent), (Microsoft.AspNetCore.Components.RenderFragment)(cb => ColumnsAroundGroups(cb)));
+                lb.CloseComponent();
+            }));
+            b.CloseComponent();
+        });
+        await using var renderer = new Microsoft.AspNetCore.Components.Web.HtmlRenderer(Services, Services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var output = await renderer.RenderComponentAsync<StaticHost>(Microsoft.AspNetCore.Components.ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(StaticHost.ChildContent)] = fragment }));
+            return output.ToHtmlString();
+        });
+
+        var document = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var rows = document.QuerySelectorAll("thead tr");
+        Assert.Equal(["Name", "Work", "Hired"], rows[0].QuerySelectorAll("th").Select(th => th.TextContent.Trim()));
+        Assert.Equal(["Pay", "Team"], rows[1].QuerySelectorAll("th").Select(th => th.TextContent.Trim()));
+        Assert.Equal(["Salary"], rows[2].QuerySelectorAll("th").Select(th => th.TextContent.Trim()));
+        var first = document.QuerySelectorAll("tbody tr[data-slot=row]")[0].QuerySelectorAll("td");
+        Assert.Equal(["Alice Martin", "120,000", "Backend", "3/15/2024"], first.Select(td => td.TextContent.Trim()));
+    }
+}
+
+/// <summary>Renders its content: the root of a static render.</summary>
+public sealed class StaticHost : Microsoft.AspNetCore.Components.ComponentBase
+{
+    /// <summary>The content.</summary>
+    [Microsoft.AspNetCore.Components.Parameter] public Microsoft.AspNetCore.Components.RenderFragment? ChildContent { get; set; }
+
+    /// <inheritdoc />
+    protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, ChildContent);
 }

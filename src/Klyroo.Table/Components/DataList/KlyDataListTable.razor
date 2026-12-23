@@ -14,6 +14,7 @@
         @if (Context.EffectiveLayout == DataListLayout.Table)
         {
             var columns = Columns();
+            _columnsDrawn = true;
             var selecting = Context.SelectionVisible;
             var acting = RowActions is { Count: > 0 };
             var detailing = DetailsOn && !Context.SummaryViewActive;
@@ -586,6 +587,15 @@
     {
         base.OnInitialized();
         Context.AddTable();
+        Context.ColumnRegisteredLate += OnColumnRegisteredLate;
+    }
+
+    // Whether the table drew its header and rows: a column that registers after that (in a column group, in a component of its own) draws them again.
+    private bool _columnsDrawn;
+
+    private void OnColumnRegisteredLate()
+    {
+        if (_columnsDrawn) StateHasChanged();
     }
 
     // Parts that list the columns (a columns panel) render before the columns exist: they hear about a change in the registry once the table has rendered.
@@ -727,6 +737,7 @@
         Context.SetTableGroupBy(null);
         Context.SetRowSummary(false, false, false);
         Context.RemoveTable();
+        Context.ColumnRegisteredLate -= OnColumnRegisteredLate;
         Context.SetTableVirtualized(false, null);
         base.Dispose();
     }

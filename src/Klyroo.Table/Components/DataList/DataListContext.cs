@@ -213,6 +213,9 @@ public sealed partial class DataListContext<TItem>
 
     internal int NextColumnIndex() => _columnIndex++;
 
+    /// <summary>Raised on the renderer's thread when a column registers; a table that already drew its columns draws again.</summary>
+    internal event Action? ColumnRegisteredLate;
+
     internal void AddColumn(KlyDataListColumnBase<TItem> column)
     {
         if (!_columns.Contains(column))
@@ -220,6 +223,8 @@ public sealed partial class DataListContext<TItem>
             _columns.Add(column);
             // A column inside a component of its own (a wrapper, a column group) registers after the table drew its rows: the rows draw again with it.
             _owner.ColumnRegistered();
+            // And the table draws again in the same render: a static render (SSR) has no OnAfterRender to catch up, and would leave the column out.
+            ColumnRegisteredLate?.Invoke();
         }
         // Stable: equal orders keep the order of first rendering.
         _columns.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : ComparePositions(a.RegistrationPosition, b.RegistrationPosition));
