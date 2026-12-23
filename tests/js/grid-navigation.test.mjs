@@ -390,3 +390,61 @@ test('a double click opens an editable cell, and a click inside an editor does n
     for (const listener of root.listeners.dblclick) listener({ target: fieldOf(cell) });
     assert.equal(sent.length, 1);
 });
+
+// .NET answering after a few frames, as over the circuit of a Server page: the message of a refused value is still drawn when the next commit or the cancel is sent.
+function lateEditing() {
+    const { root, table } = grid({ body: 2, attributes: { 'data-kly-edit': 'cell' } });
+    for (const r of [1, 2]) for (const c of [0, 1]) cellAt(table, r, c).setAttribute('data-kly-editable', 'true');
+    const pending = [];
+    let refuse = true;
+    table.addEventListener('kly-cell-edit', e => {
+        const cell = e.target;
+        const action = e.detail.action;
+        pending.push(() => {
+            const editor = cell.querySelector('[data-kly-editor]');
+            if (action === 'start') {
+                cell.append(new Element('div', { 'data-kly-editor': '' }).append(new Element('input', { type: 'text', 'data-kly-edit-field': '' })));
+            } else if (action === 'commit' && refuse) {
+                // A new render of the editor: its message is a new element.
+                editor.children = editor.children.filter(child => child.getAttribute('data-slot') !== 'cell-edit-error');
+                editor.append(new Element('p', { 'data-slot': 'cell-edit-error' }));
+            } else {
+                cell.children = cell.children.filter(child => child !== editor);
+            }
+        });
+    });
+    const answer = () => { runFrames(); pending.splice(0).forEach(apply => apply()); runFrames(); };
+    return { root, table, answer, accept: () => { refuse = false; } };
+}
+
+test('after a refused value, a commit the server accepts later still moves down, and a cancel gives the focus back to the cell', () => {
+    const { root, table, answer, accept } = lateEditing();
+    press(root, cellAt(table, 1, 0), 'F2');
+    answer();
+    press(root, fieldOf(cellAt(table, 1, 0)), 'Enter');
+    answer();
+    assert.ok(cellAt(table, 1, 0).querySelector('[data-slot=cell-edit-error]'));
+    assert.equal(document.activeElement, fieldOf(cellAt(table, 1, 0)));
+
+    // Fixed: the old message is on screen until the answer, which closes the editor; the focus goes down.
+    accept();
+    press(root, fieldOf(cellAt(table, 1, 0)), 'Enter');
+    runFrames();
+    runFrames();
+    answer();
+    assert.equal(cellAt(table, 1, 0).querySelector('[data-kly-editor]'), null);
+    assert.equal(document.activeElement, cellAt(table, 2, 0));
+
+    // Refused again, then Escape: the cancel closes the editor and the focus is back on its cell.
+    const { root: root2, table: table2, answer: answer2 } = lateEditing();
+    press(root2, cellAt(table2, 2, 1), 'Enter');
+    answer2();
+    press(root2, fieldOf(cellAt(table2, 2, 1)), 'Enter');
+    answer2();
+    press(root2, fieldOf(cellAt(table2, 2, 1)), 'Escape');
+    runFrames();
+    runFrames();
+    answer2();
+    assert.equal(cellAt(table2, 2, 1).querySelector('[data-kly-editor]'), null);
+    assert.equal(document.activeElement, cellAt(table2, 2, 1));
+});

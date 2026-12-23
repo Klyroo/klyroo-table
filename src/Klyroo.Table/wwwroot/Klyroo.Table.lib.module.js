@@ -174,6 +174,7 @@ function gridKey(root,table,event){
    open the next or previous editable cell (cell mode; in row mode Tab moves between the fields of the row), and in cell mode moving the focus to another element of the page commits. A field
    commits its value (a change event) before the commit is sent. The focus goes into the editor once it is drawn, and back to a cell once it is gone; a refused value keeps the editor and its focus. */
 var EDIT_FOCUSABLE='[data-kly-edit-field],input:not([type=hidden]),select,textarea,button,[tabindex]:not([tabindex="-1"])';
+var EDIT_ERROR="[data-slot=cell-edit-error],[data-slot=row-edit-error]";
 function editSend(cell,action){cell.dispatchEvent(new CustomEvent("kly-cell-edit",{bubbles:true,detail:{action:action}}));}
 // Runs check on the next frames until it returns true (about five seconds at most): the editor comes and goes after a round trip to .NET.
 function editWait(check){
@@ -215,12 +216,15 @@ function editLeave(table,cell,action,move){
   var field=document.activeElement;
   if(action==="commit"&&field&&cell.contains(field)&&typeof field.dispatchEvent==="function"&&typeof Event==="function")field.dispatchEvent(new Event("change",{bubbles:true}));
   var target=move?editTarget(table,cell,move):null;
+  // The message of a value refused before stays drawn until .NET answers (a round trip over a circuit): only a message drawn since this commit refuses it, and a cancel is never refused.
+  var stale=cell.querySelector(EDIT_ERROR);
   editSend(cell,action);
   editWait(function(){
     var editor=cell.querySelector("[data-kly-editor]");
     if(editor){
       // A refused value: the message is drawn and the field stays where the user is.
-      if(editor.querySelector("[data-slot=cell-edit-error],[data-slot=row-edit-error]")){var f=editor.querySelector(EDIT_FOCUSABLE);if(f&&!editor.contains(document.activeElement))f.focus();return true;}
+      var error=action==="commit"?editor.querySelector(EDIT_ERROR):null;
+      if(error&&error!==stale){var f=editor.querySelector(EDIT_FOCUSABLE);if(f&&!editor.contains(document.activeElement))f.focus();return true;}
       return false;
     }
     if(target&&target.isConnected!==false){
