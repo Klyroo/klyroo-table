@@ -175,6 +175,7 @@ function gridKey(root,table,event){
    commits its value (a change event) before the commit is sent. The focus goes into the editor once it is drawn, and back to a cell once it is gone; a refused value keeps the editor and its focus. */
 var EDIT_FOCUSABLE='[data-kly-edit-field],input:not([type=hidden]),select,textarea,button,[tabindex]:not([tabindex="-1"])';
 var EDIT_ERROR="[data-slot=cell-edit-error],[data-slot=row-edit-error]";
+var ROW_EDIT_BUTTONS="[data-slot=row-edit-save],[data-slot=row-edit-cancel]";
 function editSend(cell,action){cell.dispatchEvent(new CustomEvent("kly-cell-edit",{bubbles:true,detail:{action:action}}));}
 // Runs check on the next frames until it returns true (about five seconds at most): the editor comes and goes after a round trip to .NET.
 function editWait(check){
@@ -271,6 +272,18 @@ function editWatch(root,table){
     var editor=target.closest("[data-kly-editor]"),cell=editor?editor.closest("td"):null;
     if(!cell||cell.contains(next)||next.closest("[popover]"))return;
     editSend(cell,"commit");
+  });
+  // Save and Cancel of an edited row are buttons that .NET answers: once the row is closed, the focus they held (lost with them) goes back to their cell, not to the page.
+  root.addEventListener("click",function(e){
+    var t=table(),target=e.target instanceof Element?e.target:null;
+    var button=target?target.closest(ROW_EDIT_BUTTONS):null,cell=button?button.closest("td"):null;
+    if(!t||!cell||cell.closest("table")!==t)return;
+    editWait(function(){
+      if(cell.parentElement&&cell.parentElement.querySelector("[data-kly-editor]"))return false;
+      var active=document.activeElement;
+      if(!active||active===document.body||active===button||active.isConnected===false)gridFocus(t,cell);
+      return true;
+    });
   });
 }
 var GRID_ROOTS=new WeakSet;

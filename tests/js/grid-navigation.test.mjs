@@ -448,3 +448,28 @@ test('after a refused value, a commit the server accepts later still moves down,
     assert.equal(cellAt(table2, 2, 1).querySelector('[data-kly-editor]'), null);
     assert.equal(document.activeElement, cellAt(table2, 2, 1));
 });
+
+test('in row mode, Save or Cancel gives the focus back to its cell once the row is closed, and leaves it on the button while the row stays open', () => {
+    const { root, table, sent } = editing('row');
+    press(root, cellAt(table, 1, 0), 'F2');
+    runFrames();
+    // The buttons are drawn in the last editable cell of the row.
+    const cell = cellAt(table, 1, 1);
+    const save = new Element('button', { type: 'button', 'data-slot': 'row-edit-save' });
+    const label = new Element('span', { 'data-slot': 'label' });
+    save.append(label);
+    cell.append(new Element('div', { 'data-kly-editor': '' }), new Element('div', { 'data-slot': 'row-edit-actions' }).append(save));
+    save.focus();
+    const click = target => (root.listeners.click ?? []).forEach(listener => listener({ target }));
+
+    // .NET has not answered yet, or refused the row: the editors stay and so does the focus.
+    click(label);
+    runFrames();
+    assert.equal(document.activeElement, save);
+
+    // The row is closed: the button is gone, the focus goes to its cell.
+    for (const c of table.rows[1].cells) c.children = [];
+    sent.push(['commit', 1, 1]);
+    runFrames();
+    assert.equal(document.activeElement, cell);
+});
