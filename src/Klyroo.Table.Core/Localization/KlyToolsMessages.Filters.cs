@@ -131,6 +131,12 @@ public sealed partial record KlyToolsMessages
     /// <summary>The <c>isNotEmpty</c> operator.</summary>
     public string OperatorIsNotEmpty { get; init; } = "is not empty";
 
+    /// <summary>The <c>startsWith</c> operator of a text filter (allowed with <c>DataListFilter.Text().WithOperators(...)</c>).</summary>
+    public string OperatorStartsWith { get; init; } = "starts with";
+
+    /// <summary>The <c>endsWith</c> operator of a text filter (allowed with <c>DataListFilter.Text().WithOperators(...)</c>).</summary>
+    public string OperatorEndsWith { get; init; } = "ends with";
+
     /// <summary>Label of the first field of a range editor (the start of a number or date range).</summary>
     public string FilterFrom { get; init; } = "From";
 
@@ -161,8 +167,11 @@ public sealed partial record KlyToolsMessages
     /// <summary>Accessible name of the slider of a number filter editor, which sits next to the number field. {0} is the name of the filter.</summary>
     public string FilterSliderFor { get; init; } = "{0}, slider";
 
-    /// <summary>Hint under the range of a date filter that limits it. {0} is the number of days.</summary>
+    /// <summary>Hint under the range of a date filter that limits it to several days. {0} is the number of days.</summary>
     public string FilterMaxRangeDays { get; init; } = "At most {0} days";
+
+    /// <summary>Hint under the range of a date filter that limits it to a single day. {0} is 1.</summary>
+    public string FilterMaxRangeOneDay { get; init; } = "At most {0} day";
 
     /// <summary>Date preset: the current day.</summary>
     public string DatePresetToday { get; init; } = "Today";
@@ -212,6 +221,8 @@ public sealed partial record KlyToolsMessages
         Query.FilterOperator.After => OperatorAfter,
         Query.FilterOperator.IsEmpty => OperatorIsEmpty,
         Query.FilterOperator.IsNotEmpty => OperatorIsNotEmpty,
+        Query.FilterOperator.StartsWith => OperatorStartsWith,
+        Query.FilterOperator.EndsWith => OperatorEndsWith,
         _ => op.ToString(),
     };
 }

@@ -15,10 +15,24 @@ public sealed partial class DataListContext<TItem>
 
     internal DataListContext(KlyDataList<TItem> owner) => _owner = owner;
 
-    /// <summary>Raised when the state, the rows or a flag change. It can run on any thread: from a component, go through <c>InvokeAsync</c> before rendering.</summary>
+    /// <summary>
+    /// Raised when the state, the rows, a flag or the selection change. It can run on any thread: from a component, go through <c>InvokeAsync</c> before rendering.
+    /// A part that does not show the selection can listen to less: see <see cref="DataListPartBase{TItem}"/>.
+    /// </summary>
     public event Action? Changed;
 
-    internal void NotifyChanged() => Changed?.Invoke();
+    // The parts of the list listen here and, when they show the selection, to SelectionChanged: a ticked box renders only what shows it. Changed, which code outside the
+    // library may listen to, is still raised for both.
+    internal event Action? PartsChanged;
+
+    internal void NotifyChanged()
+    {
+        PartsChanged?.Invoke();
+        Changed?.Invoke();
+    }
+
+    // The ticked rows or the bulk scope changed (SelectionChanged was raised): only the listeners of Changed are told here.
+    internal void NotifySelectionChanged() => Changed?.Invoke();
 
     internal Task EnsureLoadedAsync() => _owner.EnsureLoadedAsync();
 
@@ -199,11 +213,30 @@ public sealed partial class DataListContext<TItem>
 
     internal int NextColumnIndex() => _columnIndex++;
 
+    /// <summary>Raised on the renderer's thread when a column registers; a table that already drew its columns draws again.</summary>
+    internal event Action? ColumnRegisteredLate;
+
     internal void AddColumn(KlyDataListColumnBase<TItem> column)
     {
-        if (!_columns.Contains(column)) _columns.Add(column);
+        if (!_columns.Contains(column))
+        {
+            _columns.Add(column);
+            // A column inside a component of its own (a wrapper, a column group) registers after the table drew its rows: the rows draw again with it.
+            _owner.ColumnRegistered();
+            // And the table draws again in the same render: a static render (SSR) has no OnAfterRender to catch up, and would leave the column out.
+            ColumnRegisteredLate?.Invoke();
+        }
         // Stable: equal orders keep the order of first rendering.
-        _columns.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : a.RegistrationIndex.CompareTo(b.RegistrationIndex));
+        _columns.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : ComparePositions(a.RegistrationPosition, b.RegistrationPosition));
+    }
+
+    private static int ComparePositions(IReadOnlyList<int> a, IReadOnlyList<int> b)
+    {
+        for (var i = 0; i < a.Count && i < b.Count; i++)
+        {
+            if (a[i] != b[i]) return a[i].CompareTo(b[i]);
+        }
+        return a.Count.CompareTo(b.Count);
     }
 
     internal void RemoveColumn(KlyDataListColumnBase<TItem> column) => _columns.Remove(column);
@@ -255,6 +288,18 @@ public sealed partial class DataListContext<TItem>
 
     /// <summary>The opaque cursor for the next page (cursor paging only), or <see langword="null"/> after the last one.</summary>
     public string? NextCursor => _owner.Controller?.NextCursor;
+
+    /// <summary>Whether the page before the rows on screen can be loaded: the list pages by cursor with <c>BackwardPaging</c> and the source gave a <see cref="DataListResult{T}.PreviousCursor"/>.</summary>
+    public bool HasPrevious => _owner.Controller?.HasPrevious ?? false;
+
+    /// <summary>Shows the page before the rows on screen (<see cref="HasPrevious"/>), with a history entry by default. Nothing happens without one, or in a renderer that is not interactive: link to <see cref="PreviousHref"/>.</summary>
+    public void LoadPrevious(QueryHistory history = QueryHistory.Push)
+    {
+        if (_owner.Controller is { } controller && controller.PreviousPageState(State) is { } previous) SetState(_ => previous, history);
+    }
+
+    /// <summary>The URL of the page before the rows on screen, for a link of a static render; <see langword="null"/> without one (<see cref="HasPrevious"/>) or when the list is not synced with the URL.</summary>
+    public string? PreviousHref => _owner.Controller is { } controller && controller.PreviousPageState(State) is { } previous ? HrefWith(_ => previous) : null;
 
     /// <summary>The newest load-more request failed while the previously loaded rows stayed on screen.</summary>
     public bool HasLoadMoreError => _owner.Controller?.HasLoadMoreError ?? false;
@@ -408,7 +453,7 @@ public sealed partial class DataListContext<TItem>
                 ? [new DataListSort(key)]
                 : current == false ? [new DataListSort(key, true)] : Schema?.DefaultSort ?? [];
         }
-        return state with { Sort = next, Page = 1, Cursor = null };
+        return state with { Sort = next, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with <paramref name="key"/> added to the end of the sort in the given direction, or turned to that direction in place when it is already sorted. First page.</summary>
@@ -418,16 +463,16 @@ public sealed partial class DataListContext<TItem>
         IReadOnlyList<DataListSort> next = SortDirectionIn(sort, key) is null
             ? [.. sort, new DataListSort(key, descending)]
             : [.. sort.Select(s => s.Key == key ? s with { Descending = descending } : s)];
-        return state with { Sort = next, Page = 1, Cursor = null };
+        return state with { Sort = next, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state without <paramref name="key"/> in its sort (the default sort when nothing else is left). First page.</summary>
     public DataListState RemoveSort(DataListState state, string key) =>
-        state with { Sort = [.. SortOf(state).Where(s => s.Key != key)], Page = 1, Cursor = null };
+        state with { Sort = [.. SortOf(state).Where(s => s.Key != key)], Page = 1, Cursor = null, Before = null };
 
     /// <summary>The state with the direction of <paramref name="key"/> reversed, in the same place of the sort. First page.</summary>
     public DataListState ReverseSort(DataListState state, string key) =>
-        state with { Sort = [.. SortOf(state).Select(s => s.Key == key ? s with { Descending = !s.Descending } : s)], Page = 1, Cursor = null };
+        state with { Sort = [.. SortOf(state).Select(s => s.Key == key ? s with { Descending = !s.Descending } : s)], Page = 1, Cursor = null, Before = null };
 
     /// <summary>The state with <paramref name="key"/> moved <paramref name="offset"/> places in the sort (negative is earlier), kept inside the list. First page.</summary>
     public DataListState MoveSort(DataListState state, string key, int offset)
@@ -439,16 +484,16 @@ public sealed partial class DataListContext<TItem>
         var entry = sort[from];
         sort.RemoveAt(from);
         sort.Insert(to, entry);
-        return state with { Sort = sort, Page = 1, Cursor = null };
+        return state with { Sort = sort, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with <paramref name="key"/> sorted in the given direction, on the first page.</summary>
     public DataListState WithSort(DataListState state, string key, bool descending = false) =>
-        state with { Sort = [new DataListSort(key, descending)], Page = 1, Cursor = null };
+        state with { Sort = [new DataListSort(key, descending)], Page = 1, Cursor = null, Before = null };
 
     /// <summary>The state with the sort restored to the schema's default sort (or no sort when the schema has none), on the first page.</summary>
     public DataListState ClearSort(DataListState state) =>
-        state with { Sort = Schema?.DefaultSort ?? [], Page = 1, Cursor = null };
+        state with { Sort = Schema?.DefaultSort ?? [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>Whether the active sort of <paramref name="state"/> equals the schema's default sort.</summary>
     public bool IsDefaultSort(DataListState state)

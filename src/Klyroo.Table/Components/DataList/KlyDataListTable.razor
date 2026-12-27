@@ -14,6 +14,7 @@
         @if (Context.EffectiveLayout == DataListLayout.Table)
         {
             var columns = Columns();
+            _columnsDrawn = true;
             var selecting = Context.SelectionVisible;
             var acting = RowActions is { Count: > 0 };
             var detailing = DetailsOn && !Context.SummaryViewActive;
@@ -21,10 +22,16 @@
             var empty = Context.Result is not null && Context.Rows.Count == 0 && !Context.HasError;
             var treeActive = Tree is not null && !Context.IsInitial && !empty;
             var summaryActive = !treeActive && Context.SummaryViewActive && RowSummary is not null;
+            // With column groups, the header has a row per level of groups above the row of the columns, and the body cells name their headers.
+            var headerRows = summaryActive ? null : HeaderLayout(columns);
+            var filterRow = FilterRow && !summaryActive && Context.IsInteractive && Context.Schema is not null;
+            var headerCount = (headerRows?.Count ?? 1) + (filterRow ? 1 : 0);
             var grouping = !treeActive && GroupBy is not null && !Context.IsInitial && !empty;
             var entries = Context.IsInitial || empty ? null : (treeActive ? TreeRowEntries() : RowEntries());
             var groups = grouping ? GroupRowEntries() : null;
             var virtualizing = IsVirtualized && !summaryActive && !grouping && !treeActive && entries is { Count: > 0 };
+            // The footer rows count in aria-rowcount and carry their aria-rowindex after the last row of data: a virtualized table holds only some rows, so the reader is told where each one sits.
+            var footerScopes = !Context.IsInitial && !empty && HasActiveSummaries(columns) ? EffectiveSummaryScopes() : null;
             var resizing = Resizable && !summaryActive && Context.IsInteractive;
             var showColgroup = !summaryActive && (resizing || columns.Any(c => c.Width is not null));
             var pinStart = !summaryActive && columns.Any(c => c.Pinned == DataListPin.Start);
@@ -108,7 +115,7 @@
                 }
                 else
                 {
-                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + 1 : null)">
+                <table class="@(allSized ? _sizedSlots["table"] : _slots["table"])" style="@(virtualizing ? $"min-height:{(int)Math.Ceiling(entries!.Count * EffectiveItemSize)}px" : null)" data-slot="table" aria-label="@(Caption is null ? label : null)" aria-rowcount="@(virtualizing ? entries!.Count + headerCount + (footerScopes?.Count ?? 0) : null)" role="@(GridKeys ? "grid" : null)" data-kly-grid="@(GridKeys ? "true" : null)" data-kly-edit="@EditAttr">
                     @if (Caption is not null)
                     {
                         <caption class="@_slots["caption"]">@Caption</caption>
@@ -135,58 +142,52 @@
                         </colgroup>
                     }
                     <thead class="@_slots["thead"]">
-                        <tr class="@_slots["tr"]" aria-rowindex="@(virtualizing ? 1 : null)">
-                            @if (detailing)
+                        @if (headerRows is null)
+                        {
+                            <tr class="@_slots["tr"]" aria-rowindex="@(virtualizing ? 1 : null)">
+                                @LeadingHeaders(detailing, selecting, pinStart, null)
+                                @foreach (var column in columns)
+                                {
+                                    @ColumnHeader(column, resizing, null, null)
+                                }
+                                @if (acting)
+                                {
+                                    @ActionsHeader(pinEnd, null)
+                                }
+                            </tr>
+                        }
+                        else
+                        {
+                            @for (var r = 0; r < headerRows.Count; r++)
                             {
-                                @* Read by assistive technology only: the cells hold a button that names itself. *@
-                                <th scope="col" class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)" data-key="detail"><span class="sr-only">@ToolsMessages.DetailColumn</span></th>
-                            }
-                            @if (selecting)
-                            {
-                                @* The box of the header is named by itself: the cell has no text. *@
-                                <th scope="col" class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)" data-key="select"><DataListSelectAll TItem="TItem" /></th>
-                            }
-                            @foreach (var column in columns)
-                            {
-                                var col = column;
-                                var menuItems = (col.Source?.HeaderMenu ?? HeaderMenu) && Context.IsInteractive ? BuildHeaderMenuItems(col) : null;
-                                <th scope="col" class="@HeaderClass(col)" style="@CellStyle(col)" data-pinned="@PinAttr(col)" aria-sort="@AriaSort(col)" data-key="@col.Key">
-                                    @if (menuItems is { Count: > 0 })
+                                var level = r;
+                                <tr class="@_slots["tr"]" aria-rowindex="@(virtualizing ? level + 1 : null)" data-header-level="@level">
+                                    @if (level == 0)
                                     {
-                                        <div class="@_slots["headerCell"]" data-slot="header-cell">
-                                            @Header(col)
-                                            <div class="@_slots["headerMenu"]" data-slot="header-menu" data-col-key="@col.Key">
-                                                <KlyDropdownMenu Items="menuItems" OnSelect="@(item => OnHeaderMenuSelect(col, item))" Placement="KlyPlacement.BottomEnd">
-                                                    <button type="button" class="@_slots["headerMenuTrigger"]" data-slot="header-menu-trigger" data-col-key="@col.Key"
-                                                            aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMenuOpen, col.Title)">
-                                                        @RenderIcon("ellipsis", "size-3.5 shrink-0")
-                                                    </button>
-                                                </KlyDropdownMenu>
-                                            </div>
-                                        </div>
+                                        @LeadingHeaders(detailing, selecting, pinStart, headerRows.Count)
                                     }
-                                    else
+                                    @foreach (var slot in headerRows[level])
                                     {
-                                        @Header(col)
+                                        @if (slot.Group is { } group)
+                                        {
+                                            <th scope="colgroup" colspan="@(slot.ColSpan > 1 ? slot.ColSpan : null)" id="@slot.Id" class="@GroupHeaderClass(slot)" style="@GroupHeaderStyle(slot)" data-pinned="@PinAttr(slot.First)" data-slot="column-group">@(group.HeaderTemplate ?? GroupTitle(group))</th>
+                                        }
+                                        else
+                                        {
+                                            @ColumnHeader(slot.First, resizing, slot.RowSpan > 1 ? slot.RowSpan : null, slot.Id)
+                                        }
                                     }
-                                    @if (resizing && col.Resizable && col.Key is not null)
+                                    @if (level == 0 && acting)
                                     {
-                                        @* A separator the keyboard and the pointer both move (js/column-resize.js): the width is changed in the browser and reported once, as the value of kly-change. *@
-                                        <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnResize, col.Title)"
-                                             aria-valuemin="@col.MinWidth" aria-valuemax="@col.MaxWidth" aria-valuenow="@(col.Width ?? col.DeclaredWidth)"
-                                             aria-valuetext="@((col.Width ?? col.DeclaredWidth) is { } known ? string.Format(FormatCulture, ToolsMessages.ColumnWidthPixels, known) : null)"
-                                             class="@_slots["colResize"]" data-slot="col-resize" data-col-key="@col.Key" data-min-width="@col.MinWidth" data-max-width="@col.MaxWidth"
-                                             data-default-width="@col.DeclaredWidth" data-value-text="@ToolsMessages.ColumnWidthPixels"
-                                             @onklychange="@(e => OnResizeReported(col, e))" @onklychange:stopPropagation="true"></div>
+                                        @ActionsHeader(pinEnd, headerRows.Count)
                                     }
-                                </th>
+                                </tr>
                             }
-                            @if (acting)
-                            {
-                                @* The header is read by assistive technology only: the cells hold buttons that name themselves. *@
-                                <th scope="col" class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)" data-key="actions"><span class="sr-only">@ToolsMessages.ActionsMenu</span></th>
-                            }
-                        </tr>
+                        }
+                        @if (filterRow)
+                        {
+                            @FilterCells(columns, detailing, selecting, acting, pinStart, pinEnd, virtualizing ? headerCount : null)
+                        }
                     </thead>
                     <tbody class="@_slots["tbody"]" aria-busy="@(Context.IsLoading || Context.IsInitial ? "true" : null)">
                         @if (Context.IsInitial)
@@ -225,7 +226,7 @@
                         else if (virtualizing)
                         {
                             <Virtualize TItem="RowEntry" Items="entries" ItemSize="EffectiveItemSize" OverscanCount="OverscanCount" SpacerElement="tr" Context="row">
-                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="row.Position + 1" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="RowRevision(row)" RowIndex="row.Position + headerCount" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                     @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                 </DataListRowView>
                             </Virtualize>
@@ -245,7 +246,7 @@
                                 {
                                     @foreach (var row in grp.Entries)
                                     {
-                                        <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                        <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="RowRevision(row)" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                             @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                         </DataListRowView>
                                         @if (detailing && Context.IsRowExpanded(DetailKey(row)))
@@ -261,7 +262,7 @@
                             @* The key is on the component itself, directly in the loop: a keyed element inside a RenderFragment would sit in a region of its own, where a key cannot match a row of another position, and every row after a removed one would be rebuilt. *@
                             @foreach (var row in entries!)
                             {
-                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="Revision" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
+                                <DataListRowView TItem="TItem" @key="row.Key" Item="row.Item" Revision="RowRevision(row)" RowIndex="null" Class="@RowClasses(row, selecting)" Attributes="@RowAttributes?.Invoke(row.Item)" Clickable="@IsRowActivatable(row)" OnActivate="@RowActivation(row)">
                                     @Cells(row, selecting, acting, detailing, columns, pinStart, pinEnd)
                                 </DataListRowView>
                                 @if (detailing && Context.IsRowExpanded(DetailKey(row)))
@@ -271,15 +272,16 @@
                             }
                         }
                     </tbody>
-                    @if (!Context.IsInitial && !empty && HasActiveSummaries(columns))
+                    @if (footerScopes is not null)
                     {
-                        var scopes = EffectiveSummaryScopes();
+                        var scopes = footerScopes;
+                        var footerIndex = virtualizing ? entries!.Count + headerCount + 1 : 0;
                         <tfoot class="@_slots["tfoot"]" data-slot="tfoot" aria-busy="@(_summaryLoading ? "true" : null)">
                             @foreach (var scope in scopes)
                             {
                                 var scopeRows = RowsForSummaryScope(scope);
                                 var scopeLabel = SummaryScopeLabel(scope, scopes.Count > 1);
-                                <tr @key="@("tfoot:" + scope)" class="@_slots["tfootRow"]" data-slot="summary-footer-row" data-scope="@SummaryScopeKey(scope)">
+                                <tr @key="@("tfoot:" + scope)" class="@_slots["tfootRow"]" data-slot="summary-footer-row" data-scope="@SummaryScopeKey(scope)" aria-rowindex="@(virtualizing ? footerIndex++ : null)">
                                     @if (detailing)
                                     {
                                         <td class="@SelectFooterClass(pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)"></td>
@@ -331,19 +333,41 @@
     </Defer>
 
 @code {
+    // The boxes of the rows, the select-all box and the group headers listen to the selection themselves, and a footer with a Selection scope renders on SelectionChanged
+    // (OnSummarySelectionChanged): a ticked box does not render the table again.
+    internal override bool RendersOnSelection => false;
+
     private SlotSet _slots = default!;
     private SlotSet _sizedSlots = default!;
     private int _parentRenders;
     private ElementReference _root;
     private bool _watching;
     private bool _keepingFocus;
+    private bool _gridKeys;
     private bool _checkedPhone;
     private bool _subscribedSelectionForSummary;
     private bool _summaryLoading;
     private string? _summaryResolveSignature;
     private CancellationTokenSource? _summaryCts;
     private readonly Dictionary<DataListSummaryScope, IReadOnlyDictionary<string, DataListSummaryValue>> _resolvedSummaries = [];
+    // The footer values computed so far, by scope and column, with the rows each one adds up: the footer renders with every flag of the list (a ticked box, a load starting), and the
+    // rows of a scope stay the same list until the result changes. Cleared when the parent renders (the columns may have changed) or the culture changes.
+    private readonly Dictionary<(DataListSummaryScope Scope, KlyDataListColumnBase<TItem> Column), (IReadOnlyList<TItem> Rows, DataListSummaryValue Value)> _summaryValues = [];
+    private int _summaryValuesRender = -1;
+    private System.Globalization.CultureInfo? _summaryValuesCulture;
+    // The rows with their keys, for the rows they were built from: built again for a new result or after a render of the parent, not for every flag of the list.
+    private (IReadOnlyList<TItem> Rows, int Render, List<RowEntry> Entries)? _rowEntries;
     private readonly string _scrollId = NewId("table-scroll");
+    private readonly string _headId = NewId("th");
+    private readonly string _editPrefix = NewId("edit");
+    // The row being edited (its key), its row, and the editor of each of its open cells by column key.
+    private object? _editRow;
+    private TItem _editItem = default!;
+    private readonly Dictionary<string, (KlyDataListColumnBase<TItem> Column, DataListEditCell<TItem> Cell)> _editCells = new(StringComparer.Ordinal);
+    private string? _editRowError;
+    private int _editVersion;
+    private int _editIds;
+    private bool _committing;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -428,6 +452,42 @@
     /// with many loaded rows. Interactive only: static renders and prerenders draw regular rows without virtualization.
     /// </summary>
     [Parameter] public bool Virtualize { get; set; }
+
+    /// <summary>
+    /// How the keyboard moves through the table (<see cref="DataListKeyboardNavigation.None"/> by default). <see cref="DataListKeyboardNavigation.Grid"/> makes it an ARIA grid with one cell
+    /// in the Tab order (a roving tabindex): the arrows move from cell to cell, Home and End go to the ends of the row and, with Ctrl, of the table, PageUp and PageDown move by a screen
+    /// of rows, and Enter or Space on a cell of a row with <see cref="OnRowClick"/> activates it. With <see cref="Virtualize"/>, a row that is not rendered yet is scrolled to and focused
+    /// once it is. Keys typed in a field, a menu or a column resize handle are left alone, and the toggles of a <see cref="Tree"/> or a detail row keep ArrowLeft and ArrowRight.
+    /// Controls inside a cell stay in the Tab order. Interactive only; the summary view (<see cref="RowSummary"/>) is a list, not a grid.
+    /// </summary>
+    [Parameter] public DataListKeyboardNavigation KeyboardNavigation { get; set; }
+
+    /// <summary>
+    /// Adds a row of filter fields under the header (<see langword="false"/> by default): under each column whose key names a filter of the schema, a field bound to the rule of that filter (text
+    /// "contains" with the search delay of <see cref="KlyrooTableOptions.SearchDebounce"/>, a number, a date, yes/no, one option), named "Value for {column}", and a button that takes the filter off.
+    /// The rules are the ones of the filter tags, the popover editors and the URL: a rule with another operator shows as the placeholder of its field. Every change goes back to the first page and
+    /// replaces the URL. A column opts out with <see cref="KlyDataListColumnBase{TItem}.FilterRow"/> or draws its own field with <see cref="KlyDataListColumnBase{TItem}.FilterTemplate"/>.
+    /// Interactive only, and not in the summary view.
+    /// </summary>
+    [Parameter] public bool FilterRow { get; set; }
+
+    private bool GridKeys => (KeyboardNavigation == DataListKeyboardNavigation.Grid || EditMode != DataListEditMode.None) && Context.IsInteractive && !Context.SummaryViewActive;
+
+    /// <summary>
+    /// Edits the cells of the columns that allow it (<see cref="KlyDataListColumn{TItem, TValue}.Editable"/>) in place (<see cref="DataListEditMode.None"/> by default). The table becomes an ARIA
+    /// grid with the keys of <see cref="DataListKeyboardNavigation.Grid"/>. On an editable cell, Enter, F2 or a double click opens the editor and moves the focus into it. In
+    /// <see cref="DataListEditMode.Cell"/> mode Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus out of
+    /// the cell commits. In <see cref="DataListEditMode.Row"/> mode every editable cell of the row opens; Enter or Save commits the row, Escape or Cancel drops it. A value is checked by its
+    /// column (<c>ValidateEdit</c>, <c>ValidateEditAsync</c>), then by <see cref="OnCellCommit"/> or <see cref="OnRowCommit"/>; a refused value keeps its editor open with the message,
+    /// tied to the field by <c>aria-invalid</c> and <c>aria-describedby</c>. Cells that cannot be edited say so with <c>aria-readonly</c>. Interactive only.
+    /// </summary>
+    [Parameter] public DataListEditMode EditMode { get; set; }
+
+    /// <summary>Raised when an edited cell commits a new value (<see cref="DataListEditMode.Cell"/>), before the value is written to the row: cancel it or refuse it with a message.</summary>
+    [Parameter] public EventCallback<DataListCellCommitArgs<TItem>> OnCellCommit { get; set; }
+
+    /// <summary>Raised when an edited row commits changed values (<see cref="DataListEditMode.Row"/>), before they are written to the row: cancel them or refuse them with a message.</summary>
+    [Parameter] public EventCallback<DataListRowCommitArgs<TItem>> OnRowCommit { get; set; }
 
     /// <summary>Height in pixels of one row when <see cref="Virtualize"/> is on. Without it, follows <see cref="DataListDensity"/> (36, 44 or 60 px).</summary>
     [Parameter] public float? ItemSize { get; set; }
@@ -527,6 +587,15 @@
     {
         base.OnInitialized();
         Context.AddTable();
+        Context.ColumnRegisteredLate += OnColumnRegisteredLate;
+    }
+
+    // Whether the table drew its header and rows: a column that registers after that (in a column group, in a component of its own) draws them again.
+    private bool _columnsDrawn;
+
+    private void OnColumnRegisteredLate()
+    {
+        if (_columnsDrawn) StateHasChanged();
     }
 
     // Parts that list the columns (a columns panel) render before the columns exist: they hear about a change in the registry once the table has rendered.
@@ -547,6 +616,11 @@
         {
             _keepingFocus = true;
             _ = KeepVirtualFocusAsync();
+        }
+        if (!_gridKeys && GridKeys)
+        {
+            _gridKeys = true;
+            _ = GridNavigationAsync();
         }
         var signature = string.Join('|', Context.Columns.Select(c => $"{c.EffectiveKey}:{c.Visible}:{c.EffectiveTitle}:{c.HasSummary}"));
         if (signature != Context.ColumnsSignature)
@@ -571,11 +645,25 @@
     }
 
     // A row that scrolls out of the window takes the focus it held with it: the browser gives it back when the row returns.
+    // The same call watches the window of Blazor 11's Virtualize, which can stop following a scroll made by a script (see watchVirtualWindow in Klyroo.Table.lib.module.js).
     private async Task KeepVirtualFocusAsync()
     {
         try
         {
             await JS.InvokeVoidAsync("Klyroo.tools.keepVirtualFocus", _root);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
+            // No browser side (a test, a circuit that ended).
+        }
+    }
+
+    // The keys of the grid mode are handled in the browser (no round trip per key): the root listens once, whatever table it holds later.
+    private async Task GridNavigationAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("Klyroo.tools.gridNavigation", _root);
         }
         catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
         {
@@ -649,6 +737,7 @@
         Context.SetTableGroupBy(null);
         Context.SetRowSummary(false, false, false);
         Context.RemoveTable();
+        Context.ColumnRegisteredLate -= OnColumnRegisteredLate;
         Context.SetTableVirtualized(false, null);
         base.Dispose();
     }
@@ -991,6 +1080,281 @@
             }
         </text>;
 
+    // The header cells before the columns (the detail toggle and the selection box) and after them (the row actions): with column groups they span every header row.
+    private RenderFragment LeadingHeaders(bool detailing, bool selecting, bool pinStart, int? rowSpan) =>
+        @<text>
+            @if (detailing)
+            {
+                @* Read by assistive technology only: the cells hold a button that names itself. *@
+                <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)" data-key="detail"><span class="sr-only">@ToolsMessages.DetailColumn</span></th>
+            }
+            @if (selecting)
+            {
+                @* The box of the header is named by itself: the cell has no text. *@
+                <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)" data-key="select"><DataListSelectAll TItem="TItem" /></th>
+            }
+        </text>;
+
+    private bool EditOn => EditMode != DataListEditMode.None && Context.IsInteractive && !Context.SummaryViewActive;
+
+    private string? EditAttr => EditOn ? (EditMode == DataListEditMode.Row ? "row" : "cell") : null;
+
+    // The row being edited draws again at each change of its editors; the other rows keep the revision of the table.
+    private int RowRevision(RowEntry row) => _editRow is not null && Equals(row.Key, _editRow) ? unchecked(Revision * 31 + _editVersion + 1) : unchecked(Revision * 31);
+
+    private bool CanEdit(RowEntry row, View column) => EditOn && column.Key is not null && column.Source is { } source && source.CanEditItem(row.Item);
+
+    // An editable cell carries the event that opens, commits and cancels its editor; the other cells of an editing table are read only for assistive technology.
+    private IReadOnlyDictionary<string, object>? EditAttributes(RowEntry row, View column)
+    {
+        if (!EditOn) return null;
+        if (!CanEdit(row, column)) return ReadOnlyCell;
+        return new Dictionary<string, object>
+        {
+            ["data-kly-editable"] = "true",
+            ["onklycelledit"] = EventCallback.Factory.Create<KlyCellEditEventArgs>(this, e => OnCellEditAsync(row, column, e)),
+        };
+    }
+
+    private static readonly IReadOnlyDictionary<string, object> ReadOnlyCell = new Dictionary<string, object> { ["aria-readonly"] = "true" };
+
+    private DataListEditCell<TItem>? EditingCell(RowEntry row, View column) =>
+        _editRow is not null && column.Key is { } key && Equals(row.Key, _editRow) && _editCells.TryGetValue(key, out var open) ? open.Cell : null;
+
+    private RenderFragment EditorContent(RowEntry row, View column, DataListEditCell<TItem> edit) =>
+        @<div class="@_slots["cellEditor"]" data-kly-editor data-slot="cell-editor">
+            @column.Source!.Editor(edit, ToolsMessages, FormatCulture)
+            @if (edit.Error is { } error)
+            {
+                <p id="@edit.ErrorId" role="alert" class="@_slots["cellEditError"]" data-slot="cell-edit-error">@error</p>
+            }
+            @if (EditMode == DataListEditMode.Row && LastEditableKey == column.Key)
+            {
+                @if (_editRowError is { } rowError)
+                {
+                    <p role="alert" class="@_slots["cellEditError"]" data-slot="row-edit-error">@rowError</p>
+                }
+                <div class="@_slots["rowEditActions"]" data-slot="row-edit-actions">
+                    <KlyButton Label="@ToolsMessages.EditSave" Size="KlySize.Xs" OnClick="@(() => CommitEditAsync())" data-slot="row-edit-save" />
+                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
+                </div>
+            }
+        </div>;
+
+    private string? LastEditableKey => _editCells.Count == 0 ? null : _editCells.Values.MaxBy(c => _editOrder.IndexOf(c.Cell.Key)).Cell.Key;
+
+    private readonly List<string> _editOrder = [];
+
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(KlyCellEditEventArgs))]
+    private async Task OnCellEditAsync(RowEntry row, View column, KlyCellEditEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case "start":
+                if (_editRow is not null && Equals(row.Key, _editRow) && (EditMode == DataListEditMode.Row || _editCells.ContainsKey(column.Key!))) return;
+                // Another cell or row is open: it commits first, and stays open when its value is refused.
+                if (_editRow is not null && !await CommitEditAsync()) return;
+                BeginEdit(row, column);
+                break;
+            case "commit":
+                await CommitEditAsync();
+                break;
+            case "cancel":
+                CancelEdit();
+                break;
+        }
+    }
+
+    private void BeginEdit(RowEntry row, View column)
+    {
+        _editCells.Clear();
+        _editOrder.Clear();
+        _editRowError = null;
+        _editRow = row.Key;
+        _editItem = row.Item;
+        var columns = EditMode == DataListEditMode.Row ? Columns().Where(c => CanEdit(row, c)).ToList() : [column];
+        foreach (var c in columns)
+        {
+            var source = c.Source!;
+            var cell = new DataListEditCell<TItem>(this, row.Item, c.Key!, c.Title, $"{_editPrefix}-{++_editIds}", source.ReadEditValue(row.Item), () => CommitEditAsync(), CancelEdit, EditorChanged);
+            _editCells[c.Key!] = (source, cell);
+            _editOrder.Add(c.Key!);
+        }
+        _editVersion++;
+        StateHasChanged();
+    }
+
+    private void EditorChanged()
+    {
+        _editVersion++;
+        StateHasChanged();
+    }
+
+    private void CancelEdit()
+    {
+        if (_editRow is null) return;
+        EndEdit();
+    }
+
+    private void EndEdit()
+    {
+        _editRow = null;
+        _editItem = default!;
+        _editCells.Clear();
+        _editOrder.Clear();
+        _editRowError = null;
+        _editVersion++;
+        StateHasChanged();
+    }
+
+    // Checks the open cells, asks the app, writes the values and closes the editors. False when a value was refused: the editors stay open with the messages.
+    private async Task<bool> CommitEditAsync()
+    {
+        if (_editRow is null) return true;
+        if (_committing) return false;
+        _committing = true;
+        try
+        {
+            var item = _editItem;
+            var refused = false;
+            foreach (var (column, cell) in _editCells.Values)
+            {
+                cell.Error = cell.Unreadable is not null ? ToolsMessages.EditInvalidValue : await column.CheckEditAsync(item, cell.Draft, Context.LifetimeToken);
+                refused |= cell.Error is not null;
+            }
+            _editRowError = null;
+            if (refused)
+            {
+                EditorChanged();
+                return false;
+            }
+            var changed = _editCells.Values.Where(c => !Equals(c.Cell.Original, c.Cell.Draft)).ToList();
+            if (changed.Count > 0)
+            {
+                bool cancel;
+                if (EditMode == DataListEditMode.Row)
+                {
+                    var args = new DataListRowCommitArgs<TItem>(Context, item,
+                        _editCells.Values.ToDictionary(c => c.Cell.Key, c => c.Cell.Original, StringComparer.Ordinal),
+                        _editCells.Values.ToDictionary(c => c.Cell.Key, c => c.Cell.Draft, StringComparer.Ordinal));
+                    await OnRowCommit.InvokeAsync(args);
+                    if (args.Error is { } error)
+                    {
+                        _editRowError = error;
+                        EditorChanged();
+                        return false;
+                    }
+                    cancel = args.Cancel;
+                }
+                else
+                {
+                    var (column, cell) = changed[0];
+                    var args = new DataListCellCommitArgs<TItem>(Context, item, cell.Key, cell.Original, cell.Draft);
+                    await OnCellCommit.InvokeAsync(args);
+                    if (args.Error is { } error)
+                    {
+                        cell.Error = error;
+                        EditorChanged();
+                        return false;
+                    }
+                    cancel = args.Cancel;
+                }
+                if (!cancel)
+                {
+                    foreach (var (column, cell) in changed)
+                    {
+                        try
+                        {
+                            column.TryWriteEditValue(item, cell.Draft);
+                        }
+                        catch (NullReferenceException)
+                        {
+                            // A null along the path of the property: nothing to write to.
+                        }
+                    }
+                }
+            }
+            EndEdit();
+            return true;
+        }
+        finally
+        {
+            _committing = false;
+        }
+    }
+
+    // The filter row: a field under each column whose key names a filter of the schema with an editor, empty cells elsewhere.
+    private RenderFragment FilterCells(List<View> columns, bool detailing, bool selecting, bool acting, bool pinStart, bool pinEnd, int? rowIndex) =>
+        @<tr class="@($"{_slots["tr"]} {_slots["filterRow"]}".Trim())" data-slot="filter-row" aria-rowindex="@rowIndex">
+            @if (detailing)
+            {
+                <td class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)"></td>
+            }
+            @if (selecting)
+            {
+                <td class="@SelectClass("th", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)"></td>
+            }
+            @foreach (var column in columns)
+            {
+                var col = column;
+                var filtered = col.Key is { } key && (col.Source?.FilterRow ?? true) && Context.FilterOf(key) is { } filter && DataListContext<TItem>.HasEditor(filter);
+                <td class="@($"{HeaderClass(col)} {_slots["filterRowCell"]}".Trim())" style="@CellStyle(col)" data-pinned="@PinAttr(col)" data-key="@col.Key" headers="@col.Headers">
+                    @if (filtered)
+                    {
+                        <DataListFilterCell TItem="TItem" @key="col.Key" Key="@(col.Key!)" Label="@(Context.FilterLabel(col.Key!))" Template="@col.Source?.FilterTemplate" Ui="Ui" />
+                    }
+                </td>
+            }
+            @if (acting)
+            {
+                <td class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)"></td>
+            }
+        </tr>;
+
+    // The header is read by assistive technology only: the cells hold buttons that name themselves.
+    private RenderFragment ActionsHeader(bool pinEnd, int? rowSpan) =>
+        @<th scope="col" rowspan="@rowSpan" class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)" data-key="actions"><span class="sr-only">@ToolsMessages.ActionsMenu</span></th>;
+
+    // The header cell of a column: its title or sort button, its menu and its resize handle. Under column groups it has an id (named by the headers of its cells) and spans the rows of the levels it has no group for.
+    private RenderFragment ColumnHeader(View col, bool resizing, int? rowSpan, string? id)
+    {
+        var menuItems = (col.Source?.HeaderMenu ?? HeaderMenu) && Context.IsInteractive ? BuildHeaderMenuItems(col) : null;
+        return @<text>
+        <th scope="col" rowspan="@rowSpan" id="@id" class="@HeaderClass(col)" style="@CellStyle(col)" data-pinned="@PinAttr(col)" aria-sort="@AriaSort(col)" data-key="@col.Key">
+            @if (menuItems is { Count: > 0 })
+            {
+                <div class="@_slots["headerCell"]" data-slot="header-cell">
+                    @Header(col)
+                    <div class="@_slots["headerMenu"]" data-slot="header-menu" data-col-key="@col.Key">
+                        <KlyDropdownMenu Items="menuItems" OnSelect="@(item => OnHeaderMenuSelect(col, item))" Placement="KlyPlacement.BottomEnd">
+                            <button type="button" class="@_slots["headerMenuTrigger"]" data-slot="header-menu-trigger" data-col-key="@col.Key"
+                                    aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMenuOpen, col.Title)">
+                                @RenderIcon("ellipsis", "size-3.5 shrink-0")
+                            </button>
+                        </KlyDropdownMenu>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @Header(col)
+            }
+            @if (resizing && col.Resizable && col.Key is not null)
+            {
+                @* A separator the keyboard and the pointer both move (js/column-resize.js): the width is changed in the browser and reported once, as the value of kly-change. *@
+                <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnResize, col.Title)"
+                     aria-valuemin="@col.MinWidth" aria-valuemax="@col.MaxWidth" aria-valuenow="@(col.Width ?? col.DeclaredWidth)"
+                     aria-valuetext="@((col.Width ?? col.DeclaredWidth) is { } known ? string.Format(FormatCulture, ToolsMessages.ColumnWidthPixels, known) : null)"
+                     class="@_slots["colResize"]" data-slot="col-resize" data-col-key="@col.Key" data-min-width="@col.MinWidth" data-max-width="@col.MaxWidth"
+                     data-default-width="@col.DeclaredWidth" data-value-text="@ToolsMessages.ColumnWidthPixels"
+                     @onklychange="@(e => OnResizeReported(col, e))" @onklychange:stopPropagation="true"></div>
+            }
+        </th>
+        </text>;
+    }
+
     private RenderFragment Cells(RowEntry row, bool selecting, bool acting, bool detailing, List<View> columns, bool pinStart, bool pinEnd) =>
         @<text>
             @if (detailing)
@@ -1025,7 +1389,7 @@
                 if (i == 0 && row.TreeNode is { } treeNode)
                 {
                     var expanded = treeNode.HasChildren && Context.IsNodeExpanded(treeNode);
-                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" data-tree-depth="@treeNode.Depth">
+                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers" data-tree-depth="@treeNode.Depth">
                         <div class="@_slots["treeCell"]" data-slot="tree-cell" data-depth="@treeNode.Depth">
                             @foreach (var cont in treeNode.AncestorContinuations)
                             {
@@ -1059,8 +1423,15 @@
                 }
                 else
                 {
-                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)">
-                        @Cell(column, row.Item)
+                    <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers" @attributes="EditAttributes(row, column)">
+                        @if (EditingCell(row, column) is { } edit)
+                        {
+                            @EditorContent(row, column, edit)
+                        }
+                        else
+                        {
+                            @Cell(column, row.Item)
+                        }
                         @if (i == linkColumn)
                         {
                             @RowLink(row)
@@ -1097,7 +1468,17 @@
     }
 
     // The rows with a key each: the row key of the schema, else the identity of the row (the reference). A schema whose keys repeat (a data error) falls back to the identity of the rows, and a row that is itself listed twice to its position.
-    private List<RowEntry> RowEntries() => BuildRowEntries(Context.Rows);
+    private List<RowEntry> RowEntries()
+    {
+        var rows = Context.Rows;
+        if (_rowEntries is { } kept && ReferenceEquals(kept.Rows, rows) && kept.Render == _parentRenders) return kept.Entries;
+        var entries = BuildRowEntries(rows);
+        _rowEntries = (rows, _parentRenders, entries);
+        return entries;
+    }
+
+    /// <summary>How many times the rows were given their keys; read by tests.</summary>
+    internal int RowEntryBuilds { get; private set; }
 
     private List<RowEntry> TreeRowEntries()
     {
@@ -1131,6 +1512,7 @@
 
     private List<RowEntry> BuildRowEntries(IReadOnlyList<TItem> rows)
     {
+        RowEntryBuilds++;
         var schema = Context.Schema;
         var entries = new List<RowEntry>(rows.Count);
         if (schema is { HasRowKey: true })
@@ -1172,7 +1554,75 @@
         int MinWidth,
         int MaxWidth,
         bool Resizable,
-        string? PinOffset);
+        string? PinOffset,
+        IReadOnlyList<KlyDataListColumnGroup<TItem>>? Groups = null,
+        string? Headers = null);
+
+    // A cell of a header with column groups: a group over the adjacent columns First to Last, or the header of the column First.
+    private sealed record HeaderSlot(View First, View Last, KlyDataListColumnGroup<TItem>? Group, int ColSpan, int RowSpan, string Id);
+
+    // The rows of a header with column groups (KlyDataListColumnGroup), from the outermost level of groups to the row of the columns; null without groups, so the header stays one row.
+    // A group spans the adjacent columns that share it and the same pin edge (a pinned run sticks with its columns); a column with fewer levels of groups spans the rows below its last group.
+    // The ids of the cells over each column go to the headers attribute of its body cells (View.Headers).
+    private List<List<HeaderSlot>>? HeaderLayout(List<View> columns)
+    {
+        var depth = 0;
+        foreach (var column in columns) depth = Math.Max(depth, column.Groups?.Count ?? 0);
+        if (depth == 0) return null;
+        var headers = new List<string>[columns.Count];
+        for (var i = 0; i < columns.Count; i++) headers[i] = [];
+        var rows = new List<List<HeaderSlot>>(depth + 1);
+        for (var level = 0; level <= depth; level++)
+        {
+            var row = new List<HeaderSlot>();
+            for (var i = 0; i < columns.Count;)
+            {
+                var groups = columns[i].Groups ?? [];
+                if (groups.Count > level)
+                {
+                    var group = groups[level];
+                    var end = i + 1;
+                    while (end < columns.Count && columns[end].Groups is { } next && next.Count > level && ReferenceEquals(next[level], group) && columns[end].Pinned == columns[i].Pinned) end++;
+                    var id = $"{_headId}-g{level}-{i}";
+                    row.Add(new HeaderSlot(columns[i], columns[end - 1], group, end - i, 1, id));
+                    for (var k = i; k < end; k++) headers[k].Add(id);
+                    i = end;
+                    continue;
+                }
+                if (groups.Count == level)
+                {
+                    var id = $"{_headId}-c{i}";
+                    row.Add(new HeaderSlot(columns[i], columns[i], null, 1, depth + 1 - level, id));
+                    headers[i].Add(id);
+                }
+                i++;
+            }
+            rows.Add(row);
+        }
+        for (var i = 0; i < columns.Count; i++) columns[i] = columns[i] with { Headers = string.Join(' ', headers[i]) };
+        return rows;
+    }
+
+    private string GroupHeaderClass(HeaderSlot slot)
+    {
+        var pin = slot.First.Pinned switch
+        {
+            DataListPin.Start => _slots["thPinnedStart"],
+            DataListPin.End => _slots["thPinnedEnd"],
+            _ => "",
+        };
+        return $"{_slots["th"]} {AlignClass(slot.Group!.Align, "th")} {_slots["thGroup"]} {pin} {slot.Group.Class}".Trim();
+    }
+
+    // A pinned group sticks where its first column does (its last one for the end edge).
+    private static string? GroupHeaderStyle(HeaderSlot slot) => slot.First.Pinned switch
+    {
+        DataListPin.Start => $"inset-inline-start:{slot.First.PinOffset}",
+        DataListPin.End => $"inset-inline-end:{slot.Last.PinOffset}",
+        _ => null,
+    };
+
+    private static RenderFragment GroupTitle(KlyDataListColumnGroup<TItem> group) => builder => builder.AddContent(0, group.Title);
 
     // The leading columns (the detail toggle and the selection box) are 2.5rem wide each (the w-10 of their slot): a column pinned to the start sticks after them.
 
@@ -1222,7 +1672,7 @@
                 var min = Math.Max(DataListColumnPreferences.MinAllowedWidth, c.MinWidth);
                 var max = Math.Clamp(c.MaxWidth, min, DataListColumnPreferences.MaxAllowedWidth);
                 int? declared = c.Width is { } w ? Math.Clamp(w, min, max) : pins[i] != DataListPin.None ? Math.Clamp(KlyDataList<TItem>.DefaultPinnedWidth, min, max) : null;
-                views.Add(new View(c, key, c.ResolvedTitle, c.Align, sortable, c.Class, pins[i], widths[i], declared, min, max, c.Resizable, offsets[i]));
+                views.Add(new View(c, key, c.ResolvedTitle, c.Align, sortable, c.Class, pins[i], widths[i], declared, min, max, c.Resizable, offsets[i], c.Groups is { Count: > 0 } groups ? groups : null));
             }
             return views;
         }
@@ -1321,7 +1771,7 @@
         var hasAsync = column.Key is not null && _resolvedSummaries.TryGetValue(scope, out var map) && map.TryGetValue(column.Key, out rawValue);
         if (!hasAsync && src is not null)
         {
-            rawValue = src.ComputeSummary(scopeRows, Context.Schema, FormatCulture);
+            rawValue = SummaryOf(src, scope, scopeRows);
         }
         var formatted = src is not null
             ? src.FormatSummaryValue(rawValue, FormatCulture, ToolsMessages)
@@ -1345,6 +1795,22 @@
             builder.AddContent(3, formatted);
         }
     };
+
+    // The value of a footer cell, computed once for the rows of its scope.
+    private DataListSummaryValue SummaryOf(KlyDataListColumnBase<TItem> column, DataListSummaryScope scope, IReadOnlyList<TItem> rows)
+    {
+        var culture = FormatCulture;
+        if (_summaryValuesRender != _parentRenders || !Equals(_summaryValuesCulture, culture))
+        {
+            _summaryValues.Clear();
+            _summaryValuesRender = _parentRenders;
+            _summaryValuesCulture = culture;
+        }
+        if (_summaryValues.TryGetValue((scope, column), out var kept) && ReferenceEquals(kept.Rows, rows)) return kept.Value;
+        var value = column.ComputeSummary(rows, Context.Schema, culture);
+        _summaryValues[(scope, column)] = (rows, value);
+        return value;
+    }
 
     private void SyncSummarySelectionSubscription()
     {

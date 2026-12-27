@@ -605,7 +605,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         if (_filter!.MaxRangeDays is { } max && IsRange)
         {
             var hint = TableSupport.NewLabel(12, KlyTheme.TextMuted);
-            hint.Text = TableSupport.Format(messages.FilterMaxRangeDays, max);
+            hint.Text = TableSupport.Format(max == 1 ? messages.FilterMaxRangeOneDay : messages.FilterMaxRangeDays, max);
             root.Children.Add(hint);
         }
     }

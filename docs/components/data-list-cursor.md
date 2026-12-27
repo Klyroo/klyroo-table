@@ -147,6 +147,60 @@ PagingMode=Cursor and Virtualize=true work together, with the automatic loader: 
 }
 ```
 
+### Go back a page
+
+BackwardPaging=true lets a list paged by cursor go back: opened at a later page, from the link above it (a notification or a shared address does the same), the list shows a Previous page control while rows come before the first one on screen. It loads the page before them (DataListPaging.Cursor.Backward in the request) and replaces the rows, and Load more goes on forward from there. The provider here is an API of your own whose cursor is the number of an invoice: it answers the page after a cursor or, backward, the page before it, and fills PreviousCursor and NextCursor. The address holds a page loaded backward under back.cb instead of back.c, so Back and a shared link return to it, and a sort, a filter or Back to start clears both. Statically rendered, Previous page and Load more are links.
+
+```razor demo="DataListCursorBackExample"
+@using System.Globalization
+@using Klyroo.Query
+@inject NavigationManager Navigation
+
+@* BackwardPaging lets a list paged by cursor go back. Open it at a later page (the link below, as a notification would) and Previous page shows the rows before the
+   first one on screen; Load more goes on forward from there. The provider is an API of your own: its cursor is the number of an invoice, the page after it or,
+   backward, the page before it, and it says whether rows come before (PreviousCursor) and after (NextCursor). The address keeps the page under back.c, or back.cb
+   for a page loaded backward, so Back and a shared link return to it. Statically rendered, both controls are links. *@
+<div class="flex w-full flex-col gap-3" data-testid="list-cursor-back">
+    <KlyLink Href="@Navigation.GetUriWithQueryParameter("back.c", "30")" data-testid="list-cursor-back-jump">Open at invoice 31</KlyLink>
+    <KlyDataList TItem="Invoice" Label="Invoices, back and forth" Schema="Schema" Provider="LoadAsync" PagingMode="DataListPagingMode.Cursor" BackwardPaging="true"
+                 UrlKey="back" ResultJson="DemoJson.Default.DataListResultInvoice">
+        <KlyDataListTable Caption="Invoices, back and forth">
+            <KlyDataListFieldColumn Field="id" Title="No." Align="DataListAlign.End" />
+            <KlyDataListFieldColumn Field="customer" />
+            <KlyDataListFieldColumn Field="amount" Align="DataListAlign.End" Format="C2" />
+        </KlyDataListTable>
+        <KlyDataListInfiniteLoader Auto="false" ShowEnd="true" />
+    </KlyDataList>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<Invoice> Invoices = InvoiceData.All[..60];
+
+    private static readonly DataListSchema<Invoice> Schema = DataListSchema.For<Invoice>(s => s
+        .RowKey(i => i.Id)
+        .RowLabel(i => $"Invoice {i.Id}")
+        .Field(i => i.Id)
+        .Field(i => i.Customer)
+        .Field(i => i.Amount)
+        .DefaultPageSize(10));
+
+    private static ValueTask<DataListResult<Invoice>> LoadAsync(DataListRequest request, CancellationToken cancellationToken)
+    {
+        var paging = (DataListPaging.Cursor)request.Paging;
+        static int Number(string cursor) => int.Parse(cursor, CultureInfo.InvariantCulture);
+        // Backward: the last rows before the cursor (FromEnd without a cursor: the last page). Forward: the first rows after it.
+        List<Invoice> page = paging.FromEnd || paging.Before is not null
+            ? [.. Invoices.Where(i => paging.Before is null || i.Id < Number(paging.Before)).TakeLast(paging.Take)]
+            : [.. Invoices.Where(i => paging.After is null || i.Id > Number(paging.After)).Take(paging.Take)];
+        string? Cursor(Invoice? row) => row?.Id.ToString(CultureInfo.InvariantCulture);
+        return ValueTask.FromResult(new DataListResult<Invoice>(page, NextCursor: page.Count > 0 && page[^1].Id < Invoices[^1].Id ? Cursor(page[^1]) : null)
+        {
+            PreviousCursor = page.Count > 0 && page[0].Id > Invoices[0].Id ? Cursor(page[0]) : null,
+        });
+    }
+}
+```
+
 ## API
 
 ### `KlyDataListInfiniteLoader<TItem>`
@@ -281,8 +335,18 @@ Cursor paging: loads the next page when the user scrolls near the end of the lis
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |

@@ -18,6 +18,12 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     // The list: columns register with it, not with a table, so a columns panel can see them.
     [CascadingParameter] private DataListContext<TItem>? Context { get; set; }
 
+    // The KlyDataListColumnGroup the column is placed in, if any.
+    [CascadingParameter] private KlyDataListColumnGroup<TItem>? ColumnGroup { get; set; }
+
+    /// <summary>The groups of the column (<see cref="KlyDataListColumnGroup{TItem}"/>), from the outermost; empty outside any group.</summary>
+    internal IReadOnlyList<KlyDataListColumnGroup<TItem>> Groups => KlyDataListColumnGroup<TItem>.Chain(ColumnGroup);
+
     /// <summary>
     /// The key of the column, and of the schema field its header sorts by. A <see cref="KlyDataListColumn{TItem, TValue}"/> takes the member path of its <c>Property</c> in camel case when it has none (<c>name</c>, <c>department.name</c>),
     /// a <see cref="KlyDataListFieldColumn{TItem}"/> its field, and a <see cref="KlyDataListTemplateColumn{TItem}"/> needs one to sort.
@@ -102,6 +108,15 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     /// <summary>Overrides <see cref="KlyDataListTable{TItem}.HeaderMenu"/> for this column: <see langword="true"/> shows the header actions menu (sort, pin, hide), <see langword="false"/> omits it.</summary>
     [Parameter] public bool? HeaderMenu { get; set; }
 
+    /// <summary>
+    /// Whether the filter row of the table (<see cref="KlyDataListTable{TItem}.FilterRow"/>) draws a field under this column (<see langword="true"/> by default). The column needs a key that names a
+    /// filter of the schema; a column without one gets an empty cell.
+    /// </summary>
+    [Parameter] public bool FilterRow { get; set; } = true;
+
+    /// <summary>Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it (<see cref="DataListFilterCellContext{TItem}.Apply"/>).</summary>
+    [Parameter] public RenderFragment<DataListFilterCellContext<TItem>>? FilterTemplate { get; set; }
+
     internal bool HasSummary => Summary != DataListSummaryKind.None || HasCustomSummary || SummaryTemplate is not null;
 
     /// <summary>The key of the column: <see cref="Key"/>, or what its kind derives it from.</summary>
@@ -135,6 +150,12 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     /// <summary>The CSV cell of a row: the text, and whether the value is a number, date, time, GUID or boolean (the type writes its text, so a CSV export does not guard it against a formula). For a column declared <see cref="object"/> the runtime value decides.</summary>
     internal abstract DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture);
 
+    /// <summary>
+    /// Reads the typed value of a cell for an .xlsx export (a number stays a number, a date a date). It is made for one export: a column that reads a field of the schema learns the type of the
+    /// field from its first value.
+    /// </summary>
+    internal abstract Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema);
+
     /// <summary>The summary of the column over <paramref name="rows"/>: the custom aggregation, or the <see cref="Summary"/> kind. Empty when there is none.</summary>
     internal virtual DataListSummaryValue ComputeSummary(IReadOnlyList<TItem> rows, DataListSchema<TItem>? schema, CultureInfo culture)
     {
@@ -151,7 +172,9 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
         }
         Validate();
         _registeredWith = Context;
-        _index ??= Context.NextColumnIndex();
+        // A column of a group takes its place inside the place of the group, which the group took among its siblings when it was created: the columns of a group register
+        // when the group renders, after the columns that follow it in the markup.
+        _position ??= ColumnGroup is { } group ? [.. group.Position, group.NextChildIndex()] : [Context.NextColumnIndex()];
         Context.AddColumn(this);
     }
 
@@ -159,9 +182,10 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     private protected abstract void Validate();
 
     private DataListContext<TItem>? _registeredWith;
-    private int? _index;
+    private int[]? _position;
 
-    internal int RegistrationIndex => _index ?? int.MaxValue;
+    // Where the column first rendered: its index among the columns and groups of the table, after the indexes of its groups. Compared item by item.
+    internal IReadOnlyList<int> RegistrationPosition => _position ?? [int.MaxValue];
 
     // The table reads the values of its columns when it renders, after them: a column never renders by itself.
     /// <inheritdoc />
@@ -193,6 +217,17 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
         }
         return DataListSummaryCalculator.FormatNumber(number, !string.IsNullOrEmpty(SummaryFormat) ? SummaryFormat : Format, culture);
     }
+
+    // Editing (KlyDataListTable.EditMode): a column that can edit says so for each row, reads the value its editor starts from, draws the editor, checks and writes the value.
+    internal virtual bool CanEditItem(TItem item) => false;
+
+    internal virtual object? ReadEditValue(TItem item) => null;
+
+    internal virtual RenderFragment? Editor(DataListEditCell<TItem> cell, KlyToolsMessages messages, CultureInfo culture) => null;
+
+    internal virtual ValueTask<string?> CheckEditAsync(TItem item, object? value, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
+
+    internal virtual bool TryWriteEditValue(TItem item, object? value) => false;
 
     /// <summary>Takes the column out of its table.</summary>
     public void Dispose() => _registeredWith?.RemoveColumn(this);

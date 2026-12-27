@@ -68,7 +68,7 @@ public sealed partial class DataListContext<TItem>
                 ? (DataListSort[])[new DataListSort(key)]
                 : current == false ? (DataListSort[])[new DataListSort(key, true)] : _schema?.DefaultSort ?? [];
         }
-        return state with { Sort = next, Page = 1, Cursor = null };
+        return state with { Sort = next, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with <paramref name="key"/> added to the end of the sort in the given direction, or turned to that direction in place when it is already sorted. First page.</summary>
@@ -81,20 +81,20 @@ public sealed partial class DataListContext<TItem>
         IReadOnlyList<DataListSort> next = SortDirectionIn(sort, key) is null
             ? (DataListSort[])[.. sort, new DataListSort(key, descending)]
             : (DataListSort[])[.. sort.Select(s => s.Key == key ? s with { Descending = descending } : s)];
-        return state with { Sort = next, Page = 1, Cursor = null };
+        return state with { Sort = next, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state without <paramref name="key"/> in its sort (the default sort when nothing else is left). First page.</summary>
     /// <param name="state">The state to start from.</param>
     /// <param name="key">The key of the sortable field.</param>
     public DataListState RemoveSort(DataListState state, string key) =>
-        state with { Sort = (DataListSort[])[.. SortOf(state).Where(s => s.Key != key)], Page = 1, Cursor = null };
+        state with { Sort = (DataListSort[])[.. SortOf(state).Where(s => s.Key != key)], Page = 1, Cursor = null, Before = null };
 
     /// <summary>The state with the direction of <paramref name="key"/> reversed, in the same place of the sort. First page.</summary>
     /// <param name="state">The state to start from.</param>
     /// <param name="key">The key of the sortable field.</param>
     public DataListState ReverseSort(DataListState state, string key) =>
-        state with { Sort = (DataListSort[])[.. SortOf(state).Select(s => s.Key == key ? s with { Descending = !s.Descending } : s)], Page = 1, Cursor = null };
+        state with { Sort = (DataListSort[])[.. SortOf(state).Select(s => s.Key == key ? s with { Descending = !s.Descending } : s)], Page = 1, Cursor = null, Before = null };
 
     /// <summary>The state with <paramref name="key"/> moved <paramref name="offset"/> places in the sort (negative is earlier), kept inside the list. First page.</summary>
     /// <param name="state">The state to start from.</param>
@@ -109,7 +109,7 @@ public sealed partial class DataListContext<TItem>
         var entry = sort[from];
         sort.RemoveAt(from);
         sort.Insert(to, entry);
-        return state with { Sort = sort, Page = 1, Cursor = null };
+        return state with { Sort = sort, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with <paramref name="key"/> sorted in the given direction, on the first page.</summary>
@@ -117,12 +117,12 @@ public sealed partial class DataListContext<TItem>
     /// <param name="key">The key of the sortable field.</param>
     /// <param name="descending">The direction.</param>
     public DataListState WithSort(DataListState state, string key, bool descending = false) =>
-        state with { Sort = (DataListSort[])[new DataListSort(key, descending)], Page = 1, Cursor = null };
+        state with { Sort = (DataListSort[])[new DataListSort(key, descending)], Page = 1, Cursor = null, Before = null };
 
     /// <summary>The state with the sort restored to the schema's default sort (or no sort when the schema has none), on the first page.</summary>
     /// <param name="state">The state to start from.</param>
     public DataListState ClearSort(DataListState state) =>
-        state with { Sort = _schema?.DefaultSort ?? [], Page = 1, Cursor = null };
+        state with { Sort = _schema?.DefaultSort ?? [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>Whether the active sort of <paramref name="state"/> equals the schema's default sort.</summary>
     /// <param name="state">The state to look at.</param>

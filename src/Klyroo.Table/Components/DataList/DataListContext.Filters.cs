@@ -98,12 +98,14 @@ public sealed partial class DataListContext<TItem>
             _countAttempts.Clear();
             _valueCountsFor = loaded;
         }
+        // The counts this call adds belong to this scope: one that started over meanwhile (another search loaded, and another call counted under it) does not take them.
+        var scope = _valueCountsFor;
         var missing = values.Distinct(StringComparer.Ordinal).Where(v => !(_valueCounts.TryGetValue(key, out var m) && m.ContainsKey(v)) && _countAttempts.Add((key, v))).ToList();
         if (missing.Count == 0) return;
         try
         {
             var facet = await controller.LoadFacetValuesAsync(key, missing, cancellationToken).ConfigureAwait(true);
-            if (facet is null || !CountsHold)
+            if (facet is null || !ReferenceEquals(scope, _valueCountsFor) || !CountsHold)
             {
                 foreach (var v in missing) _countAttempts.Remove((key, v));
                 return;
@@ -270,11 +272,11 @@ public sealed partial class DataListContext<TItem>
             }
         }
         if (rule is not null && !placed) filters.Add(rule);
-        return state with { Filters = filters, Page = 1, Cursor = null };
+        return state with { Filters = filters, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with every filter taken off (the search, sort and page size stay), on the first page.</summary>
-    internal static DataListState WithoutFilters(DataListState state) => state with { Filters = [], Page = 1, Cursor = null };
+    internal static DataListState WithoutFilters(DataListState state) => state with { Filters = [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>Applies a rule (or takes the filter off with <see langword="null"/>) to the state: written to the URL with <paramref name="history"/> and back on page 1.</summary>
     internal void ApplyFilter(string key, FilterRule? rule, QueryHistory history = QueryHistory.Push) =>

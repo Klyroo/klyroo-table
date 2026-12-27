@@ -3,6 +3,12 @@ namespace Klyroo.Table.Maui.Tests;
 /// <summary>The filter editor and the parts that show it: the tags, the add button and the panel.</summary>
 public class DataListFilterTests
 {
+    /// <summary>Waits until <paramref name="done"/> holds, up to 10 seconds (it then returns and the assertions that follow fail).</summary>
+    private static async Task Until(Func<bool> done)
+    {
+        for (var waited = 0; waited < 10_000 && !done(); waited += 20) await Task.Delay(20, TestContext.Current.CancellationToken);
+    }
+
     private static KlyDataListFilterEditor<Person> Editor(string key, DataListApplyMode mode = DataListApplyMode.Live) => new() { Key = key, ApplyMode = mode };
 
     private static Task<KlyDataList<Person>> With(KlyDataListFilterEditor<Person> editor, int pageSize = 10) =>
@@ -187,6 +193,21 @@ public class DataListFilterTests
         Assert.Equal(new FilterValue.Date(list.Context.Today.AddDays(-6)), preset.From);
     }
 
+    [Theory]
+    [InlineData(1, "At most 1 day")]
+    [InlineData(7, "At most 7 days")]
+    public async Task The_hint_of_a_limited_range_counts_its_days(int days, string hint)
+    {
+        var editor = new KlyDataListFilterEditor<Person> { Key = "when" };
+        var schema = DataListSchema.For<Person>(s => s
+            .RowKey(p => p.Id)
+            .Field(p => p.Hired, f => f.Key("when").Filter(DataListFilter.Date().WithMaxRangeDays(days))));
+        var list = new KlyDataList<Person> { Schema = schema, Items = TableHarness.People(), Content = new VerticalStackLayout { Children = { editor } } };
+        await list.LoadAsync();
+        editor.SetOperatorTo(FilterOperator.Between);
+        Assert.Contains(((Layout)editor.Content!).Children.OfType<Label>(), l => l.Text == hint);
+    }
+
     [Fact]
     public async Task A_date_picker_reports_its_day_to_the_editor()
     {
@@ -308,13 +329,14 @@ public class DataListFilterTests
         var editor = Editor("team");
         var list = new KlyDataList<Person> { Schema = schema, Items = TableHarness.People(), Content = new VerticalStackLayout { Children = { editor } } };
         await list.LoadAsync();
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        await Until(() => editor.OptionBoxes.Count == 2);
         Assert.Equal(["BACKEND", "FRONTEND"], editor.OptionBoxes.Select(b => b.Text));
         Assert.Equal(new DataListOptionsRequest("", 0, 2, null), requests[0]);
         editor.SetOption("Backend", true);
         Assert.Equal("BACKEND", list.Context.OptionLabelOf("team", "Backend"));
         editor.SearchInput!.Text = "inf";
-        await Task.Delay(600, TestContext.Current.CancellationToken);
+        // The search waits for a pause in the typing (300 ms): the wait below is a budget, not a bound (a loaded machine needs more than 600 ms).
+        await Until(() => editor.OptionBoxes.Any(b => b.Text == "INFRA"));
         Assert.Contains(requests, r => r.Search == "inf");
         Assert.Contains(editor.OptionBoxes, b => b.Text == "INFRA");
         Assert.Contains(editor.OptionBoxes, b => b.Text == "BACKEND" && b.IsChecked);

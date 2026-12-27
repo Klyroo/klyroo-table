@@ -79,9 +79,9 @@
                                 <div class="@_slots["grid"]" data-slot="grid" aria-busy="@(Context.IsLoading ? "true" : null)">
                                     @foreach (var row in grp.Entries)
                                     {
-                                        <article @key="row.Key" class="@_slots["gridCard"]" data-slot="grid-card" data-key="@row.Key" data-group-key="@grp.Group.Key">
+                                        <DataListCardView TItem="TItem" @key="row.Key" Item="row.Item" Revision="@CardRevision(selecting)" Class="@_slots["gridCard"]" Key="row.Key" GroupKey="@grp.Group.Key">
                                             @CardInner(row, selecting, acting)
-                                        </article>
+                                        </DataListCardView>
                                     }
                                 </div>
                             }
@@ -93,9 +93,9 @@
                     <div class="@_slots["grid"]" data-slot="grid" aria-busy="@(Context.IsLoading ? "true" : null)">
                         @foreach (var row in entries!)
                         {
-                            <article @key="row.Key" class="@_slots["gridCard"]" data-slot="grid-card" data-key="@row.Key">
+                            <DataListCardView TItem="TItem" @key="row.Key" Item="row.Item" Revision="@CardRevision(selecting)" Class="@_slots["gridCard"]" Key="row.Key">
                                 @CardInner(row, selecting, acting)
-                            </article>
+                            </DataListCardView>
                         }
                     </div>
                 }
@@ -105,6 +105,9 @@
 </Defer>
 
 @code {
+    // The boxes of the cards, the select-all box and the group headers listen to the selection themselves: a ticked box does not render the grid again.
+    internal override bool RendersOnSelection => false;
+
     private SlotSet _slots = default!;
 
     /// <summary>Template for rendering the body of each card in the grid. When <see langword="null"/>, renders the visible columns or schema fields as label/value pairs.</summary>
@@ -156,8 +159,16 @@
         Context.AddGrid();
     }
 
+    // A render caused by the parent (new templates, new parameters) rebuilds the cards; one caused by the list (a flag, a ticked box) rebuilds them only for a new result, a change of the
+    // columns (the default card lists them), or a change of what a card draws around its content (the selection box, the interactive renderer).
+    private int _parentRenders;
+
+    private int CardRevision(bool selecting) =>
+        unchecked(((_parentRenders * 7919 + Context.ResultVersion) * 31 + Context.ColumnsVersion) * 4 + (selecting ? 2 : 0) + (Context.IsInteractive ? 1 : 0));
+
     protected override void OnParametersSet()
     {
+        _parentRenders++;
         Context.SetGridGroupBy(GroupBy);
         var cols = Math.Clamp(Columns, 1, 4).ToString(System.Globalization.CultureInfo.InvariantCulture);
         _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?> { ["gridColumns"] = cols }, Ui, "gridRoot");

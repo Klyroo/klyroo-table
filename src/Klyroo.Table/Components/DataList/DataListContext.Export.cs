@@ -53,7 +53,61 @@ public sealed partial class DataListContext<TItem>
     /// <param name="options">How to write the file.</param>
     public string ExportCsv(DataListExportScope scope, DataListCsvOptions? options = null) => ToCsv(ExportRows(scope), options);
 
-    private sealed record ExportColumn(string Title, Func<TItem, CultureInfo, DataListCsvCell> Cell);
+    /// <summary>
+    /// Writes <paramref name="rows"/> as an Excel workbook (.xlsx) to <paramref name="output"/>: the columns of <see cref="ExportHeaders"/> in the same order, numbers, dates and booleans kept typed
+    /// with the spreadsheet format that matches the <c>Format</c> of their column, text as the table shows it, a bold header that stays in view and filter buttons. The rows stream through: pass the
+    /// rows of <see cref="ExportRows"/>, or the rows your source returns for <see cref="AllResultsRequest"/>.
+    /// </summary>
+    /// <param name="output">Where to write the file (left open). It does not need to seek.</param>
+    /// <param name="rows">The rows to write.</param>
+    /// <param name="options">How to write the workbook. Its culture defaults to the current culture; a component passes the culture of the page.</param>
+    /// <param name="cancellationToken">Stops the export.</param>
+    public ValueTask WriteXlsxAsync(Stream output, IEnumerable<TItem> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return WriteXlsxAsync(output, AsAsync(rows), options, cancellationToken);
+
+        static async IAsyncEnumerable<TItem> AsAsync(IEnumerable<TItem> rows)
+        {
+            foreach (var row in rows) yield return row;
+            await Task.CompletedTask.ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Writes rows as an Excel workbook (.xlsx) as they arrive, from a database query (<c>AsAsyncEnumerable()</c>) or a paged API: see <see cref="WriteXlsxAsync(Stream, IEnumerable{TItem}, DataListXlsxOptions?, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="output">Where to write the file (left open). It does not need to seek.</param>
+    /// <param name="rows">The rows to write.</param>
+    /// <param name="options">How to write the workbook.</param>
+    /// <param name="cancellationToken">Stops the export.</param>
+    public ValueTask WriteXlsxAsync(Stream output, IAsyncEnumerable<TItem> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(rows);
+        options ??= new DataListXlsxOptions();
+        var culture = options.Culture ?? CultureInfo.CurrentCulture;
+        var columns = ExportColumns();
+        var readers = columns.Select(c => c.Value()).ToArray();
+        var cells = Cells(rows, readers, culture, cancellationToken);
+        return DataListXlsx.WriteAsync(output, [.. columns.Select(c => c.Xlsx)], cells, options with { Culture = culture }, cancellationToken);
+
+        static async IAsyncEnumerable<IReadOnlyList<DataListCellValue>> Cells(IAsyncEnumerable<TItem> rows, Func<TItem, CultureInfo, DataListCellValue>[] readers, CultureInfo culture,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (var item in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                var line = new DataListCellValue[readers.Length];
+                for (var i = 0; i < readers.Length; i++) line[i] = readers[i](item, culture);
+                yield return line;
+            }
+        }
+    }
+
+    // The titles of the groups of a column (KlyDataListColumnGroup), from the outermost: the rows of the header of an .xlsx export.
+    private static IReadOnlyList<string> GroupTitles(KlyDataListColumnBase<TItem> column) => column.Groups is { Count: > 0 } groups ? [.. groups.Select(g => g.Title)] : [];
+
+    private sealed record ExportColumn(string Title, Func<TItem, CultureInfo, DataListCsvCell> Cell, Func<Func<TItem, CultureInfo, DataListCellValue>> Value, DataListXlsxColumn Xlsx);
 
     private List<ExportColumn> ExportColumns()
     {
@@ -63,12 +117,13 @@ public sealed partial class DataListContext<TItem>
             // A column exports what it reads: its Property or Field, or for a column that only has a template the schema field its key names. The Format of the column applies in every case.
             return [.. _owner.TableColumns()
                 .Where(c => c.CanExport(schema))
-                .Select(c => new ExportColumn(c.ResolvedTitle, (item, culture) => c.ReadCell(item, schema, culture)))];
+                .Select(c => new ExportColumn(c.ResolvedTitle, (item, culture) => c.ReadCell(item, schema, culture), () => c.ValueReader(schema),
+                    new DataListXlsxColumn(c.ResolvedTitle) { Format = c.Format, Width = EffectiveColumnWidth(c) is { } px ? Math.Round(px / 7.0, 1) : null, Groups = GroupTitles(c) }))];
         }
         if (schema is null) return [];
         return [.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => new ExportColumn(DataListText.Humanize(f.Key), (item, culture) =>
         {
             return new DataListCsvCell(schema.FormatField(item, f.Key, null, culture), schema.HasStructuredValueFor(item, f.Key));
-        }))];
+        }, () => new DataListFieldValueReader<TItem>(schema, f.Key, null).Read, new DataListXlsxColumn(DataListText.Humanize(f.Key))))];
     }
 }

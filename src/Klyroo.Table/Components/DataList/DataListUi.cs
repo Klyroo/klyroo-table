@@ -216,10 +216,30 @@ public sealed record DataListUi : ISlotOverrides
     public string? LoadMoreErrorText { get; init; }
     /// <summary>The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot.</summary>
     public string? CursorReset { get; init; }
+    /// <summary>The button that shows the page before the rows on screen, in a list with <c>BackwardPaging</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? CursorPrevious { get; init; }
     /// <summary>The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot.</summary>
     public string? InfiniteEnd { get; init; }
     /// <summary>The live region of the Load more button. Classes given here are merged with the theme classes of the slot.</summary>
     public string? InfiniteStatus { get; init; }
+    /// <summary>The row of filter fields under the header (<see cref="KlyDataListTable{TItem}.FilterRow"/>), added to the classes of <c>tr</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRow { get; init; }
+    /// <summary>A cell of the filter row, added to the classes of <c>th</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowCell { get; init; }
+    /// <summary>The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowField { get; init; }
+    /// <summary>The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowClear { get; init; }
+    /// <summary>The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? FilterRowClearIcon { get; init; }
+    /// <summary>The editor of a cell being edited (<see cref="KlyDataListTable{TItem}.EditMode"/>) and its message. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? CellEditor { get; init; }
+    /// <summary>The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? CellEditError { get; init; }
+    /// <summary>The Save and Cancel buttons of a row being edited (<see cref="DataListEditMode.Row"/>). Classes given here are merged with the theme classes of the slot.</summary>
+    public string? RowEditActions { get; init; }
+    /// <summary>The header cell of a column group (<see cref="KlyDataListColumnGroup{TItem}"/>), added to the classes of <c>th</c>. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? ThGroup { get; init; }
     /// <summary>Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot.</summary>
     public string? ThPinnedStart { get; init; }
     /// <summary>Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot.</summary>
@@ -509,8 +529,18 @@ public sealed record DataListUi : ISlotOverrides
         "loadMoreError" => LoadMoreError,
         "loadMoreErrorText" => LoadMoreErrorText,
         "cursorReset" => CursorReset,
+        "cursorPrevious" => CursorPrevious,
         "infiniteEnd" => InfiniteEnd,
         "infiniteStatus" => InfiniteStatus,
+        "thGroup" => ThGroup,
+        "cellEditor" => CellEditor,
+        "cellEditError" => CellEditError,
+        "rowEditActions" => RowEditActions,
+        "filterRow" => FilterRow,
+        "filterRowCell" => FilterRowCell,
+        "filterRowField" => FilterRowField,
+        "filterRowClear" => FilterRowClear,
+        "filterRowClearIcon" => FilterRowClearIcon,
         "thPinnedStart" => ThPinnedStart,
         "thPinnedEnd" => ThPinnedEnd,
         "tdPinnedStart" => TdPinnedStart,

@@ -24,7 +24,7 @@ internal static partial class ToolsThemes
                 "filterPanel", "filterPanelHeader", "filterPanelTitle", "filterPanelCount", "filterPanelDescription", "filterPanelSection", "filterPanelTrigger", "filterPanelContent", "filterPanelEditor", "filterPanelFooter", "filterPanelEmpty", "filterPanelResults", "filterNativeLabel", "filterNativeInput",
                 "export", "exportMessage", "selectCell", "rowSelected", "rowClickable", "rowLinked", "rowLink", "selectionActions", "selectionBar", "selectionCount", "selectionLive", "selectionScope", "selectionGroup", "actionsDropdown",
                 "rowActionsCell", "rowActions", "rowActionsInline", "rowActionsMenu", "rowActionsPhone", "sheetList", "sheetDivider", "sheetEntry", "sheetHeading", "sheetItem", "sheetReason", "sheetIcon",
-                "infiniteLoader", "loadMoreError", "loadMoreErrorText", "cursorReset", "infiniteEnd", "infiniteStatus",
+                "infiniteLoader", "loadMoreError", "loadMoreErrorText", "cursorReset", "cursorPrevious", "infiniteEnd", "infiniteStatus",
                 "thPinnedStart", "thPinnedEnd", "tdPinnedStart", "tdPinnedEnd", "colResize", "colSized", "columnsAll", "columnsHint", "columnsGrip", "columnsLive", "columnsPinGroup", "columnsSearch",
                 "columnsPanel", "columnsPopover", "columnsContent", "columnsHeader", "columnsTitle", "columnsCount", "columnsList", "columnsItem", "columnsLabel", "columnsActions", "columnsIconBtn", "columnsIconBtnActive",
                 "sortOrder", "sortOrderHeading", "sortOrderList", "sortOrderItem", "sortOrderIndex", "sortOrderControls", "sortOrderButton",
@@ -35,7 +35,9 @@ internal static partial class ToolsThemes
                 "groupRow", "groupCell", "summaryGroupRow", "gridGroup", "gridGroupHeader", "groupHeader", "groupToggle", "groupChevron", "groupChevronExpanded", "groupLabel", "groupSummary",
                 "detailRow", "detailCell", "detailToggle", "treeCell", "treeRailBlank", "treeRailPass", "treeRailBranch", "treeRailLast", "treeToggle", "treeChevron", "treeChevronExpanded", "treeSpacer", "treeContent",
                 "tfoot", "tfootRow", "tfootCell", "tfootCellPinnedStart", "tfootCellPinnedEnd", "tfootLabel",
-                "progressLine", "progressLineBar", "headerCell", "headerMenu", "headerMenuTrigger")
+                "progressLine", "progressLineBar", "headerCell", "headerMenu", "headerMenuTrigger", "thGroup",
+                "filterRow", "filterRowCell", "filterRowField", "filterRowClear", "filterRowClearIcon",
+                "cellEditor", "cellEditError", "rowEditActions")
             .Slot("root", "flex w-full min-w-0 flex-col gap-3")
             .Slot("toolbar", "flex flex-wrap items-center justify-between gap-2")
             .Slot("search", "flex w-full min-w-0 items-center gap-2 sm:max-w-sm")
@@ -62,6 +64,16 @@ internal static partial class ToolsThemes
             .Slot("thStart", "text-start")
             .Slot("thCenter", "text-center")
             .Slot("thEnd", "text-end")
+            .Slot("filterRow", "")
+            .Slot("filterRowCell", "font-normal")
+            .Slot("filterRowField", "flex min-w-32 items-center gap-1")
+            .Slot("filterRowClear", "inline-flex size-7 shrink-0 items-center justify-center rounded-(--klyroo-radius) text-(--klyroo-text-muted) hover:text-(--klyroo-text) " +
+                                    "focus-visible:outline-2 focus-visible:outline-(--klyroo-primary-text)")
+            .Slot("filterRowClearIcon", "size-4 shrink-0")
+            .Slot("cellEditor", "flex min-w-24 flex-col gap-1 whitespace-normal")
+            .Slot("cellEditError", "text-xs text-(--klyroo-error-text)")
+            .Slot("rowEditActions", "flex items-center gap-1")
+            .Slot("thGroup", "border-x border-(--klyroo-border) first:border-s-0 last:border-e-0")
             .Slot("sortButton", "-mx-1 inline-flex items-center gap-1 rounded-(--klyroo-radius) px-1 font-semibold hover:text-(--klyroo-text-muted) " +
                                 "disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-(--klyroo-primary-text)")
             .Slot("sortIcon", "size-4 shrink-0 text-(--klyroo-text-dimmed)")
@@ -163,6 +175,7 @@ internal static partial class ToolsThemes
             .Slot("loadMoreError", "flex flex-wrap items-center justify-center gap-3 rounded-(--klyroo-radius) border border-(--klyroo-error)/30 bg-(--klyroo-error)/5 px-3 py-2 text-sm")
             .Slot("loadMoreErrorText", "text-(--klyroo-error-text)")
             .Slot("cursorReset", "")
+            .Slot("cursorPrevious", "")
             .Slot("infiniteEnd", "text-sm text-(--klyroo-text-muted)")
             .Slot("infiniteStatus", "sr-only")
             // Pinned columns stick from the sm breakpoint up: on a phone they would leave no room for the others, so there they scroll with the table (they keep their place in the order).

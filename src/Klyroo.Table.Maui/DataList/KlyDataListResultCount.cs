@@ -46,7 +46,7 @@ public class KlyDataListResultCount<TItem> : DataListPartBase<TItem>
         }
         var loaded = context.LoadedState ?? context.State;
         string Number(long value) => value.ToString("N0", culture);
-        if (context.PagingMode == DataListPagingMode.Cursor && !string.IsNullOrEmpty(loaded.Cursor))
+        if (context.PagingMode == DataListPagingMode.Cursor && (!string.IsNullOrEmpty(loaded.Cursor) || !string.IsNullOrEmpty(loaded.Before)))
         {
             return result.TotalCount is { } cursorTotal
                 ? string.Format(culture, messages.ResultCountLoaded, Number(result.Items.Count), Number(cursorTotal))

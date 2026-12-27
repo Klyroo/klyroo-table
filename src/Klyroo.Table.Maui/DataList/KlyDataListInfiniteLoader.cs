@@ -2,7 +2,7 @@ namespace Klyroo.Table.Maui;
 
 /// <summary>
 /// The loader of a cursor-paged list: it appends the next page when the user scrolls near the end of the rows (<see cref="Auto"/>, the default) or when they tap the Load more button, shows the
-/// error of a page that failed with a Retry button, and offers a way back to the first page for a list that was entered mid-way. Put it after the table, in the same scroll view; a virtualized table asks the list for the next page by itself.
+/// error of a page that failed with a Retry button, offers a way back to the first page for a list that was entered mid-way, and with <see cref="KlyDataList{TItem}.BackwardPaging"/> a Previous page button. Put it after the table, in the same scroll view; a virtualized table asks the list for the next page by itself.
 /// </summary>
 /// <typeparam name="TItem">The row type.</typeparam>
 public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
@@ -19,6 +19,9 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
     public static readonly BindableProperty EndTextProperty = BindableProperty.Create(nameof(EndText), typeof(string), typeof(KlyDataListInfiniteLoader<TItem>), "No more items", propertyChanged: (b, _, _) => ((KlyDataListInfiniteLoader<TItem>)b).Redraw());
     /// <summary>Identifies <see cref="LoadingText"/>.</summary>
     public static readonly BindableProperty LoadingTextProperty = BindableProperty.Create(nameof(LoadingText), typeof(string), typeof(KlyDataListInfiniteLoader<TItem>), "Loading more…", propertyChanged: (b, _, _) => ((KlyDataListInfiniteLoader<TItem>)b).Redraw());
+
+    /// <summary>Identifies <see cref="PreviousText"/>.</summary>
+    public static readonly BindableProperty PreviousTextProperty = BindableProperty.Create(nameof(PreviousText), typeof(string), typeof(KlyDataListInfiniteLoader<TItem>), "Previous page", propertyChanged: (b, _, _) => ((KlyDataListInfiniteLoader<TItem>)b).Redraw());
 
     private ScrollView? _scroll;
     private DataListContext<TItem>? _watching;
@@ -48,7 +51,12 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
     /// <summary>The text shown while the next page loads.</summary>
     public string LoadingText { get => (string)GetValue(LoadingTextProperty); set => SetValue(LoadingTextProperty, value); }
 
+    /// <summary>Text of the Previous page button of a list with <see cref="KlyDataList{TItem}.BackwardPaging"/>.</summary>
+    public string PreviousText { get => (string)GetValue(PreviousTextProperty); set => SetValue(PreviousTextProperty, value); }
+
     internal TableButton? LoadMoreButton { get; private set; }
+
+    internal TableButton? PreviousButton { get; private set; }
 
     internal TableButton? RetryButton { get; private set; }
 
@@ -120,14 +128,14 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
     /// <inheritdoc />
     protected override void Refresh()
     {
-        LoadMoreButton = RetryButton = BackButton = null;
+        LoadMoreButton = RetryButton = BackButton = PreviousButton = null;
         if (Context is not { PagingMode: DataListPagingMode.Cursor, Result: not null } context)
         {
             Content = null;
             return;
         }
         var messages = Messages;
-        var enteredMidWay = !string.IsNullOrEmpty(context.State.Cursor);
+        var enteredMidWay = !string.IsNullOrEmpty(context.State.Cursor) || !string.IsNullOrEmpty(context.State.Before);
         var stack = new VerticalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center };
         if (context.HasLoadMoreError)
         {
@@ -166,10 +174,17 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
                 stack.Children.Add(end);
             }
         }
+        if (context.HasPrevious)
+        {
+            var previous = new TableButton(PreviousText, null, context.Rows.Count == 0 ? ButtonVariant.Outline : ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
+            previous.Clicked += (_, _) => context.LoadPrevious();
+            PreviousButton = previous;
+            stack.Children.Add(previous);
+        }
         if (enteredMidWay)
         {
             var back = new TableButton(messages.BackToStart, null, context.Rows.Count == 0 ? ButtonVariant.Outline : ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
-            back.Clicked += (_, _) => context.SetState(s => s with { Cursor = null, Page = 1 });
+            back.Clicked += (_, _) => context.SetState(s => s with { Cursor = null, Before = null, Page = 1 });
             BackButton = back;
             stack.Children.Add(back);
         }

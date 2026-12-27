@@ -442,6 +442,46 @@ public class DataListPartsTests
     }
 
     [Fact]
+    public async Task With_backward_paging_the_loader_goes_back_to_the_page_before_the_rows_on_screen()
+    {
+        var loader = new KlyDataListInfiniteLoader<Person> { Auto = false };
+        var list = await TableHarness.Mount(s => s.Children.Add(loader), configure: l => { l.PagingMode = DataListPagingMode.Cursor; l.BackwardPaging = true; });
+        var first = list.Context.Rows.ToList();
+        Assert.Null(loader.PreviousButton);
+        list.Context.SetState(s => s with { Cursor = list.Context.NextCursor });
+        await list.Context.WhenLoaded();
+        Assert.DoesNotContain(list.Context.Rows, first.Contains);
+        Assert.True(list.Context.HasPrevious);
+        Assert.Equal("Previous page", loader.PreviousButton!.TextView.Text);
+        var firstRow = list.Context.Result!.PreviousCursor;
+
+        loader.PreviousButton.Activate();
+        await list.Context.WhenLoaded();
+
+        Assert.Equal(first, list.Context.Rows);
+        // The state, also the one bound to the list, names the page by Before; its cursor is empty, with no mark.
+        Assert.Null(list.Context.State.Cursor);
+        Assert.Equal(firstRow, list.Context.State.Before);
+        Assert.Equal(list.Context.State, list.State);
+        Assert.False(list.Context.HasPrevious);
+        Assert.Null(loader.PreviousButton);
+        // Load more goes on forward from the page it went back to.
+        Assert.NotNull(loader.LoadMoreButton);
+    }
+
+    [Fact]
+    public async Task Without_backward_paging_the_loader_has_no_previous_button()
+    {
+        var loader = new KlyDataListInfiniteLoader<Person> { Auto = false };
+        var list = await TableHarness.Mount(s => s.Children.Add(loader), configure: l => l.PagingMode = DataListPagingMode.Cursor);
+        list.Context.SetState(s => s with { Cursor = list.Context.NextCursor });
+        await list.Context.WhenLoaded();
+        Assert.False(list.Context.HasPrevious);
+        Assert.Null(loader.PreviousButton);
+        Assert.NotNull(loader.BackButton);
+    }
+
+    [Fact]
     public async Task The_automatic_loader_tells_the_list_so_a_virtualized_table_can_ask_for_pages()
     {
         var loader = new KlyDataListInfiniteLoader<Person>();

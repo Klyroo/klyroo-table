@@ -23,13 +23,13 @@
 else if (Context.CanLink)
 {
     <form method="get" action="@Context.Path" data-enhance role="search" aria-label="@Name" class="@_slots["search"]" data-slot="search" @attributes="AdditionalAttributes">
-        @foreach (var (name, value) in Context.FormFields(Context.State with { Search = "", Page = 1, Cursor = null }, "q", "p", "c"))
+        @foreach (var (name, value) in Context.FormFields(Context.State with { Search = "", Page = 1, Cursor = null, Before = null }, "q", "p", "c"))
         {
             <input type="hidden" name="@name" value="@value" />
         }
         <div class="@_slots["searchField"]">
             @Field(true)
-            @if (Context.HrefWith(s => s with { Search = "", Page = 1, Cursor = null }) is { } href && !string.IsNullOrEmpty(Context.State.Search))
+            @if (Context.HrefWith(s => s with { Search = "", Page = 1, Cursor = null, Before = null }) is { } href && !string.IsNullOrEmpty(Context.State.Search))
             {
                 <a href="@href" class="@_slots["searchClear"]" data-slot="search-clear" aria-label="@ToolsMessages.ClearSearch">@RenderIcon(Options.Icons.Close, _slots["searchClearIcon"])</a>
             }
@@ -47,12 +47,17 @@ else
 }
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private readonly string _id = NewId("dl-search");
     private readonly HashSet<string> _written = [];
     private SlotSet _slots = default!;
     private KlyInput? _input;
     private string _text = "";
     private string _seen = "";
+    // A search from elsewhere is drawn but not written into the field yet: over a circuit the write waits for the browser to have the render.
+    private bool _syncInput;
     private DataListContext<TItem>? _focusSource;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
@@ -97,7 +102,14 @@ else
         _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "search");
         // The padding that makes room for the clear button has to reach the native input.
         _inputUi = new InputUi { Base = _slots["searchInput"] };
+        _syncInput = ChangedElsewhere;
     }
+
+    /// <inheritdoc />
+    protected override void OnContextUpdated() => _syncInput = ChangedElsewhere;
+
+    // The search of the list is neither what the field last followed, nor what it says, nor one it sent that is on its way back.
+    private bool ChangedElsewhere => Context.IsInteractive && Context.State.Search is var search && search != _seen && search != Effective(_text) && !_written.Contains(search);
 
     // The text without the spaces around it, or nothing when it is too short to search.
     private string Effective(string text)
@@ -119,11 +131,13 @@ else
     // The browser reports the text after a pause, on Enter, on Escape and when the clear button empties the field.
     private Task OnTextAsync(string? value)
     {
+        // Typed before the browser got a search that changed elsewhere (Back, a link, a reset): that search wins, and is about to be written into the field.
+        if (_syncInput) return Task.CompletedTask;
         _text = value ?? "";
         var term = Effective(_text);
         if (term != _seen) _written.Add(term);
         // The same search with other spaces around it, or one that is too short, is not a change: the page stays.
-        Context.SetState(s => s.Search == term ? s : s with { Search = term, Page = 1, Cursor = null }, QueryHistory.Replace);
+        Context.SetState(s => s.Search == term ? s : s with { Search = term, Page = 1, Cursor = null, Before = null }, QueryHistory.Replace);
         return Task.CompletedTask;
     }
 
@@ -152,6 +166,7 @@ else
     // back are not: a later keystroke would be erased by an older one coming home.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        _syncInput = false;
         if (!Context.IsInteractive || _input is null) return;
         var search = Context.State.Search;
         if (search == _seen) return;

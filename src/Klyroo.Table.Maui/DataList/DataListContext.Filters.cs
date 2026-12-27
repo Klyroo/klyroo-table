@@ -173,12 +173,12 @@ public sealed partial class DataListContext<TItem>
             }
         }
         if (rule is not null && !placed) filters.Add(rule);
-        return state with { Filters = filters, Page = 1, Cursor = null };
+        return state with { Filters = filters, Page = 1, Cursor = null, Before = null };
     }
 
     /// <summary>The state with every filter taken off (the search, sort and page size stay), on the first page.</summary>
     /// <param name="state">The state to start from.</param>
-    public static DataListState WithoutFilters(DataListState state) => state with { Filters = [], Page = 1, Cursor = null };
+    public static DataListState WithoutFilters(DataListState state) => state with { Filters = [], Page = 1, Cursor = null, Before = null };
 
     /// <summary>Applies a rule (or takes the filter off with <see langword="null"/>) to the state, back on page 1.</summary>
     /// <param name="key">The key of the filter.</param>

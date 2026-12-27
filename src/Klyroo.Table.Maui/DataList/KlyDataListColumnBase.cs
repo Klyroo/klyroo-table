@@ -114,6 +114,9 @@ public abstract class KlyDataListColumnBase<TItem> : BindableObject
     /// <summary>The CSV cell of a row: the text, and whether the value writes its own text (a number, date, time, GUID or boolean).</summary>
     internal abstract DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture);
 
+    /// <summary>Reads the typed value of a cell for an .xlsx export (a number stays a number, a date a date). Made for one export: a column over a field learns the type of the field from its first value.</summary>
+    internal abstract Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema);
+
     /// <summary>Throws when the properties of the column do not describe a column.</summary>
     internal abstract void Validate();
 

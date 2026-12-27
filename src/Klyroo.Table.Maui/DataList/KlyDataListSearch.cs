@@ -66,7 +66,7 @@ public class KlyDataListSearch<TItem> : DataListPartBase<TItem>
         _debounce?.Cancel();
         _pending = false;
         var term = Effective(_text);
-        Context?.SetState(s => s.Search == term ? s : s with { Search = term, Page = 1, Cursor = null });
+        Context?.SetState(s => s.Search == term ? s : s with { Search = term, Page = 1, Cursor = null, Before = null });
     }
 
     private string Effective(string text)

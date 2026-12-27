@@ -4,12 +4,14 @@ Each guide solves one task and assumes you finished [Getting started](getting-st
 
 - [Load rows from your own API](#load-rows-from-your-own-api)
 - [Query a database with EF Core](#query-a-database-with-ef-core)
-- [Filter rows and show counts](#filter-rows-and-show-counts)
+- [Filter rows and show counts](#filter-rows-and-show-counts), including a [filter row under the header](#filter-from-a-row-under-the-header)
 - [Keep the state in the URL, or set it from code](#keep-the-state-in-the-url-or-set-it-from-code), including [remembered filters](#remember-a-filter-between-visits)
 - [Select rows and run actions](#select-rows-and-run-actions)
+- [Edit cells in the table](#edit-cells-in-the-table)
 - [Group rows, total columns and show a tree](#group-rows-total-columns-and-show-a-tree)
 - [Page by cursor and virtualize a long table](#page-by-cursor-and-virtualize-a-long-table)
 - [Let users choose their columns](#let-users-choose-their-columns)
+- [Group columns under a shared header](#group-columns-under-a-shared-header)
 - [Change the texts, the look and the delays](#change-the-texts-the-look-and-the-delays)
 - [Test your lists](#test-your-lists)
 
@@ -201,7 +203,7 @@ All three share the parameters for the title, alignment, widths, pinning, visibi
 
 Goal: filters on several kinds of fields, with the number of rows behind each option.
 
-Filters are declared on the schema fields. Five kinds exist: `DataListFilter.Text()`, `Option()`, `Boolean()`, `Number()` and `Date()`. `WithFacets()` on an option or boolean filter makes the list ask for the row count of each option and show it next to the option.
+Filters are declared on the schema fields. Five kinds exist: `DataListFilter.Text()`, `Option()`, `Boolean()`, `Number()` and `Date()`. `WithFacets()` on an option or boolean filter makes the list ask for the row count of each option and show it next to the option. A text filter offers "contains", "is" and "is not"; `DataListFilter.Text().WithOperators(FilterOperator.Contains, FilterOperator.StartsWith, FilterOperator.EndsWith)` adds "starts with" and "ends with", named in every message table.
 
 ```razor
 @page "/orders/filters"
@@ -249,11 +251,34 @@ The filter tags show one tag per active filter and open its editor in a popover.
 
 Both parts apply a change at once by default. Set `ApplyMode="DataListApplyMode.Submit"` to keep the changes until the user presses Apply. Statically rendered, the panel is one GET form whose Apply button sends every field.
 
+### Filter from a row under the header
+
+Goal: a field under each column header, as in a spreadsheet, that filters while the user types.
+
+Set `FilterRow="true"` on the table. Each column whose key names a filter of the schema gets a field bound to that filter, so the row, the filter tags, the panel and the URL always agree.
+
+```razor
+<KlyDataListTable TItem="Order" FilterRow="true">
+    <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+    <KlyDataListFieldColumn TItem="Order" Field="country" Title="Country" />
+    <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Align="DataListAlign.End" />
+    <KlyDataListFieldColumn TItem="Order" Field="paid" Title="Paid" FilterRow="false" />
+    <KlyDataListFieldColumn TItem="Order" Field="placed" Title="Placed" Format="d" />
+</KlyDataListTable>
+```
+
+- **One field per kind of filter.** A text filter "contains" what is typed (after the pause of `KlyrooTableOptions.SearchDebounce`, Enter or leaving the field; Escape empties it), a number or a date filter "is" the value, a yes/no filter and an option filter pick one value or Any from a select.
+- **Named and clearable.** Each field is named "Value for {column}", and a button named "Remove filter {column}" takes its filter off. A rule the row cannot show as is (a range set in the popover, several options) appears as the placeholder of its field, and the button still removes it.
+- **Server data.** A change sets the filter rule of the list, so a `Provider` or a `Queryable` receives it in its request like any other filter. A typed value replaces the URL instead of adding a history entry, and the list goes back to its first page.
+- **Columns choose.** `FilterRow="false"` on a column leaves its cell empty, and `FilterTemplate` draws a field of your own: its context has the `Rule` of the filter and `Apply(rule)` to change it.
+
+The row is interactive only (a static render has the filter tags and the panel), and the `filterRow`, `filterRowCell`, `filterRowField` and `filterRowClear` slots of `DataListUi` style it.
+
 ## Keep the state in the URL, or set it from code
 
 Goal: several lists on one page that keep their own state, and a button that changes a list from outside.
 
-By default a list writes its state to the query string: `q` (search), `p` (page), `ps` (page size), `s` (sort, `name|-total` with a leading `-` for descending), `f.<key>` (filters), `c` (cursor) and `l` (layout). Values equal to the defaults of the schema are left out. A page with more than one list needs a distinct `UrlKey` on each, which prefixes the keys (`late.p`, `paid.p`); two lists that claim the same keys on one page throw an `InvalidOperationException`.
+By default a list writes its state to the query string: `q` (search), `p` (page), `ps` (page size), `s` (sort, `name|-total` with a leading `-` for descending), `f.<key>` (filters), `c` (cursor), `cb` (the cursor a page ends before, with `BackwardPaging` only) and `l` (layout). Values equal to the defaults of the schema are left out. A page with more than one list needs a distinct `UrlKey` on each, which prefixes the keys (`late.p`, `paid.p`); two lists that claim the same keys on one page throw an `InvalidOperationException`.
 
 Bind `State` to read or set the state from your code. A value you set is written to the URL as a history entry, or loaded directly when `UrlSync` is off:
 
@@ -400,9 +425,9 @@ A row action with a `Href` is a link and works in a statically rendered list; ev
 
 ## Edit a row in a drawer or a modal
 
-Goal: let users change a row, with Klyroo.Table staying read-only.
+Goal: let users change a row in a form, with the table staying read-only.
 
-The table has no editable cells, and that is on purpose: it shows rows and reports what the user asks for. Editing is a row action that opens a form, waits for the answer, saves it where your data lives, and tells the list what changed. Two ways to ask for the values:
+A form suits a row with many fields, fields that are not columns, or values that need room (a long text, a file). The table shows rows and reports what the user asks for: editing is a row action that opens a form, waits for the answer, saves it where your data lives, and tells the list what changed. For a few short values, [edit the cells in the table](#edit-cells-in-the-table) instead. Two ways to ask for the values:
 
 **A Klyroo.Form drawer.** `FormService.CreateFormAsync` opens a `FormSchema` in a drawer (or a modal, or fullscreen) and returns a task, so the row action reads like a function. It needs `<KlyFormProvider>` in the layout and `AddKlyrooForm()` next to `AddKlyrooTable()`.
 
@@ -534,6 +559,60 @@ While the drawer is open the action counts as running: its button shows a spinne
 
 In both, `DataListContext<T>.UpdateRow` replaces the row in the loaded result by its row key, without asking the source again, which is right after a save that returns the stored row. Use `await c.List.RefreshAsync()` (or `RefreshOnSuccess = true` on the action) instead when the change can move the row, for example when it is sorted or filtered by the field that was edited, or when other rows depend on it. The schema needs a `RowKey` for `UpdateRow` to find the row. Validation belongs in the form (`FormSchema` rules, or an `EditForm` with Klyroo.UI fields), and a server-side refusal belongs in `c.Fail(...)` so the table reports it.
 
+## Edit cells in the table
+
+Goal: change a value where it is shown, as in a spreadsheet.
+
+Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyDataListColumn`) that can change. The value is written to the row when the `Property` of the column is a member with a setter; `OnCellCommit` is where you save it.
+
+```razor
+@page "/orders/edit-cells"
+
+<KlyDataList TItem="Order" Items="Orders" Label="Orders">
+    <KlyDataListTable TItem="Order" EditMode="DataListEditMode.Cell" OnCellCommit="SaveAsync">
+        <KlyDataListColumn Property="@(o => o.Customer)" Title="Customer" Editable="true"
+                           ValidateEdit="@((o, name) => string.IsNullOrWhiteSpace(name) ? "A customer is required" : null)" />
+        <KlyDataListColumn Property="@(o => o.Total)" Title="Total" Format="C0" Align="DataListAlign.End" Editable="true" />
+        <KlyDataListColumn Property="@(o => o.Status)" Title="Status" Editable="true" CanEdit="@(o => o.Status != Status.Shipped)" />
+        <KlyDataListColumn Property="@(o => o.Placed)" Title="Placed" Format="d" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    private enum Status { New, Paid, Shipped }
+
+    private sealed class Order
+    {
+        public int Id { get; init; }
+        public string Customer { get; set; } = "";
+        public decimal Total { get; set; }
+        public Status Status { get; set; }
+        public DateOnly Placed { get; init; }
+    }
+
+    private readonly List<Order> Orders =
+    [
+        new() { Id = 1, Customer = "Acme", Total = 1200m, Status = Status.Paid, Placed = new(2026, 11, 2) },
+        new() { Id = 2, Customer = "Globex", Total = 800m, Status = Status.New, Placed = new(2026, 11, 9) },
+    ];
+
+    private async Task SaveAsync(DataListCellCommitArgs<Order> change)
+    {
+        // Save change.Item with change.NewValue for change.ColumnKey. Refuse it with a message, or drop it:
+        // change.Error = "The order is locked";   change.Cancel = true;
+        await Task.CompletedTask;
+    }
+}
+```
+
+- **Keys.** The table becomes an ARIA grid (the keys of `KeyboardNavigation="Grid"`). On an editable cell Enter, F2 or a double click opens the editor and puts the focus in it. Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus elsewhere on the page commits. The focus comes back to the cell when the editor closes.
+- **Editors by type.** A string gets a text field, a number a field read in the culture of the page, a `bool` a check box, a `DateOnly` or a `DateTime` a date picker, an enum a select of its names. Any other type, or another look, takes an `EditTemplate`: its context has `Value`, `ValueChanged`, `Error`, `CommitAsync()`, `Cancel()` and `Attributes` (id, accessible name, invalid state) to spread on your field.
+- **Checks.** `ValidateEdit` (synchronous) and `ValidateEditAsync` (a call to the server) return a message to refuse a value. A text a number field cannot read is refused with "Enter a valid value". `OnCellCommit` runs next and can refuse (`Error`) or drop (`Cancel`) the change. A refused value keeps the editor open, with the message under the field in a live region, tied to it by `aria-invalid` and `aria-describedby`.
+- **Rows that cannot be written.** A record, or a member with `init`, is not written: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
+- **A whole row at once.** `EditMode="DataListEditMode.Row"` opens every editable cell of the row, with Save and Cancel buttons after the last one. Enter commits the row, Escape cancels it, Tab moves between its fields, and `OnRowCommit` receives the old and new values (`ChangedKeys` lists what changed) before they are written.
+
+Editing is interactive only: a static render shows the values. The `cellEditor`, `cellEditError` and `rowEditActions` slots of `DataListUi` style the editors.
+
 ## Open, style and annotate rows
 
 Goal: make a row lead somewhere, react to a click on it, and style or tag rows and cells from the data.
@@ -617,9 +696,9 @@ Some combinations are not supported:
 - The compact summary view (`RowSummary`) draws no detail rows.
 - A static render draws the buttons disabled and no detail: opening a row needs interactivity.
 
-## Export rows as CSV
+## Export rows as CSV or Excel
 
-Goal: a button that downloads the list as a CSV file, exactly as the user sees it.
+Goal: a button that downloads the list as a CSV file or an Excel workbook, exactly as the user sees it.
 
 ```razor
 <KlyDataList TItem="Order" Schema="Schema" Items="_orders" Label="Orders" Selectable="true">
@@ -657,6 +736,46 @@ The export holds at most `MaxRows` rows (100,000 by default, whatever the source
 The browser downloads the file by itself, through a small module of the package (`klyroo-table-download.js`), which receives the bytes as a stream (`DotNetStreamReference`), not as one big string in the interop message. To do something else with it, handle `OnExport`: it receives a `DataListExportResult` (file name, text, row count, scope, `ToBytes()`) and the browser download is skipped. That is the way to save the file in a .NET MAUI app, or to upload it. `OnError` receives an exception thrown by `LoadAll` or by your handler. A static render draws no export button.
 
 From code, `DataListContext<T>` has `ExportRows(scope)`, `ExportHeaders()`, `ToCsv(rows, options)` and `ExportCsv(scope, options)`, and the headless `DataListCsv` class (in Klyroo.Table.Core) writes any header and rows with the same rules.
+
+### Export an Excel workbook
+
+`Format="DataListExportFormat.Xlsx"` makes the same button write an Excel workbook (`.xlsx`) instead of a CSV file. Place two buttons to offer both:
+
+```razor
+<KlyDataList TItem="Order" Schema="Schema" Items="_orders" Label="Orders">
+    <KlyDataListExport TItem="Order" FileName="orders" Label="CSV" />
+    <KlyDataListExport TItem="Order" FileName="orders" Label="Excel" Format="DataListExportFormat.Xlsx"
+                       XlsxOptions="@(new DataListXlsxOptions { SheetName = "Orders" })" />
+    <KlyDataListTable TItem="Order">
+        <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+        <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C2" />
+        <KlyDataListFieldColumn TItem="Order" Field="placed" Title="Placed" Format="d" />
+    </KlyDataListTable>
+</KlyDataList>
+```
+
+The workbook has the columns, rows and scopes of the CSV export, with what a spreadsheet does better:
+
+- **Typed cells.** Numbers, booleans, dates (`DateOnly`, `DateTime`, `DateTimeOffset` at its own offset) and times (`TimeOnly`, `TimeSpan`) are stored as values, so the sheet sorts and adds them up. The `Format` of the column becomes the matching spreadsheet format in the culture of the page: `N2` is `#,##0.00`, `C2` the currency of the culture, `P1` a percentage, `d` the short date of the culture, a custom date pattern (`yyyy-MM-dd HH:mm`) its spreadsheet equivalent. A format with no equivalent (`X`) leaves the number in the general format. Anything else (text, enums, GUIDs) is written as the cell shows it.
+- **No formula injection.** Text is stored as a string, never as a formula, so a value that starts with `=` stays text without an apostrophe.
+- **A header that works.** The header row is bold, stays in view while the sheet scrolls (`FreezeHeader`) and has filter buttons (`AutoFilter`). The columns are as wide as the table's (`Width` of a column, in pixels, or the width the user dragged) or fit their header and first rows. With [column groups](#group-columns-under-a-shared-header), each level of groups is a header row with merged cells.
+- **Streaming.** The rows go through a ZIP archive as they are written, and the button keeps the compressed file once in memory and streams it to the browser. `MaxRows` still bounds one export.
+
+From code, `DataListContext<T>.WriteXlsxAsync(stream, rows, options)` writes the visible columns for any rows to any stream, and takes an `IAsyncEnumerable<T>` too, so a server endpoint can stream every result of a query straight into the response:
+
+```csharp
+app.MapGet("/orders.xlsx", async (HttpContext http, AppDb db, CancellationToken ct) =>
+{
+    http.Response.ContentType = DataListXlsx.MimeType;
+    http.Response.Headers.ContentDisposition = "attachment; filename=orders.xlsx";
+    var columns = new DataListXlsxColumn[] { new("Customer"), new("Total") { Format = "C2" }, new("Placed") { Format = "d" } };
+    var rows = db.Orders.AsNoTracking().OrderBy(o => o.Placed).AsAsyncEnumerable()
+        .Select(o => (IReadOnlyList<DataListCellValue>)[DataListCellValue.FromText(o.Customer), DataListCellValue.From(o.Total), DataListCellValue.From(o.Placed)]);
+    await DataListXlsx.WriteAsync(http.Response.Body, columns, rows, new DataListXlsxOptions { SheetName = "Orders" }, ct);
+});
+```
+
+`DataListXlsx` (in Klyroo.Table.Core, no dependency beyond the .NET libraries) writes a minimal, valid workbook: one sheet, inline strings, number formats, column widths, a frozen header, filter buttons and merged group headers. `DataListCellValue.From(value)` gives the cell of a typed value. `OnExport` receives the workbook as a `DataListExportResult` whose `Format` is `Xlsx`: read it with `OpenRead()` (no copy) or `ToBytes()`; its `Content` is empty.
 
 ## Group rows, total columns and show a tree
 
@@ -776,6 +895,19 @@ Cursor paging asks the source for the page after the last row seen, which stays 
 
 Virtualization is interactive only (static renders and prerenders draw every loaded row), uses fixed single-line row heights from the density (36, 44 or 60 px, or `ItemSize`), and puts the table in a scroll box of its own (`max-h-[32rem]` by default, change it with `Ui` or the theme). It is skipped while the table shows groups, a tree or the phone summary rows. Statically rendered, the infinite loader is a link to the next cursor, so paging works without JavaScript. Use `DataListPagingMode.None` to load every matching row at once, only for lists you know are small or virtualized.
 
+A cursor names a row, so the list can also go back. Set `BackwardPaging="true"` on the list and the infinite loader shows a **Previous page** control while rows come before the first one on screen; it replaces the rows with the page before them (`DataListPaging.Cursor.Backward` in the request), and **Load more** goes on forward from there. The state holds that page in `DataListState.Before`, the cursor of the row it ends before (its `Cursor` is then empty), and the address under `cb` instead of `c`, so the Back button and a shared link return to it; a list without the option never reads or writes `cb`. A state change of your own that sets `Cursor = null` to go back to the first rows should clear `Before` too. The source has to fill `DataListResult<T>.PreviousCursor` and answer `DataListPaging.Cursor.Before`, which `Items` and a `Queryable` do:
+
+```razor
+<KlyDataList TItem="LogEvent" Schema="Schema" Provider="LoadAsync" PagingMode="DataListPagingMode.Cursor" BackwardPaging="true" Label="Events">
+    <KlyDataListTable TItem="LogEvent">...</KlyDataListTable>
+    <KlyDataListInfiniteLoader TItem="LogEvent" Auto="false" />
+</KlyDataList>
+```
+
+A part of your own calls `Context.LoadPrevious()` when `Context.HasPrevious` is true, or links to `Context.PreviousHref` in a static render.
+
+To move through a long table with the keyboard, set `KeyboardNavigation="DataListKeyboardNavigation.Grid"` on it. The table becomes an ARIA grid with one cell in the Tab order: the arrows move from cell to cell, Home and End go to the ends of the row (with Ctrl, to the first and last row), PageUp and PageDown move by a screen of rows, and Enter or Space on a cell of a row with `OnRowClick` activates it. A virtualized table scrolls to a row that is not rendered yet and focuses it once it is. Fields, menus, column resize handles and the toggles of trees and detail rows keep their own keys, and controls inside a cell stay in the Tab order. The mode is off by default and interactive only.
+
 ## Let users choose their columns
 
 Goal: users show, hide, reorder, pin and resize columns, and keep their choice.
@@ -812,6 +944,55 @@ Place a `KlyDataListColumnPanel` in the list, turn on `Resizable` on the table, 
 ```
 
 A pinned column sticks from the `sm` breakpoint up and needs a width (150 px when you give none). `Required` keeps a column from being hidden, moved or pinned from the panel. The cookie is capped at 3,000 characters across up to 32 lists, 600 per list, with the least recently updated list evicted first; two lists cannot share a `PreferencesKey`. A statically rendered list or a prerender reads the cookie from the request only when the server project calls `AddKlyrooServer()` from the `Klyroo.UI.Server` package. Without it, those renders paint the default columns and the interactive render then applies the user's choice, and the list logs one warning in Development.
+
+## Group columns under a shared header
+
+Goal: a header of two or more rows, where one cell names the columns below it ("Address" over "City" and "Country").
+
+Place the columns in a `KlyDataListColumnGroup`. Groups nest: each level is one more header row.
+
+```razor
+@page "/orders/grouped-header"
+
+<KlyDataList TItem="Order" Schema="Schema" Items="Orders" Label="Orders">
+    <KlyDataListTable TItem="Order">
+        <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+        <KlyDataListColumnGroup TItem="Order" Title="Delivery">
+            <KlyDataListFieldColumn TItem="Order" Field="city" Title="City" />
+            <KlyDataListFieldColumn TItem="Order" Field="country" Title="Country" />
+        </KlyDataListColumnGroup>
+        <KlyDataListColumnGroup TItem="Order" Title="Amounts">
+            <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Align="DataListAlign.End" />
+            <KlyDataListColumnGroup TItem="Order" Title="Tax">
+                <KlyDataListFieldColumn TItem="Order" Field="rate" Title="Rate" Format="P0" Align="DataListAlign.End" />
+                <KlyDataListFieldColumn TItem="Order" Field="tax" Title="Amount" Format="C0" Align="DataListAlign.End" />
+            </KlyDataListColumnGroup>
+        </KlyDataListColumnGroup>
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    private sealed record Order(int Id, string Customer, string City, string Country, decimal Total, decimal Rate, decimal Tax);
+
+    private static readonly DataListSchema<Order> Schema = DataListSchema.For<Order>(s => s
+        .RowKey(o => o.Id)
+        .Field(o => o.Customer, f => f.Sortable())
+        .Field(o => o.City)
+        .Field(o => o.Country)
+        .Field(o => o.Total, f => f.Sortable())
+        .Field(o => o.Rate)
+        .Field(o => o.Tax));
+
+    private static readonly Order[] Orders = [new(1, "Acme", "Lyon", "France", 1200m, 0.2m, 240m)];
+}
+```
+
+- **The header is a real table header.** A group cell spans its columns (`colspan`, `scope="colgroup"`), a column with fewer levels of groups spans the rows below its last group (`rowspan`), and each body cell lists its group cells and its column cell in its `headers` attribute, so a screen reader reads "Amounts, Tax, Rate, 20 %". `KeyboardNavigation="Grid"` moves through the header by the columns you see, and a virtualized table counts the header rows in `aria-rowcount`.
+- **The columns stay columns.** They sort, hide, move, pin and resize one by one. When a move, a pin or a hidden column splits a group, the group cell is drawn over each run of adjacent columns.
+- **Styling.** `Class` and `Align` (centered by default) style one group, `HeaderTemplate` replaces its text, and the `ThGroup` slot of `DataListUi` styles every group cell.
+- **Export.** In an `.xlsx` export each level of groups is a header row with merged cells. A CSV file keeps one header row of column titles.
+
+A table without groups renders exactly as before: one header row, no ids and no `headers` attributes.
 
 ## Change the texts, the look and the delays
 

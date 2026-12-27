@@ -29,6 +29,9 @@
 }
 
 @code {
+    // It shows nothing of the selection: a ticked box does not render it again.
+    internal override bool RendersOnSelection => false;
+
     private readonly string _id = NewId("dl-filter");
     private readonly HashSet<FilterRule?> _written = [];
     private SlotSet _slots = default!;
@@ -285,6 +288,9 @@
 
     private Task OnText(string? value)
     {
+        // The rule changed under the field (Back, a link, a reset) and its text is not in the browser yet: over a circuit,
+        // text typed before the browser got it can still arrive in between, and it must not replace the rule.
+        if (_syncInput) return Task.CompletedTask;
         _text = value ?? "";
         if (Live) Commit(text: true);
         return Task.CompletedTask;
@@ -599,7 +605,7 @@
                 <p class="@_slots["filterHint"]" data-slot="filter-range-text" aria-live="polite">@RangeText()</p>
                 @if (limit is { } days)
                 {
-                    <p class="@_slots["filterHint"]" data-slot="filter-range-limit">@string.Format(FormatCulture, ToolsMessages.FilterMaxRangeDays, days.ToString(FormatCulture))</p>
+                    <p class="@_slots["filterHint"]" data-slot="filter-range-limit">@string.Format(FormatCulture, days == 1 ? ToolsMessages.FilterMaxRangeOneDay : ToolsMessages.FilterMaxRangeDays, days.ToString(FormatCulture))</p>
                 }
             }
         </text>;

@@ -106,7 +106,7 @@ public partial class KlyDataList<TItem>
                 restored = true;
             }
             // Other filters, other rows: the page of the address is for the ones it described.
-            if (restored) next = next with { Page = 1, Cursor = null };
+            if (restored) next = next with { Page = 1, Cursor = null, Before = null };
         }
         return next;
     }

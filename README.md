@@ -33,6 +33,7 @@ The [playground](https://klyroo.xyz/playground/table/) runs the real component i
 | Faceted filters with a count beside each option | [Filter rows and show counts](docs/guides.md#filter-rows-and-show-counts) |
 | A back-office grid with checkboxes and bulk actions | [Select rows and run actions](docs/guides.md#select-rows-and-run-actions) |
 | Row editing in a drawer or a modal | [Edit a row in a drawer or a modal](docs/guides.md#edit-a-row-in-a-drawer-or-a-modal) |
+| Values edited in place, cell by cell or row by row | [Edit cells in the table](docs/guides.md#edit-cells-in-the-table) |
 | Grouped rows with totals, or a tree of rows | [Group rows, total columns and show a tree](docs/guides.md#group-rows-total-columns-and-show-a-tree) |
 | An infinite feed of thousands of rows | [Page by cursor and virtualize a long table](docs/guides.md#page-by-cursor-and-virtualize-a-long-table) |
 | Columns your users can hide, reorder, pin and resize | [Let users choose their columns](docs/guides.md#let-users-choose-their-columns) |
@@ -43,14 +44,17 @@ The [playground](https://klyroo.xyz/playground/table/) runs the real component i
 - **One schema for search, filters and sort**: a `DataListSchema<T>` declares which fields sort, filter and search, and requests are sanitized against it before they reach the data.
 - **State in the URL**: search, filters, sort, page, page size and layout are written to the query string by default, so Back, shared links and static server rendering work; `@bind-State` reads and sets it from your code.
 - **Table, card grid and phone summary rows**: the same list renders as a table, as cards, or as compact rows below the `md` breakpoint.
-- **Three paging modes**: numbered pages, keyset cursor paging with an infinite loader, or no paging; the table can virtualize rows in the last two.
+- **Three paging modes**: numbered pages, keyset cursor paging with an infinite loader (and an opt-in Previous page), or no paging; the table can virtualize rows in the last two.
 - **Selection and actions**: checkbox column, a bulk action bar that can target every result of a query, per-row actions with confirmation dialogs, and a toolbar actions menu.
 - **Grouping, totals and trees**: collapsible row groups, footer aggregates (sum, average, count, min, max) and a headless `DataListTree<T>` for hierarchical rows.
 - **Multi-column sort**: Shift+click appends a column to the sort, headers number the sorts, and the sort menu edits the list.
-- **CSV export**: `KlyDataListExport` downloads the visible columns as the user sees them (this page, the selection or every result), with formula-injection protection, a culture-aware delimiter and an `OnExport` hook for MAUI.
+- **CSV and Excel export**: `KlyDataListExport` downloads the visible columns as the user sees them (this page, the selection or every result), as CSV with formula-injection protection and a culture-aware delimiter, or as an `.xlsx` workbook with typed numbers and dates in the format of their column, a frozen header and filter buttons, written by a streaming writer with no dependency; an `OnExport` hook serves MAUI.
 - **Master-detail**: `DetailTemplate` draws an expandable full-width row under each row, driven by the row expansion state of the list.
 - **Row hooks**: `RowHref` stretches an accessible link over each row (static renders too), `OnRowClick` reports clicks and Enter on a row with the modifier keys, and `RowClass`, `RowAttributes` and `CellClass` style rows and cells from the data.
 - **Column control**: show, hide, reorder, pin and resize columns, with preferences kept in a cookie (or `localStorage` in a MAUI web view).
+- **Inline editing**: `EditMode` edits typed columns in place, one cell or one row at a time, with editors chosen by type, synchronous and asynchronous checks, `OnCellCommit`/`OnRowCommit` that can refuse or cancel, and the keys and ARIA of a spreadsheet grid.
+- **Filter row**: `FilterRow` adds a field under each filtered column (text, number, date, yes/no, option), debounced, named for screen readers and bound to the same filter rules as the tags, the panel and the URL.
+- **Grouped column headers**: `KlyDataListColumnGroup` puts a header over several columns, nested to any depth, with `colspan`, `rowspan` and the `headers` of each cell for screen readers, and the same merged rows in the Excel export.
 
 ## Packages
 

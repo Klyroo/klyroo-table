@@ -1,0 +1,21 @@
+@* A list of mutable rows whose cells edit in place. *@
+<KlyDataList Items="Rows" UrlSync="false">
+    <KlyDataListTable EditMode="Mode" OnCellCommit="OnCellCommit" OnRowCommit="OnRowCommit">
+        <KlyDataListColumn Property="@(e => e.Name)" Title="Name" Editable="true" ValidateEdit="NameCheck" ValidateEditAsync="NameCheckAsync" />
+        <KlyDataListColumn Property="@(e => e.Salary)" Title="Salary" Editable="true" />
+        <KlyDataListColumn Property="@(e => e.Active)" Title="Active" Editable="true" />
+        <KlyDataListColumn Property="@(e => e.Level)" Title="Level" Editable="true" CanEdit="@(e => e.Id != 2)" />
+        <KlyDataListColumn Property="@(e => e.Hired)" Title="Hired" Editable="true" Format="yyyy-MM-dd" />
+        <KlyDataListColumn Property="@(e => e.Code)" Title="Code" Editable="true" />
+        <KlyDataListColumn Property="@(e => e.Id)" Title="Id" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    [Parameter] public IReadOnlyList<Employee> Rows { get; set; } = [];
+    [Parameter] public DataListEditMode Mode { get; set; } = DataListEditMode.Cell;
+    [Parameter] public EventCallback<DataListCellCommitArgs<Employee>> OnCellCommit { get; set; }
+    [Parameter] public EventCallback<DataListRowCommitArgs<Employee>> OnRowCommit { get; set; }
+    [Parameter] public Func<Employee, string?, string?>? NameCheck { get; set; }
+    [Parameter] public Func<Employee, string?, CancellationToken, ValueTask<string?>>? NameCheckAsync { get; set; }
+}

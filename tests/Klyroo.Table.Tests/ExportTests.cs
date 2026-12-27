@@ -214,7 +214,7 @@ public sealed class ExportTests : TableHarness
         var many = MountWith(ExportPart(), list: l => l.Add(x => x.Selectable, true));
         var markup = many.Markup;
         Assert.Contains("This page", markup);
-        Assert.Contains("All 4 results", markup);
+        Assert.Contains("All results (4)", markup);
         // Nothing is ticked, so the selection is not offered.
         Assert.DoesNotContain("Selected rows", markup);
         many.Find("tbody tr:first-child input[data-select=row]").Change(true);
@@ -226,7 +226,7 @@ public sealed class ExportTests : TableHarness
     {
         Prepare();
         var without = MountWith(ExportPart(), provider: true);
-        Assert.DoesNotContain("All 4 results", without.Markup);
+        Assert.DoesNotContain("All results (4)", without.Markup);
         // One source left: a plain button, no menu.
         Assert.NotNull(without.Find("[data-slot=export-trigger]"));
         Assert.False(_context!.HoldsAllRows);

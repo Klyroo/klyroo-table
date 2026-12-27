@@ -53,6 +53,8 @@ nav:
       - components/data-list-selection
       - components/data-list-cursor
       - components/data-list-columns
+      - components/data-list-editing
+      - components/data-list-export
       - components/data-list-grid
       - components/data-list-empty
 # END generated components navigation

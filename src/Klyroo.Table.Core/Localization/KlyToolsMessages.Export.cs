@@ -12,7 +12,7 @@ public sealed partial record KlyToolsMessages
     public string ExportSelection { get; init; } = "Selected rows ({0})";
 
     /// <summary>Menu entry that exports every result of the search and the filters. {0} is how many results match.</summary>
-    public string ExportAll { get; init; } = "All {0} results";
+    public string ExportAll { get; init; } = "All results ({0})";
 
     /// <summary>Menu entry that exports every result when the source does not say how many there are.</summary>
     public string ExportAllUnknown { get; init; } = "All results";

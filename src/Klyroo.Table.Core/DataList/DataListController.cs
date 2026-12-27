@@ -20,6 +20,9 @@ public sealed class DataListController<TItem> : IDisposable
     private bool _dropFacets;
     private bool _disposed;
     private int _pagesLoaded = 1;
+    // The row keys of the rows LoadMoreAsync appended to last (_keysOf), so the next page checks its rows against them without reading the key of every row on screen again.
+    private HashSet<string>? _keys;
+    private IReadOnlyList<TItem>? _keysOf;
 
     /// <summary>Creates a controller.</summary>
     /// <param name="schema">What a request may ask for; also names the sortable fields.</param>
@@ -43,6 +46,30 @@ public sealed class DataListController<TItem> : IDisposable
 
     /// <summary>How requests page: numbered pages (<see cref="DataListPagingMode.Offset"/>), keyset cursors (<see cref="DataListPagingMode.Cursor"/>) or all matching rows (<see cref="DataListPagingMode.None"/>).</summary>
     public DataListPagingMode PagingMode { get; set; }
+
+    /// <summary>
+    /// Lets a cursor-paged list go back a page (<see langword="false"/> by default). <see cref="PreviousPageState"/> then gives the state of the page before the rows on screen
+    /// (<see cref="DataListState.Before"/>), which the controller asks for with <see cref="DataListPaging.Cursor.Backward"/>; the source has to fill <see cref="DataListResult{T}.PreviousCursor"/>
+    /// (the in-memory and queryable sources do). Off, <see cref="Normalize"/> drops <see cref="DataListState.Before"/>.
+    /// </summary>
+    public bool BackwardPaging { get; set; }
+
+    /// <summary>The cursor of the first row on screen, for the page before it, when <see cref="BackwardPaging"/> is on, the list pages by cursor and rows come before; otherwise <see langword="null"/>.</summary>
+    public string? PreviousCursor => BackwardPaging && PagingMode == DataListPagingMode.Cursor && Result?.PreviousCursor is { Length: > 0 } cursor ? cursor : null;
+
+    /// <summary>Whether the page before the rows on screen can be loaded (<see cref="PreviousCursor"/> is set).</summary>
+    public bool HasPrevious => PreviousCursor is not null;
+
+    /// <summary>
+    /// The state that shows the page before the rows on screen: <paramref name="state"/> on its first page, without <see cref="DataListState.Cursor"/> and with <see cref="PreviousCursor"/> as
+    /// <see cref="DataListState.Before"/>, or <see langword="null"/> when there is no such page (<see cref="HasPrevious"/>).
+    /// </summary>
+    /// <param name="state">The state on screen.</param>
+    public DataListState? PreviousPageState(DataListState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return PreviousCursor is { } before ? state with { Cursor = null, Before = before, Page = 1 } : null;
+    }
 
     /// <summary>Raised on whatever thread finished a load or started one, whenever a flag or the result changes. A component calls <c>InvokeAsync</c> before it renders.</summary>
     public event Action? Changed;
@@ -137,7 +164,7 @@ public sealed class DataListController<TItem> : IDisposable
 
     /// <summary>
     /// Brings a state into the range the schema allows: a page of at least 1, a page size from 1 to <see cref="DataListSchema.MaxPageSize"/> (the default one for zero or less), a search without the spaces around it
-    /// and no cursor unless the list pages by cursor (a stray <c>c</c> in the address of a list with numbered pages, or with no paging, is dropped).
+    /// and no cursor unless the list pages by cursor (a stray <c>c</c> or <c>cb</c> in the address of a list with numbered pages, or with no paging, is dropped), nor a <see cref="DataListState.Before"/> unless <see cref="BackwardPaging"/> is on.
     /// </summary>
     public DataListState Normalize(DataListState state)
     {
@@ -146,9 +173,11 @@ public sealed class DataListController<TItem> : IDisposable
         var page = Math.Clamp(state.Page, 1, DataListState.MaxPage);
         var search = state.Search.Trim();
         var cursor = PagingMode == DataListPagingMode.Cursor ? state.Cursor : null;
-        return size == state.PageSize && page == state.Page && search == state.Search && cursor == state.Cursor
+        // Paging backward needs BackwardPaging: without it, the list pages forward from its cursor.
+        var before = PagingMode == DataListPagingMode.Cursor && BackwardPaging ? state.Before : null;
+        return size == state.PageSize && page == state.Page && search == state.Search && cursor == state.Cursor && before == state.Before
             ? state
-            : state with { Page = page, PageSize = size, Search = search, Cursor = cursor };
+            : state with { Page = page, PageSize = size, Search = search, Cursor = cursor, Before = before };
     }
 
     /// <summary>The request for a state: sanitized by the schema, carrying the default sort when the state has none and the time zone.</summary>
@@ -163,7 +192,10 @@ public sealed class DataListController<TItem> : IDisposable
             DataListPagingMode.None => normalized.ToRequest(cursorPaging: false, facets: facets, timeZone: TimeZone) with { Paging = DataListPaging.None.Instance },
             DataListPagingMode.Cursor => normalized.ToRequest(cursorPaging: true, facets: facets, timeZone: TimeZone) with
             {
-                Paging = new DataListPaging.Cursor(afterCursor ?? normalized.Cursor, Math.Max(1, normalized.PageSize), Count: includeCount ?? true),
+                // A state with Before (PreviousPageState) names the page before that cursor; the pages appended after it go forward.
+                Paging = afterCursor is null && !string.IsNullOrEmpty(normalized.Before)
+                    ? new DataListPaging.Cursor(normalized.Cursor, Math.Max(1, normalized.PageSize), Count: includeCount ?? true) { Before = normalized.Before, FromEnd = true }
+                    : new DataListPaging.Cursor(afterCursor ?? normalized.Cursor, Math.Max(1, normalized.PageSize), Count: includeCount ?? true),
             },
             _ => normalized.ToRequest(cursorPaging: false, facets: facets, timeZone: TimeZone),
         };
@@ -305,6 +337,8 @@ public sealed class DataListController<TItem> : IDisposable
             LoadedRequest = request;
             _pagesLoaded = pages;
             _dropFacets = false;
+            _keys = null;
+            _keysOf = null;
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested || version != Volatile.Read(ref _version))
         {
@@ -356,7 +390,8 @@ public sealed class DataListController<TItem> : IDisposable
         {
             return (head, 1);
         }
-        return (new DataListResult<TItem>(items, head.TotalCount, last.NextCursor, head.Facets), pages);
+        // The pages read as one: what comes before is the first page's (PreviousCursor, HasPreviousPage), what comes after the last page's.
+        return (head with { Items = items, NextCursor = last.NextCursor, HasNextPage = last.HasNextPage }, pages);
     }
 
     // The keys of the rows already held (the row key of the schema), or null when the schema has none: rows then cannot be told apart and none is dropped.
@@ -486,10 +521,22 @@ public sealed class DataListController<TItem> : IDisposable
             if (version != Volatile.Read(ref _version)) return;
 
             // A row the source repeats on a later page (it moved while the user was scrolling, or the cursor overlaps) stays where it first appeared.
-            var combined = new List<TItem>(previous.Items.Count + page.Items.Count);
-            combined.AddRange(previous.Items);
-            AppendDistinct(combined, KeysOf(previous.Items), page.Items);
-            Result = new DataListResult<TItem>(combined, page.TotalCount ?? previous.TotalCount, page.NextCursor, previous.Facets ?? page.Facets);
+            // The keys of the rows on screen are the ones kept from the last page appended, as long as those rows are still the ones on screen (no load, no UpdateRows since).
+            var keys = ReferenceEquals(_keysOf, previous.Items) ? _keys : KeysOf(previous.Items);
+            _keysOf = null;
+            // The rows go to the store the previous pages share (see CursorRows): the rows already on screen are not copied again.
+            var combined = CursorRows<TItem>.Append(previous.Items, page.Items.Count, store => AppendDistinct(store, keys, page.Items));
+            _keys = keys;
+            _keysOf = combined;
+            // The rows before the list are still those before its first page (PreviousCursor, HasPreviousPage); the rows after it are those after the page appended.
+            Result = previous with
+            {
+                Items = combined,
+                TotalCount = page.TotalCount ?? previous.TotalCount,
+                NextCursor = page.NextCursor,
+                HasNextPage = page.HasNextPage,
+                Facets = previous.Facets ?? page.Facets,
+            };
             ResultVersion++;
             _pagesLoaded++;
         }

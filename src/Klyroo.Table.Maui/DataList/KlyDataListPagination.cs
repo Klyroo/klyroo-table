@@ -30,7 +30,7 @@ public class KlyDataListPagination<TItem> : DataListPartBase<TItem>
         };
         _sizes.SelectedItemChanged += (_, _) =>
         {
-            if (!_syncing && _sizes.SelectedItem is int size && size > 0) Context?.SetState(s => s with { PageSize = size, Page = 1, Cursor = null });
+            if (!_syncing && _sizes.SelectedItem is int size && size > 0) Context?.SetState(s => s with { PageSize = size, Page = 1, Cursor = null, Before = null });
         };
         _sizeRow.Children.Add(_sizeLabel);
         _sizeRow.Children.Add(_sizes);

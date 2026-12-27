@@ -162,6 +162,42 @@ internal delegate bool ValueReader<in TItem, TValue>(TItem item, out TValue valu
 
 internal static class DataListSummaryCalculator
 {
+    // A sum of decimals that does not throw when it passes decimal.MaxValue (about 7.9e28): the render of the footer would fail with it. Past that point the sum goes on in double;
+    // a Sum that no decimal holds is empty, like a double summary that does not fit (DataListSummaryValue.FromDouble), and an Average that fits again is kept.
+    private struct Total
+    {
+        private decimal _sum;
+        private double _wide;
+        private bool _overflow;
+        private int _count;
+
+        public void Add(decimal value)
+        {
+            _count++;
+            if (!_overflow)
+            {
+                try
+                {
+                    _sum += value;
+                    return;
+                }
+                catch (OverflowException)
+                {
+                    _overflow = true;
+                    _wide = (double)_sum;
+                }
+            }
+            _wide += (double)value;
+        }
+
+        public readonly DataListSummaryValue Result(DataListSummaryKind kind)
+        {
+            if (_count == 0) return kind == DataListSummaryKind.Sum ? DataListSummaryValue.FromNumber(0m) : default;
+            if (!_overflow) return kind == DataListSummaryKind.Sum ? _sum : _sum / _count;
+            return kind == DataListSummaryKind.Sum ? default : DataListSummaryValue.FromDouble(_wide / _count);
+        }
+    }
+
     /// <summary>The summary of a column that reads a typed value from each row. A row the reader cannot read (a null along the path) does not count.</summary>
     public static DataListSummaryValue Compute<TItem, TValue>(
         DataListSummaryKind kind,
@@ -185,18 +221,12 @@ internal static class DataListSummaryCalculator
             }
             case DataListSummaryKind.Sum or DataListSummaryKind.Average:
             {
-                var sum = 0m;
-                var count = 0;
+                var total = new Total();
                 foreach (var row in rows)
                 {
-                    if (read(row, out var value) && DataListNumbers.TryToDecimal(value, out var d))
-                    {
-                        sum += d;
-                        count++;
-                    }
+                    if (read(row, out var value) && DataListNumbers.TryToDecimal(value, out var d)) total.Add(d);
                 }
-                if (count == 0) return kind == DataListSummaryKind.Sum ? DataListSummaryValue.FromNumber(0m) : default;
-                return kind == DataListSummaryKind.Sum ? sum : sum / count;
+                return total.Result(kind);
             }
         }
 
@@ -258,18 +288,12 @@ internal static class DataListSummaryCalculator
             }
             case DataListSummaryKind.Sum or DataListSummaryKind.Average:
             {
-                var sum = 0m;
-                var count = 0;
+                var total = new Total();
                 foreach (var row in rows)
                 {
-                    if (schema.TryReadNumber(row, key, out var d))
-                    {
-                        sum += d;
-                        count++;
-                    }
+                    if (schema.TryReadNumber(row, key, out var d)) total.Add(d);
                 }
-                if (count == 0) return kind == DataListSummaryKind.Sum ? DataListSummaryValue.FromNumber(0m) : default;
-                return kind == DataListSummaryKind.Sum ? sum : sum / count;
+                return total.Result(kind);
             }
         }
 

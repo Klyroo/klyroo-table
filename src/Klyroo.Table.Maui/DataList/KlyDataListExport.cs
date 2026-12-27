@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Klyroo.Table.Maui;
 
 /// <summary>
-/// Exports the rows of the list as a CSV file. Without a handler for <see cref="Exported"/> the file is written to the cache directory of the app and handed to the system share sheet
+/// Exports the rows of the list as a CSV file or an Excel workbook (<see cref="Format"/>). Without a handler for <see cref="Exported"/> the file is written to the cache directory of the app and handed to the system share sheet
 /// (<see cref="Microsoft.Maui.ApplicationModel.DataTransfer.Share"/>), which saves, mails or copies it. The menu offers this page, the selection and every result, each only while it applies;
 /// with one source left the button exports at once. Needs a <see cref="KlyOverlayHost"/> above it when it shows the menu.
 /// </summary>
@@ -22,6 +22,10 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
     public static readonly BindableProperty FileNameProperty = BindableProperty.Create(nameof(FileName), typeof(string), typeof(KlyDataListExport<TItem>), null);
     /// <summary>Identifies <see cref="CsvOptions"/>.</summary>
     public static readonly BindableProperty CsvOptionsProperty = BindableProperty.Create(nameof(CsvOptions), typeof(DataListCsvOptions), typeof(KlyDataListExport<TItem>), null);
+    /// <summary>Identifies <see cref="Format"/>.</summary>
+    public static readonly BindableProperty FormatProperty = BindableProperty.Create(nameof(Format), typeof(DataListExportFormat), typeof(KlyDataListExport<TItem>), DataListExportFormat.Csv);
+    /// <summary>Identifies <see cref="XlsxOptions"/>.</summary>
+    public static readonly BindableProperty XlsxOptionsProperty = BindableProperty.Create(nameof(XlsxOptions), typeof(DataListXlsxOptions), typeof(KlyDataListExport<TItem>), null);
     /// <summary>Identifies <see cref="LoadAll"/>.</summary>
     public static readonly BindableProperty LoadAllProperty = BindableProperty.Create(nameof(LoadAll), typeof(Func<DataListRequest, CancellationToken, Task<IReadOnlyList<TItem>>>), typeof(KlyDataListExport<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataListExport<TItem>)b).Redraw());
 
@@ -57,11 +61,20 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
     /// <summary>The most rows one export may hold, whatever the scope (100,000 by default). A bigger export is refused before the rows are loaded when the source knows how many there are, with a message under the button and <see cref="Error"/> receives a <see cref="DataListExportTooLargeException"/>.</summary>
     public int MaxRows { get => (int)GetValue(MaxRowsProperty); set => SetValue(MaxRowsProperty, value); }
 
-    /// <summary>The name of the file, with or without <c>.csv</c>. Without it the label of the list, else <c>export</c>.</summary>
+    /// <summary>The name of the file, with or without <c>.csv</c> (or <c>.xlsx</c>). Without it the label of the list, else <c>export</c>.</summary>
     public string? FileName { get => (string?)GetValue(FileNameProperty); set => SetValue(FileNameProperty, value); }
 
     /// <summary>How the file is written: delimiter, byte order mark, header, protection against formulas. Its culture defaults to the current culture, and the delimiter follows it (<c>;</c> where the decimal separator is a comma).</summary>
     public DataListCsvOptions? CsvOptions { get => (DataListCsvOptions?)GetValue(CsvOptionsProperty); set => SetValue(CsvOptionsProperty, value); }
+
+    /// <summary>
+    /// The file the button writes: <see cref="DataListExportFormat.Csv"/> (the default) or <see cref="DataListExportFormat.Xlsx"/>, an Excel workbook where numbers, dates and booleans stay typed with the
+    /// format of their column (see <see cref="DataListContext{TItem}.WriteXlsxAsync(Stream, IEnumerable{TItem}, DataListXlsxOptions?, CancellationToken)"/>).
+    /// </summary>
+    public DataListExportFormat Format { get => (DataListExportFormat)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
+
+    /// <summary>How an .xlsx workbook is written: sheet name, frozen header, filter buttons. Its culture defaults to the current culture. Only for <see cref="DataListExportFormat.Xlsx"/>.</summary>
+    public DataListXlsxOptions? XlsxOptions { get => (DataListXlsxOptions?)GetValue(XlsxOptionsProperty); set => SetValue(XlsxOptionsProperty, value); }
 
     /// <summary>Loads every row a request matches, for <see cref="DataListExportScope.All"/> on a list over a provider or a queryable (the list never holds those rows). It receives the request without paging and facets, as the list sent it.</summary>
     public Func<DataListRequest, CancellationToken, Task<IReadOnlyList<TItem>>>? LoadAll { get => (Func<DataListRequest, CancellationToken, Task<IReadOnlyList<TItem>>>?)GetValue(LoadAllProperty); set => SetValue(LoadAllProperty, value); }
@@ -122,10 +135,7 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
             if (Expected(context, scope) is { } expected && expected > MaxRows) throw new DataListExportTooLargeException(expected, MaxRows);
             var rows = await RowsAsync(context, scope);
             if (rows.Count > MaxRows) throw new DataListExportTooLargeException(rows.Count, MaxRows);
-            var options = (CsvOptions ?? new DataListCsvOptions()) with { Culture = CsvOptions?.Culture ?? context.Culture };
-            var content = context.ToCsv(rows, options);
-            var name = DataListCsv.FileName(FileName ?? context.Label);
-            var result = new DataListExportResult(name, content, rows.Count, scope);
+            var result = Format == DataListExportFormat.Xlsx ? await XlsxAsync(context, rows, scope) : Csv(context, rows, scope);
             if (Exported is { } handler) handler(this, result);
             else await TableFileExport.ShareAsync(result);
         }
@@ -144,6 +154,22 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
             _busy = false;
             Redraw();
         }
+    }
+
+    private DataListExportResult Csv(DataListContext<TItem> context, IReadOnlyList<TItem> rows, DataListExportScope scope)
+    {
+        var options = (CsvOptions ?? new DataListCsvOptions()) with { Culture = CsvOptions?.Culture ?? context.Culture };
+        return new DataListExportResult(DataListCsv.FileName(FileName ?? context.Label), context.ToCsv(rows, options), rows.Count, scope);
+    }
+
+    // The workbook is written once, compressed, in memory; saving it reads that buffer without copying it.
+    private async Task<DataListExportResult> XlsxAsync(DataListContext<TItem> context, IReadOnlyList<TItem> rows, DataListExportScope scope)
+    {
+        var options = (XlsxOptions ?? new DataListXlsxOptions { SheetName = context.Label ?? "Sheet1" }) with { Culture = XlsxOptions?.Culture ?? context.Culture };
+        var buffer = new MemoryStream();
+        await context.WriteXlsxAsync(buffer, rows, options, context.LifetimeToken);
+        var data = buffer.TryGetBuffer(out var segment) ? segment : new ArraySegment<byte>(buffer.ToArray());
+        return DataListExportResult.Xlsx(DataListXlsx.FileName(FileName ?? context.Label), data, rows.Count, scope);
     }
 
     // How many rows a scope holds when that is known without loading them.

@@ -7,7 +7,7 @@ body:
     attributes:
       label: Page
       description: The address on table.klyroo.xyz, or the file in the repository.
-      placeholder: https://table.klyroo.xyz/guides/#export-rows-as-csv
+      placeholder: https://table.klyroo.xyz/guides/#export-rows-as-csv-or-excel
     validations:
       required: true
   - type: textarea

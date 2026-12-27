@@ -229,6 +229,7 @@ A data list: it loads rows from one source ( Items , Queryable or Provider ) for
 
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `BackwardPaging` | `bool` | `false` | Lets a list that pages by cursor go back a page ( false by default): KlyDataListInfiniteLoader`1 shows a "Previous page" control while rows come before the ones on screen, which loads the page before the first row. The address holds that page under the key cb (the cursor of the row it ends before), in place of c . The source has to give PreviousCursor and answer Before : Items and a Queryable do. |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `Density` | `DataListDensity` | `DataListDensity.Default` | How tight the rows are. Values: `Default`, `Compact`, `Comfortable`. |
 | `Items` | `IEnumerable<TItem>` |  | The rows, kept in memory: the list sorts and pages them itself, with the semantics of InMemoryDataList . Give a stable collection (a field, not a new list on every render): a new reference loads the list again. A list takes one source: Items , Queryable or Provider . |
@@ -364,8 +365,18 @@ A data list: it loads rows from one source ( Items , Queryable or Provider ) for
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
@@ -469,10 +480,13 @@ The table of the list: KlyDataListColumnBase`1 children define the columns, and 
 | `AriaLabel` | `string` |  | The accessible name of the table when there is no Caption . |
 | `Caption` | `string` |  | Names the table for assistive technologies (visually hidden), and the scrolling region around it. Without it, the AriaLabel of the table, then the label of the list, then the localized "Results". |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
+| `EditMode` | `DataListEditMode` | `DataListEditMode.None` | Edits the cells of the columns that allow it ( Editable ) in place ( None by default). The table becomes an ARIA grid with the keys of Grid . On an editable cell, Enter, F2 or a double click opens the editor and moves the focus into it. In Cell mode Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus out of the cell commits. In Row mode every editable cell of the row opens; Enter or Save commits the row, Escape or Cancel drops it. A value is checked by its column ( ValidateEdit , ValidateEditAsync ), then by OnCellCommit or OnRowCommit ; a refused value keeps its editor open with the message, tied to the field by aria-invalid and aria-describedby . Cells that cannot be edited say so with aria-readonly . Interactive only. Values: `None`, `Cell`, `Row`. |
 | `EmptyState` | `DataListEmptyState` |  | Declarative configuration for the unfiltered empty state (icon, title, description, and an optional first-use Action ). When search or filters are active, the filtered empty state is still displayed instead and the first-use action is omitted. |
+| `FilterRow` | `bool` | `false` | Adds a row of filter fields under the header ( false by default): under each column whose key names a filter of the schema, a field bound to the rule of that filter (text "contains" with the search delay of SearchDebounce , a number, a date, yes/no, one option), named "Value for {column}", and a button that takes the filter off. The rules are the ones of the filter tags, the popover editors and the URL: a rule with another operator shows as the placeholder of its field. Every change goes back to the first page and replaces the URL. A column opts out with FilterRow or draws its own field with FilterTemplate . Interactive only, and not in the summary view. |
 | `GroupBy` | `DataListGroupBy<TItem>` |  | Optional visual grouping of the loaded rows under collapsible KlyDataListGroupHeader`1 headers with per-group selection checkboxes. Ignored when Tree is set. |
 | `HeaderMenu` | `bool` | `false` | Adds a dropdown menu button to each column header in interactive mode with quick actions to sort ascending/descending, stop sorting, pin/unpin, or hide the column. Individual columns can override this via HeaderMenu . |
 | `ItemSize` | `Single?` |  | Height in pixels of one row when Virtualize is on. Without it, follows DataListDensity (36, 44 or 60 px). |
+| `KeyboardNavigation` | `DataListKeyboardNavigation` | `DataListKeyboardNavigation.None` | How the keyboard moves through the table ( None by default). Grid makes it an ARIA grid with one cell in the Tab order (a roving tabindex): the arrows move from cell to cell, Home and End go to the ends of the row and, with Ctrl, of the table, PageUp and PageDown move by a screen of rows, and Enter or Space on a cell of a row with OnRowClick activates it. With Virtualize , a row that is not rendered yet is scrolled to and focused once it is. Keys typed in a field, a menu or a column resize handle are left alone, and the toggles of a Tree or a detail row keep ArrowLeft and ArrowRight. Controls inside a cell stay in the Tab order. Interactive only; the summary view ( RowSummary ) is a list, not a grid. Values: `None`, `Grid`. |
 | `OverscanCount` | `int` | `3` | Extra rows rendered above and below the viewport when Virtualize is on (3 by default). |
 | `Resizable` | `bool` | `false` | Puts a resize handle (a vertical separator) on the end edge of the header of each Resizable column (false by default): drag it, or focus it and press ArrowLeft and ArrowRight (16 px, 64 with Shift; in right-to-left text the arrow that points away from the start edge grows the column), Home and End for the limits, Delete or a double click for the declared width. The browser changes the width while the gesture runs and reports it once; the list keeps it in its column preferences ( PreferencesKey ). Interactive only: a static render has no handle but still applies a saved width. |
 | `RowActions` | `IReadOnlyList<DataListRowAction<TItem>>` |  | The actions of each row: a last column with buttons up to RowActionsMaxVisible , then a menu, and below the md breakpoint one button that opens a sheet ( KlyDataListRowActions`1 ). Interactive only, except the actions that are links. |
@@ -491,8 +505,10 @@ The table of the list: KlyDataListColumnBase`1 children define the columns, and 
 
 | Name | Type | Description |
 | :--- | :--- | :--- |
+| `OnCellCommit` | `EventCallback<DataListCellCommitArgs<TItem>>` | Raised when an edited cell commits a new value ( Cell ), before the value is written to the row: cancel it or refuse it with a message. |
 | `OnRowActionError` | `EventCallback<DataListRowActionFailure<TItem>>` | Raised when a row action threw or reported a failure. |
 | `OnRowClick` | `EventCallback<DataListRowClickArgs<TItem>>` | Raised when the user activates a row: a click anywhere on it that did not land on a link, button, box, field or other control inside the row (the padding of the selection, detail and actions cells counts as inside, and so does anything marked data-row-ignore ; a click that ends a text selection is ignored too), or Enter or Space while the row itself has the focus. The browser decides this, so an ignored click costs no round trip. The row is then reachable with Tab, but it has no role: a screen reader announces its cells, not an action. RowHref is the accessible way to open a row, and the click is best kept as a shortcut for it. The event carries the row and the modifier keys (for Ctrl or Shift to open in another way). Interactive only: a static render has no row click; use RowHref . |
+| `OnRowCommit` | `EventCallback<DataListRowCommitArgs<TItem>>` | Raised when an edited row commits changed values ( Row ), before they are written to the row: cancel them or refuse them with a message. |
 
 #### Slots
 
@@ -612,8 +628,18 @@ The table of the list: KlyDataListColumnBase`1 children define the columns, and 
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
@@ -715,8 +741,11 @@ A column that shows a typed value of the row, &lt;KlyDataListColumn Property="@(
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `Align` | `DataListAlign` | `DataListAlign.Start` | Where the text of the column sits. Numbers read best at the end. Values: `Start`, `Center`, `End`. |
+| `CanEdit` | `Func<TItem, bool>` |  | Whether a given row can edit this cell (every row by default). |
 | `CellClass` | `Func<TItem, string>` |  | Classes added to the cell of this column for a row (a color for an overdue date, a muted style for an archived row): it receives the row. The header is not affected; use Class for both. It runs on every render of the row: keep it cheap. |
 | `Class` | `string` |  | Classes added to the header and the cells of this column. |
+| `Editable` | `bool` | `false` | Whether the cells of this column can be edited when the table has an EditMode . Without an EditTemplate the editor follows the type of the value: a text field for a string, a number field for a number, a check box for a boolean, a date picker for a DateOnly or a DateTime , a select of its names for an enum; a value of another type needs an EditTemplate . Once committed, the value is written to the row when Property is a member with a setter (not init ). |
+| `FilterRow` | `bool` | `true` | Whether the filter row of the table ( FilterRow ) draws a field under this column ( true by default). The column needs a key that names a filter of the schema; a column without one gets an empty cell. |
 | `Format` | `string` |  | A format string for the value of a cell ( "C2" , "d" ), used with the culture of the page. Ignored by a KlyDataListTemplateColumn`1 and by a template. |
 | `HeaderMenu` | `bool?` |  | Overrides HeaderMenu for this column: true shows the header actions menu (sort, pin, hide), false omits it. |
 | `Key` | `string` |  | The key of the column, and of the schema field its header sorts by. A KlyDataListColumn`2 takes the member path of its Property in camel case when it has none ( name , department.name ), a KlyDataListFieldColumn`1 its field, and a KlyDataListTemplateColumn`1 needs one to sort. |
@@ -733,6 +762,8 @@ A column that shows a typed value of the row, &lt;KlyDataListColumn Property="@(
 | `SummaryFormat` | `string` |  | Format string applied to the summary footer value of this column. When null , falls back to Format (or the localized row count for Count ). |
 | `SummaryValue` | `Func<IReadOnlyList<TItem>, TValue>` |  | Custom synchronous aggregation calculator for this column in the table's summary footer ( &lt;tfoot> ), receiving the rows of the active DataListSummaryScope . A numeric result stays a number (formatted with SummaryFormat ), anything else is shown as text. |
 | `Title` | `string` |  | The header. Without it, the key written as words ( firstName becomes "First name"). |
+| `ValidateEdit` | `Func<TItem, TValue, string>` |  | Checks an edited value before it is committed: a message refuses it (the editor stays open and shows it), null accepts it. |
+| `ValidateEditAsync` | `Func<TItem, TValue, CancellationToken, ValueTask<string>>` |  | Checks an edited value asynchronously (a call to the server), after ValidateEdit : a message refuses it, null accepts it. |
 | `Visible` | `bool` | `true` | Whether the table shows the column (true by default). A hidden column stays in Columns and keeps its place in the order, which is why this is the way to show and hide columns; an @if around a column works too, but the column then registers at its place in the markup only while it exists. |
 | `Width` | `int?` |  | Default width in pixels, clamped to [ MinWidth , MaxWidth ]. null lets the browser size the column to its content. A column with a width keeps it whatever its content (a longer text is cut with an ellipsis); when every column has one the table is as wide as their sum, otherwise the columns without a width share the room that is left. Rendered on the &lt;col> and on every cell, so a static render has the width at the first paint. The user's width (the column resize, kept in the preferences) wins. |
 
@@ -740,6 +771,8 @@ A column that shows a typed value of the row, &lt;KlyDataListColumn Property="@(
 
 | Name | Type | Description |
 | :--- | :--- | :--- |
+| `EditTemplate` | `RenderFragment<DataListCellEditor<TItem, TValue>>` | Draws the editor of a cell in place of the default one. Spread Attributes on the field. |
+| `FilterTemplate` | `RenderFragment<DataListFilterCellContext<TItem>>` | Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it ( FilterRule) ). |
 | `HeaderTemplate` | `RenderFragment` | The content of the header cell, instead of Title and the sort control: a select-all checkbox, or an accessible name that is not shown (an actions column). It renders inside the list, so a part that derives from DataListPartBase`1 works in it. A column that sorts but has this template has no sort control. |
 | `SummaryTemplate` | `RenderFragment<DataListSummaryCellContext<TItem>>` | Custom template for rendering the summary footer cell ( &lt;tfoot> ) of this column. |
 | `Template` | `RenderFragment<TItem>` | The content of a cell, instead of the formatted value (which still sorts, summarizes and exports). |
@@ -756,6 +789,7 @@ A column that shows a field of the schema by its key, &lt;KlyDataListFieldColumn
 | `CellClass` | `Func<TItem, string>` |  | Classes added to the cell of this column for a row (a color for an overdue date, a muted style for an archived row): it receives the row. The header is not affected; use Class for both. It runs on every render of the row: keep it cheap. |
 | `Class` | `string` |  | Classes added to the header and the cells of this column. |
 | `Field` (required) | `string` | `""` | The key of the field of the schema. |
+| `FilterRow` | `bool` | `true` | Whether the filter row of the table ( FilterRow ) draws a field under this column ( true by default). The column needs a key that names a filter of the schema; a column without one gets an empty cell. |
 | `Format` | `string` |  | A format string for the value of a cell ( "C2" , "d" ), used with the culture of the page. Ignored by a KlyDataListTemplateColumn`1 and by a template. |
 | `HeaderMenu` | `bool?` |  | Overrides HeaderMenu for this column: true shows the header actions menu (sort, pin, hide), false omits it. |
 | `Key` | `string` |  | The key of the column, and of the schema field its header sorts by. A KlyDataListColumn`2 takes the member path of its Property in camel case when it has none ( name , department.name ), a KlyDataListFieldColumn`1 its field, and a KlyDataListTemplateColumn`1 needs one to sort. |
@@ -777,6 +811,7 @@ A column that shows a field of the schema by its key, &lt;KlyDataListFieldColumn
 
 | Name | Type | Description |
 | :--- | :--- | :--- |
+| `FilterTemplate` | `RenderFragment<DataListFilterCellContext<TItem>>` | Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it ( FilterRule) ). |
 | `HeaderTemplate` | `RenderFragment` | The content of the header cell, instead of Title and the sort control: a select-all checkbox, or an accessible name that is not shown (an actions column). It renders inside the list, so a part that derives from DataListPartBase`1 works in it. A column that sorts but has this template has no sort control. |
 | `SummaryTemplate` | `RenderFragment<DataListSummaryCellContext<TItem>>` | Custom template for rendering the summary footer cell ( &lt;tfoot> ) of this column. |
 
@@ -791,6 +826,7 @@ A column whose cell is a template, &lt;KlyDataListTemplateColumn Title="Actions"
 | `Align` | `DataListAlign` | `DataListAlign.Start` | Where the text of the column sits. Numbers read best at the end. Values: `Start`, `Center`, `End`. |
 | `CellClass` | `Func<TItem, string>` |  | Classes added to the cell of this column for a row (a color for an overdue date, a muted style for an archived row): it receives the row. The header is not affected; use Class for both. It runs on every render of the row: keep it cheap. |
 | `Class` | `string` |  | Classes added to the header and the cells of this column. |
+| `FilterRow` | `bool` | `true` | Whether the filter row of the table ( FilterRow ) draws a field under this column ( true by default). The column needs a key that names a filter of the schema; a column without one gets an empty cell. |
 | `Format` | `string` |  | A format string for the value of a cell ( "C2" , "d" ), used with the culture of the page. Ignored by a KlyDataListTemplateColumn`1 and by a template. |
 | `HeaderMenu` | `bool?` |  | Overrides HeaderMenu for this column: true shows the header actions menu (sort, pin, hide), false omits it. |
 | `Key` | `string` |  | The key of the column, and of the schema field its header sorts by. A KlyDataListColumn`2 takes the member path of its Property in camel case when it has none ( name , department.name ), a KlyDataListFieldColumn`1 its field, and a KlyDataListTemplateColumn`1 needs one to sort. |
@@ -812,6 +848,7 @@ A column whose cell is a template, &lt;KlyDataListTemplateColumn Title="Actions"
 
 | Name | Type | Description |
 | :--- | :--- | :--- |
+| `FilterTemplate` | `RenderFragment<DataListFilterCellContext<TItem>>` | Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it ( FilterRule) ). |
 | `HeaderTemplate` | `RenderFragment` | The content of the header cell, instead of Title and the sort control: a select-all checkbox, or an accessible name that is not shown (an actions column). It renders inside the list, so a part that derives from DataListPartBase`1 works in it. A column that sorts but has this template has no sort control. |
 | `SummaryTemplate` | `RenderFragment<DataListSummaryCellContext<TItem>>` | Custom template for rendering the summary footer cell ( &lt;tfoot> ) of this column. |
 | `Template` (required) | `RenderFragment<TItem>` | The content of a cell. |
@@ -942,8 +979,18 @@ Numbered pagination for a list with Offset paging: page links or buttons, option
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
@@ -1157,8 +1204,18 @@ The range of rows on screen as a live region, with the total when the source kno
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
@@ -1372,8 +1429,18 @@ A button that loads the rows again. Without interactivity it is a link to the cu
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
@@ -1589,8 +1656,18 @@ The error state, shown when the newest load failed. The rows of the previous res
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
@@ -1809,8 +1886,18 @@ The search field of the list. It searches after a pause in the typing ( Debounce
 | `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
 | `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
 | `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
+| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
 | `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
 | `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
+| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
+| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
+| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
+| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
+| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
+| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
+| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
 | `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
 | `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
