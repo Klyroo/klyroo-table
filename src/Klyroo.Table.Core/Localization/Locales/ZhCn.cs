@@ -157,6 +157,7 @@ public static partial class KlyToolsLocales
             FilterCalendarFor = "{0}的日历",
             FilterSliderFor = "{0}，滑块",
             FilterMaxRangeDays = "最多 {0} 天",
+            FilterMaxRangeOneDay = "最多 {0} 天",
             DatePresetToday = "今天",
             DatePresetYesterday = "昨天",
             DatePresetStartOfMonth = "月初",

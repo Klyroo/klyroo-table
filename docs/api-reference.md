@@ -375,7 +375,8 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `FilterFromFor` (init) | `string` | Accessible name of the start field of a range. {0} is the name of the filter. |
 | `FilterFromTimeFor` (init) | `string` | Accessible name of the time field of the start of a range. {0} is the name of the filter. |
 | `FilterIncludeEmpty` (init) | `string` | Label of the switch that also matches the rows where the field is empty. |
-| `FilterMaxRangeDays` (init) | `string` | Hint under the range of a date filter that limits it. {0} is the number of days. |
+| `FilterMaxRangeDays` (init) | `string` | Hint under the range of a date filter that limits it to several days. {0} is the number of days. |
+| `FilterMaxRangeOneDay` (init) | `string` | Hint under the range of a date filter that limits it to a single day. {0} is 1. |
 | `FilterMore` (init) | `string` | Said after the values a filter tag shows when it has more. {0} is how many more. |
 | `FilterNo` (init) | `string` | The "false" choice of a boolean filter. |
 | `FilterNoOptions` (init) | `string` | Said in the editor of an option filter that has no option to list. |

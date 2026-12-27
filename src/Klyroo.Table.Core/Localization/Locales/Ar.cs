@@ -157,6 +157,7 @@ public static partial class KlyToolsLocales
             FilterCalendarFor = "تقويم {0}",
             FilterSliderFor = "{0}، شريط التمرير",
             FilterMaxRangeDays = "الحد الأقصى بالأيام: {0}",
+            FilterMaxRangeOneDay = "الحد الأقصى بالأيام: {0}",
             DatePresetToday = "اليوم",
             DatePresetYesterday = "أمس",
             DatePresetStartOfMonth = "بداية الشهر",

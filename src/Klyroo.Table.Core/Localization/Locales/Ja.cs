@@ -157,6 +157,7 @@ public static partial class KlyToolsLocales
             FilterCalendarFor = "{0}のカレンダー",
             FilterSliderFor = "{0}、スライダー",
             FilterMaxRangeDays = "最大{0}日",
+            FilterMaxRangeOneDay = "最大{0}日",
             DatePresetToday = "今日",
             DatePresetYesterday = "昨日",
             DatePresetStartOfMonth = "月初",

@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- `KlyToolsMessages.FilterMaxRangeOneDay`, the hint of a date filter limited to one day, in the 12 locales: it said "At most 1 days".
 - `Klyroo.Table.Maui` (source only for now): native .NET MAUI controls (no WebView) for every data list component, `KlyDataList<TItem>` and its parts, over the same engine as the Blazor ones.
 - Excel export: `KlyDataListExport.Format="DataListExportFormat.Xlsx"` (opt-in; CSV stays the default) writes an `.xlsx` workbook with the columns, order, scopes and `MaxRows` of the CSV export. Numbers, booleans, dates and times stay typed, with the spreadsheet format that matches the `Format` of their column in the culture of the page (`N2`, `C2`, `P1`, `d`, custom date patterns); text is stored as strings, so it is never run as a formula; the header is bold, frozen and has filter buttons, and the columns take the width of the table's. `XlsxOptions` (`DataListXlsxOptions`) sets the sheet name, the culture and those header options. `DataListContext<T>.WriteXlsxAsync` writes any rows, from an `IEnumerable<T>` or an `IAsyncEnumerable<T>`, to any stream. In Klyroo.Table.Core, `DataListXlsx` is the writer (`System.IO.Compression` and hand-written SpreadsheetML, no new dependency): it streams the rows through the ZIP archive as they come, sizes the columns from the header and the first rows, and merges group header cells (`DataListXlsxColumn.Groups`); `DataListCellValue` is the typed value of a cell, `DataListExportFormat` names the format, and `DataListExportResult` gains `Format`, `OpenRead()` and `DataListExportResult.Xlsx(...)` for a binary file (the browser download now streams it without a copy).
 - Klyroo.Table.Maui: `KlyDataListExport.Format` (`DataListExportFormat.Xlsx`) and `XlsxOptions` write the same `.xlsx` workbook as the Blazor export, with the typed cells and the formats of the columns, and `DataListContext<T>.WriteXlsxAsync` writes any rows to a stream; without a handler for `Exported` the workbook goes to the share sheet like the CSV file.
@@ -21,6 +22,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The export entry of every result reads "All results (12)" instead of "All 12 results" (`KlyToolsMessages.ExportAll`), like "Selected rows (3)" beside it: it is right for one result too, in every language.
 - `DataListController`, `IDataListQueryExecutor` and its default, `DataListSelection`, `DataListDates`, `FilterDraftScope` and the message tables moved from `Klyroo.Table` into `Klyroo.Table.Core` so the native controls share them. The namespace is unchanged, so source that uses them still compiles; an assembly built against the earlier `Klyroo.Table` must be rebuilt.
 
 ### Fixed

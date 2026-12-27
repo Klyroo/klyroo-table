@@ -157,6 +157,7 @@ public static partial class KlyToolsLocales
             FilterCalendarFor = "Календарь для «{0}»",
             FilterSliderFor = "{0}, ползунок",
             FilterMaxRangeDays = "Не более {0} дн.",
+            FilterMaxRangeOneDay = "Не более {0} дн.",
             DatePresetToday = "Сегодня",
             DatePresetYesterday = "Вчера",
             DatePresetStartOfMonth = "Начало месяца",

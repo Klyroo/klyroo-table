@@ -167,8 +167,11 @@ public sealed partial record KlyToolsMessages
     /// <summary>Accessible name of the slider of a number filter editor, which sits next to the number field. {0} is the name of the filter.</summary>
     public string FilterSliderFor { get; init; } = "{0}, slider";
 
-    /// <summary>Hint under the range of a date filter that limits it. {0} is the number of days.</summary>
+    /// <summary>Hint under the range of a date filter that limits it to several days. {0} is the number of days.</summary>
     public string FilterMaxRangeDays { get; init; } = "At most {0} days";
+
+    /// <summary>Hint under the range of a date filter that limits it to a single day. {0} is 1.</summary>
+    public string FilterMaxRangeOneDay { get; init; } = "At most {0} day";
 
     /// <summary>Date preset: the current day.</summary>
     public string DatePresetToday { get; init; } = "Today";

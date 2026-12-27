@@ -533,9 +533,9 @@ public class DataListActionsTests
     {
         var (list, export, files) = await Export(null, l => l.Selectable = true);
         Assert.NotNull(export.Menu);
-        Assert.Equal(["This page", "All 5 results"], export.Menu!.Items.Select(i => i.Label));
+        Assert.Equal(["This page", "All results (5)"], export.Menu!.Items.Select(i => i.Label));
         list.Context.SetSelected(list.Context.Rows[1], true);
-        Assert.Equal(["This page", "Selected rows (1)", "All 5 results"], export.Menu!.Items.Select(i => i.Label));
+        Assert.Equal(["This page", "Selected rows (1)", "All results (5)"], export.Menu!.Items.Select(i => i.Label));
         export.Scopes = [DataListExportScope.Selection];
         Assert.Null(export.Menu);
         export.Button!.Activate();
@@ -577,7 +577,7 @@ public class DataListActionsTests
         };
         await list.LoadAsync();
         Assert.False(list.Context.HoldsAllRows);
-        Assert.Equal(["This page", "All 5 results"], export.Menu!.Items.Select(i => i.Label));
+        Assert.Equal(["This page", "All results (5)"], export.Menu!.Items.Select(i => i.Label));
         await export.ExportAsync(DataListExportScope.All);
         Assert.IsType<DataListPaging.None>(asked!.Paging);
         Assert.Equal(3, files.Single().RowCount);

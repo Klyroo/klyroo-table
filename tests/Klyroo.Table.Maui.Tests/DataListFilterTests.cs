@@ -193,6 +193,21 @@ public class DataListFilterTests
         Assert.Equal(new FilterValue.Date(list.Context.Today.AddDays(-6)), preset.From);
     }
 
+    [Theory]
+    [InlineData(1, "At most 1 day")]
+    [InlineData(7, "At most 7 days")]
+    public async Task The_hint_of_a_limited_range_counts_its_days(int days, string hint)
+    {
+        var editor = new KlyDataListFilterEditor<Person> { Key = "when" };
+        var schema = DataListSchema.For<Person>(s => s
+            .RowKey(p => p.Id)
+            .Field(p => p.Hired, f => f.Key("when").Filter(DataListFilter.Date().WithMaxRangeDays(days))));
+        var list = new KlyDataList<Person> { Schema = schema, Items = TableHarness.People(), Content = new VerticalStackLayout { Children = { editor } } };
+        await list.LoadAsync();
+        editor.SetOperatorTo(FilterOperator.Between);
+        Assert.Contains(((Layout)editor.Content!).Children.OfType<Label>(), l => l.Text == hint);
+    }
+
     [Fact]
     public async Task A_date_picker_reports_its_day_to_the_editor()
     {
