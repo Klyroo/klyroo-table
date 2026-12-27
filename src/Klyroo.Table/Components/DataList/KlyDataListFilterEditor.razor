@@ -288,6 +288,9 @@
 
     private Task OnText(string? value)
     {
+        // The rule changed under the field (Back, a link, a reset) and its text is not in the browser yet: over a circuit,
+        // text typed before the browser got it can still arrive in between, and it must not replace the rule.
+        if (_syncInput) return Task.CompletedTask;
         _text = value ?? "";
         if (Live) Commit(text: true);
         return Task.CompletedTask;

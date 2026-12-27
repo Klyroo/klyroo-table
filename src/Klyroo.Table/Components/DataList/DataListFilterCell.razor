@@ -59,6 +59,8 @@
     private DataListFilter? _filter;
     private KlyInput? _input;
     private string? _shownText;
+    // A rule from elsewhere is drawn but its text is not written into the field yet: over a circuit the write waits for the browser to have the render.
+    private bool _syncInput;
 
     internal override bool RendersOnSelection => false;
 
@@ -77,11 +79,19 @@
     {
         _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "filterRowField");
         _filter = Context.FilterOf(Key) is { } filter && DataListContext<TItem>.HasEditor(filter) ? filter : null;
+        _syncInput = ChangedElsewhere;
     }
+
+    /// <inheritdoc />
+    protected override void OnContextUpdated() => _syncInput = ChangedElsewhere;
+
+    private bool ChangedElsewhere =>
+        _shownText is not null && _filter?.Kind == FilterKind.Text && Context.IsInteractive && (TextOf(Context.RuleFor(Key)) ?? "") != _shownText;
 
     // The text of a rule changed elsewhere (a tag removed, the popover): the field follows it, unless the user is typing what it already says.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        _syncInput = false;
         if (_input is null || _filter?.Kind != FilterKind.Text || !Context.IsInteractive) return;
         var text = TextOf(Context.RuleFor(Key)) ?? "";
         if (firstRender) { _shownText = text; return; }
@@ -148,6 +158,8 @@
 
     private void OnText(string? value)
     {
+        // Typed before the browser got a rule that changed elsewhere (Back, a link, a removed tag): that rule wins, and is about to be written into the field.
+        if (_syncInput) return;
         _shownText = value?.Trim() ?? "";
         Apply(value?.Trim() is { Length: > 0 } text ? new FilterRule(Key, TextOperator, new FilterValue.Text(text)) : null);
     }
