@@ -89,7 +89,7 @@ public static partial class KlyToolsLocales
             RowActionsLabel = "Acciones para {0}",
             RowActionsLabelAt = "Acciones para la fila {0}",
             ErrorTitle = "No se pudieron cargar los datos",
-            ErrorDescription = "Se produjo un error al cargar los datos. Inténtelo de nuevo.",
+            ErrorDescription = "Se produjo un error al cargar los datos. Inténtalo de nuevo.",
             Retry = "Reintentar",
             Results = "Resultados",
             PaginationFor = "Paginación, {0}",
@@ -186,9 +186,9 @@ public static partial class KlyToolsLocales
             ExportSelection = "Filas seleccionadas ({0})",
             ExportAll = "Los {0} resultados",
             ExportAllUnknown = "Todos los resultados",
-            ExportTooLarge = "Demasiadas filas para exportar: {0} resultados, el límite es {1}. Acote la búsqueda o los filtros.",
+            ExportTooLarge = "Demasiadas filas para exportar: {0} resultados, el límite es {1}. Acota la búsqueda o los filtros.",
             EditSave = "Guardar",
             EditCancel = "Cancelar",
-            EditInvalidValue = "Introduzca un valor válido",
+            EditInvalidValue = "Introduce un valor válido",
         };
 }

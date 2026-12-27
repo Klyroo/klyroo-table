@@ -22,7 +22,7 @@ public static partial class KlyToolsLocales
             SummaryView = "Kompaktansicht",
             GroupEmpty = "Sonstige",
             GroupSelect = "Alle Zeilen in {0} auswählen",
-            GroupToggle = "{0} ein- oder ausklappen",
+            GroupToggle = "{0} auf- oder zuklappen",
             TreeExpand = "{0} aufklappen",
             TreeCollapse = "{0} zuklappen",
             TreeExpandAll = "Alle aufklappen",

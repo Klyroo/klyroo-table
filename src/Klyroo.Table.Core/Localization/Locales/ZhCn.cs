@@ -43,7 +43,7 @@ public static partial class KlyToolsLocales
             ResultCountLoaded = "{0} / {1} 条",
             ResultCountShown = "已显示 {0} 条",
             LoadMoreError = "无法加载更多结果。",
-            BackToStart = "返回首页",
+            BackToStart = "返回开头",
             Columns = "列",
             ColumnsVisible = "已显示 {0} / {1} 列",
             ColumnsSearch = "搜索列…",
