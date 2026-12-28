@@ -1,6 +1,6 @@
-using Klyroo.Table;
-using Klyroo.Query;
 using Bunit;
+using Klyroo.Query;
+using Klyroo.Table;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

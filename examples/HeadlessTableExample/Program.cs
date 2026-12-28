@@ -1,5 +1,5 @@
-using Klyroo.Table;
 using Klyroo.Query;
+using Klyroo.Table;
 
 var tree = new DataListTree<Node> { Children = n => n.Children, DefaultExpanded = true };
 var (_, allNodes) = tree.BuildTree([new Node("Root", [new Node("Child")])]);

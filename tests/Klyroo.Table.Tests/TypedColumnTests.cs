@@ -1,9 +1,9 @@
-using Xunit;
 using System.Globalization;
 using System.Linq.Expressions;
 using Bunit;
 using Klyroo.Query;
 using Microsoft.AspNetCore.Components;
+using Xunit;
 
 namespace Klyroo.Table.Tests;
 

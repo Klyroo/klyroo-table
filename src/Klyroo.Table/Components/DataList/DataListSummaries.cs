@@ -211,23 +211,23 @@ internal static class DataListSummaryCalculator
             case DataListSummaryKind.None:
                 return default;
             case DataListSummaryKind.Count:
-            {
-                var count = 0;
-                foreach (var row in rows)
                 {
-                    if (read(row, out var value) && !IsBlank(value)) count++;
+                    var count = 0;
+                    foreach (var row in rows)
+                    {
+                        if (read(row, out var value) && !IsBlank(value)) count++;
+                    }
+                    return count;
                 }
-                return count;
-            }
             case DataListSummaryKind.Sum or DataListSummaryKind.Average:
-            {
-                var total = new Total();
-                foreach (var row in rows)
                 {
-                    if (read(row, out var value) && DataListNumbers.TryToDecimal(value, out var d)) total.Add(d);
+                    var total = new Total();
+                    foreach (var row in rows)
+                    {
+                        if (read(row, out var value) && DataListNumbers.TryToDecimal(value, out var d)) total.Add(d);
+                    }
+                    return total.Result(kind);
                 }
-                return total.Result(kind);
-            }
         }
 
         // Min and Max.
@@ -278,23 +278,23 @@ internal static class DataListSummaryCalculator
             case DataListSummaryKind.None:
                 return default;
             case DataListSummaryKind.Count:
-            {
-                var count = 0;
-                foreach (var row in rows)
                 {
-                    if (!string.IsNullOrWhiteSpace(schema.FormatField(row, key, null, CultureInfo.InvariantCulture))) count++;
+                    var count = 0;
+                    foreach (var row in rows)
+                    {
+                        if (!string.IsNullOrWhiteSpace(schema.FormatField(row, key, null, CultureInfo.InvariantCulture))) count++;
+                    }
+                    return count;
                 }
-                return count;
-            }
             case DataListSummaryKind.Sum or DataListSummaryKind.Average:
-            {
-                var total = new Total();
-                foreach (var row in rows)
                 {
-                    if (schema.TryReadNumber(row, key, out var d)) total.Add(d);
+                    var total = new Total();
+                    foreach (var row in rows)
+                    {
+                        if (schema.TryReadNumber(row, key, out var d)) total.Add(d);
+                    }
+                    return total.Result(kind);
                 }
-                return total.Result(kind);
-            }
         }
 
         var max = kind == DataListSummaryKind.Max;

@@ -38,7 +38,8 @@ internal static class DataListEditors
                 builder.AddAttribute(4, "autocomplete", "off");
                 builder.AddMultipleAttributes(5, cell.FieldAttributes);
                 builder.CloseComponent();
-            },
+            }
+            ,
             Kind.Number => builder =>
             {
                 builder.OpenComponent<KlyInput>(0);
@@ -49,7 +50,8 @@ internal static class DataListEditors
                 builder.AddAttribute(5, "autocomplete", "off");
                 builder.AddMultipleAttributes(6, cell.FieldAttributes);
                 builder.CloseComponent();
-            },
+            }
+            ,
             Kind.Boolean => builder =>
             {
                 builder.OpenComponent<KlyCheckbox>(0);
@@ -57,7 +59,8 @@ internal static class DataListEditors
                 builder.AddComponentParameter(2, nameof(KlyCheckbox.ValueChanged), EventCallback.Factory.Create<bool>(cell.Host, value => cell.SetDraft(value)));
                 builder.AddMultipleAttributes(3, cell.FieldAttributes);
                 builder.CloseComponent();
-            },
+            }
+            ,
             Kind.Date => builder =>
             {
                 builder.OpenComponent<KlyInputDate<DateOnly?>>(0);
@@ -70,7 +73,8 @@ internal static class DataListEditors
                 builder.AddComponentParameter(3, nameof(KlyInputDate<DateOnly?>.Size), KlySize.Sm);
                 builder.AddMultipleAttributes(4, cell.FieldAttributes);
                 builder.CloseComponent();
-            },
+            }
+            ,
             Kind.DateTime => builder =>
             {
                 builder.OpenComponent<KlyInputDate<DateTime?>>(0);
@@ -84,7 +88,8 @@ internal static class DataListEditors
                 builder.AddComponentParameter(3, nameof(KlyInputDate<DateTime?>.Size), KlySize.Sm);
                 builder.AddMultipleAttributes(4, cell.FieldAttributes);
                 builder.CloseComponent();
-            },
+            }
+            ,
             Kind.Enum => builder =>
             {
                 var items = new List<IKlySelectItem<string>>();
@@ -98,7 +103,8 @@ internal static class DataListEditors
                 builder.AddComponentParameter(4, nameof(KlySelect<string>.Size), KlySize.Sm);
                 builder.AddMultipleAttributes(5, cell.FieldAttributes);
                 builder.CloseComponent();
-            },
+            }
+            ,
             _ => null,
         };
     }

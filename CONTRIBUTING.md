@@ -140,7 +140,7 @@ The build of the site stops on a link, an anchor or a file that leads nowhere, s
 - **Public API.** Every public type and member has XML documentation. A change to a public API is called out in the pull request; a breaking one needs a `BREAKING CHANGE:` footer and an entry in `CHANGELOG.md`.
 - **Documentation.** Update `README.md` and `docs/` when behavior or usage changes. Examples must compile against the real API: never document an API that does not exist.
 - **Changelog.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for any user-visible change.
-- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, and packaging. CI also reports formatting without failing on it yet, so run `dotnet format` on the files you touched.
+- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, formatting (`dotnet format`), and packaging.
 
 ## Review
 
