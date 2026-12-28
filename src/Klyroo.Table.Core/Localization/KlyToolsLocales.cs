@@ -27,5 +27,5 @@ public static partial class KlyToolsLocales
     };
 
     /// <summary>The codes whose texts were reviewed by a native speaker. The other tables are drafts waiting for review.</summary>
-    public static IReadOnlyList<string> ReviewedCodes { get; } = ["en", "fr"];
+    public static IReadOnlyList<string> ReviewedCodes { get; } = ["en", "fr", "de"];
 }

@@ -120,7 +120,7 @@ Troubleshooting first (symptom, cause, fix), then known limitations, then freque
 
 ### Some texts are in English or read badly in another language
 
-**Cause.** Twelve locales are built in, but only English and French are reviewed by a native speaker. The other tables are drafts.
+**Cause.** Twelve locales are built in, but only English, French and German are reviewed by a native speaker. The other tables are drafts.
 
 **Fix.** Change a text with `KlyrooTableOptions.Messages` in `AddKlyrooTable`, as in [Change the texts, the look and the delays](guides.md#change-the-texts-the-look-and-the-delays).
 

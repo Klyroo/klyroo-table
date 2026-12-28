@@ -48,7 +48,7 @@ The message tables of Klyroo.Table, one per locale of `KlyLocales.All` and keyed
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `static Ar` | `KlyToolsMessages` | العربية (ar). Needs review. |
-| `static De` | `KlyToolsMessages` | Deutsch (de). Needs review. |
+| `static De` | `KlyToolsMessages` | Deutsch. Reviewed. |
 | `static En` | `KlyToolsMessages` | English. Reviewed. |
 | `static Es` | `KlyToolsMessages` | Español (es). Needs review. |
 | `static Fr` | `KlyToolsMessages` | Français. Reviewed. |

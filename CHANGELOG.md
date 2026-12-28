@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Reviewed the German (`de`) message table (`KlyToolsLocales.De`) and added `"de"` to `KlyToolsLocales.ReviewedCodes`.
+
 ## [0.1.0-preview.3]
 
 ### Added

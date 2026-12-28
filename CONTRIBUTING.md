@@ -9,7 +9,7 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Contribution | Where to start | Good to know |
 | :--- | :--- | :--- |
 | Fix a small, well-scoped problem | Issues labelled [good first issue](https://github.com/Klyroo/klyroo-table/issues?q=is%3Aopen+label%3A%22good+first+issue%22) | Each one names the files involved and how to check the result. Comment on it to say you are taking it. |
-| Review a translation | `src/Klyroo.Table.Core/Localization/Locales` | Only `en` and `fr` are listed in `KlyToolsLocales.ReviewedCodes`. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
+| Review a translation | `src/Klyroo.Table.Core/Localization/Locales` | Only `en`, `fr` and `de` are listed in `KlyToolsLocales.ReviewedCodes`. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
 | Improve the docs | `README.md` and `docs/` | Every page of [table.klyroo.xyz](https://table.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
 | Add a test | `tests/Klyroo.Table.Tests` (bUnit), `tests/Klyroo.Table.Maui.Tests` and `tests/js` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
 | Bring the native MAUI views closer to Blazor | `src/Klyroo.Table.Maui` | The native controls mirror the Blazor components; a missing parameter or a different behavior is a good issue to open, then fix. |
@@ -140,7 +140,7 @@ The build of the site stops on a link, an anchor or a file that leads nowhere, s
 - **Public API.** Every public type and member has XML documentation. A change to a public API is called out in the pull request; a breaking one needs a `BREAKING CHANGE:` footer and an entry in `CHANGELOG.md`.
 - **Documentation.** Update `README.md` and `docs/` when behavior or usage changes. Examples must compile against the real API: never document an API that does not exist.
 - **Changelog.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for any user-visible change.
-- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, and packaging. CI also reports formatting without failing on it yet, so run `dotnet format` on the files you touched.
+- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, formatting (`dotnet format`), and packaging.
 
 ## Review
 
