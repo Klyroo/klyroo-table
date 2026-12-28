@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0-preview.3]
+
 ### Added
 
 - `KlyToolsMessages.FilterMaxRangeOneDay`, the hint of a date filter limited to one day, in the 12 locales: it said "At most 1 days".
@@ -105,5 +107,7 @@ All notable changes to this project are documented in this file. The format foll
 - Prerender hand-over (`ResultJson`) so an interactive list adopts the result of its prerender, and a time zone aware render for date filters in static, prerendered and interactive modes.
 - Twelve message tables (English and French reviewed), per-instance and global theming through `DataListUi` and `KlyrooTableOptions`, and `AddKlyrooTable()` registration.
 
-[Unreleased]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.1...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.3...HEAD
+[0.1.0-preview.3]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.2...v0.1.0-preview.3
+[0.1.0-preview.2]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.1...v0.1.0-preview.2
 [0.1.0-preview.1]: https://github.com/klyroo/klyroo-table/releases/tag/v0.1.0-preview.1
