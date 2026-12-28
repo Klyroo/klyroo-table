@@ -9,7 +9,7 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Contribution | Where to start | Good to know |
 | :--- | :--- | :--- |
 | Fix a small, well-scoped problem | Issues labelled [good first issue](https://github.com/Klyroo/klyroo-table/issues?q=is%3Aopen+label%3A%22good+first+issue%22) | Each one names the files involved and how to check the result. Comment on it to say you are taking it. |
-| Review a translation | `src/Klyroo.Table.Core/Localization/Locales` | Only `en` and `fr` are listed in `KlyToolsLocales.ReviewedCodes`. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
+| Review a translation | `src/Klyroo.Table.Core/Localization/Locales` | Only `en`, `fr` and `de` are listed in `KlyToolsLocales.ReviewedCodes`. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
 | Improve the docs | `README.md` and `docs/` | Every page of [table.klyroo.xyz](https://table.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
 | Add a test | `tests/Klyroo.Table.Tests` (bUnit), `tests/Klyroo.Table.Maui.Tests` and `tests/js` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
 | Bring the native MAUI views closer to Blazor | `src/Klyroo.Table.Maui` | The native controls mirror the Blazor components; a missing parameter or a different behavior is a good issue to open, then fix. |

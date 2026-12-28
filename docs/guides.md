@@ -1014,7 +1014,7 @@ builder.Services.AddKlyrooTable(table =>
 });
 ```
 
-Messages and themes become read-only the first time a component resolves them, so change them before the app renders; changing them later throws an `InvalidOperationException`. Twelve locales are built in (`ar`, `de`, `en`, `es`, `fr`, `it`, `ja`, `nl`, `pt`, `pt-BR`, `ru`, `zh-Hans`), and only English and French are reviewed by a native speaker: change the others the same way if their wording is wrong for you. The locale follows the one of Klyroo.UI.
+Messages and themes become read-only the first time a component resolves them, so change them before the app renders; changing them later throws an `InvalidOperationException`. Twelve locales are built in (`ar`, `de`, `en`, `es`, `fr`, `it`, `ja`, `nl`, `pt`, `pt-BR`, `ru`, `zh-Hans`), and only English, French and German are reviewed by a native speaker: change the others the same way if their wording is wrong for you. The locale follows the one of Klyroo.UI.
 
 For one list, `Ui` overrides the classes of any slot, merged with the theme classes:
 
