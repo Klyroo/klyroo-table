@@ -3,8 +3,8 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <RootNamespace>Klyroo.Table</RootNamespace>
     <PackageId>Klyroo.Table</PackageId>
-    <PackageTags>klyroo;blazor;datagrid;data-grid;table;grid;filter;paging;virtualization;maui</PackageTags>
-    <Description>Klyroo Table for Blazor Web and .NET MAUI Hybrid: data lists with table and card-grid layouts, filters, selection, actions, grouping, trees and summary rows.</Description>
+    <PackageTags>klyroo;blazor;datagrid;data-grid;table;grid;filter;facets;paging;inline-edit;excel;xlsx;export;virtualization;maui</PackageTags>
+    <Description>Klyroo Table for Blazor Web and .NET MAUI Hybrid: data lists with table and card-grid layouts, faceted filters, filter row, inline editing, column groups, selection, bulk actions, grouping, trees, summary rows and CSV/Excel (.xlsx) export.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);BL0007</NoWarn>
     <IsTrimmable>true</IsTrimmable>
