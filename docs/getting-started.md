@@ -1,8 +1,8 @@
 # Getting started
 
-This tutorial installs Klyroo.Table, builds a tree without any UI, then builds a customer list in a Blazor page with search, filters, sorting, paging and custom columns. It takes about fifteen minutes and assumes a Blazor Web App on .NET 11 that already uses [Klyroo.UI](https://github.com/klyroo/klyroo-ui).
+This tutorial installs Klyroo.Table, builds a tree without any UI, then builds a customer list in a Blazor page with search, filters, sorting, paging and custom columns. It takes about fifteen minutes and assumes a Blazor Web App that already uses [Klyroo.UI](https://github.com/klyroo/klyroo-ui).
 
-Check the [prerequisites](../README.md#prerequisites) first: the .NET 11 SDK, and for the components a Blazor app with Klyroo.UI set up.
+Check the [prerequisites](../README.md#prerequisites) first: the .NET 10 or .NET 11 SDK, and for the components a Blazor app with Klyroo.UI set up.
 
 ## 1. Install
 
@@ -42,7 +42,7 @@ In `_Imports.razor`:
 
 Klyroo.Table has no stylesheet that you can load next to the Klyroo.UI one. A second precompiled Tailwind file loaded after `klyroo.css` would repeat the base utilities in the same layer and override the responsive and dark variants of Klyroo.UI. The app compiles Tailwind itself, with the classes of the table components included.
 
-With the build-time Tailwind of Klyroo.UI, turn it on in the project file of the web app and import the Klyroo theme in your stylesheet, as the [Klyroo.UI installation](https://github.com/klyroo/klyroo-ui#installation) describes:
+Klyroo.UI compiles it during the build, without Node. Turn it on in the project file of the web app:
 
 ```xml
 <PropertyGroup>
@@ -50,12 +50,22 @@ With the build-time Tailwind of Klyroo.UI, turn it on in the project file of the
 </PropertyGroup>
 ```
 
+Create `Styles/app.css`, the stylesheet that the build compiles:
+
 ```css
 @import "tailwindcss";
 @import "../obj/klyroo/klyroo.theme.css";
 ```
 
-Nothing else is needed for the table: the package copies the list of classes its components use to `obj/klyroo/klyroo-tools.theme.css` on every build, and the Tailwind entry that Klyroo.UI generates imports it, so Tailwind generates them. Load the compiled file in the `<head>` of `App.razor` (`<link rel="stylesheet" href="@Assets["app.css"]" />`).
+Delete the `wwwroot/app.css` of the Blazor template, because the compiled stylesheet is served at the same address (the build stops with `KLYTW004` if both exist). In the `<head>` of `App.razor`, load the compiled stylesheet in place of `klyroo.preflight.css` and `klyroo.css`:
+
+```razor
+<link rel="stylesheet" href="@Assets["app.css"]" />
+```
+
+Nothing else is needed for the table: the package copies the list of classes its components use to `obj/klyroo/klyroo-tools.theme.css` on every build, and the Tailwind entry that Klyroo.UI generates imports it, so Tailwind generates them.
+
+To use the list without compiling Tailwind, install [`Klyroo.Stack`](https://github.com/klyroo/klyroo-stack#installation) instead of `Klyroo.Table`: its precompiled `klyroo-stack.css` styles the list next to `klyroo.css`.
 
 If your app compiles Tailwind with Node or another pipeline, import the table classes yourself after the Klyroo theme, and set `<KlyrooToolsOwnTailwind>true</KlyrooToolsOwnTailwind>` so the build does not warn (`KLYTOOLS001`):
 
@@ -136,12 +146,12 @@ It prints `2 match, first: Acme`: two customers match "France", and the sort put
 
 ## 6. Show a list in a page
 
-Add a page that gives a `KlyDataList` a schema and rows. The list is a component of the render mode of its page, and it also works in static server rendering, where search, sort and paging are links and GET forms.
+Create `Components/Pages/CustomerList.razor`, a page that gives a `KlyDataList` a schema and rows. The list is a component of the render mode of its page, and it also works in static server rendering, where search, sort and paging are links and GET forms.
 
 ```razor
 @page "/customers"
 
-<KlyDataList TItem="Customer" Schema="Schema" Items="Customers" Label="Customers" />
+<KlyDataList TItem="Customer" Schema="Schema" Items="Rows" Label="Customers" />
 
 @code {
     private sealed record Customer(int Id, string Name, string Country, decimal Mrr);
@@ -153,7 +163,7 @@ Add a page that gives a `KlyDataList` a schema and rows. The list is a component
         .Field(c => c.Country, f => f.Sortable())
         .Field(c => c.Mrr, f => f.Sortable()));
 
-    private static readonly Customer[] Customers =
+    private static readonly Customer[] Rows =
     [
         new(1, "Acme", "France", 1200m),
         new(2, "Globex", "Germany", 800m),
@@ -173,7 +183,7 @@ Child content replaces the default layout with the parts you place. Add filters 
 ```razor
 @page "/customers/columns"
 
-<KlyDataList TItem="Customer" Schema="Schema" Items="Customers" Label="Customers">
+<KlyDataList TItem="Customer" Schema="Schema" Items="Rows" Label="Customers">
     <div class="flex flex-wrap items-center gap-2">
         <KlyDataListSearch TItem="Customer" />
         <KlyDataListRefresh TItem="Customer" />
@@ -204,7 +214,7 @@ Child content replaces the default layout with the parts you place. Add filters 
         .DefaultSort(c => c.Name)
         .DefaultPageSize(10));
 
-    private static readonly Customer[] Customers =
+    private static readonly Customer[] Rows =
     [
         new(1, "Acme", "France", 1200m),
         new(2, "Globex", "Germany", 800m),
@@ -223,7 +233,7 @@ Add a render mode to the page to update the list without a page load. The app mu
 @page "/customers/interactive"
 @rendermode InteractiveServer
 
-<KlyDataList TItem="Customer" Schema="Schema" Items="Customers" Label="Customers" />
+<KlyDataList TItem="Customer" Schema="Schema" Items="Rows" Label="Customers" />
 
 @code {
     private sealed record Customer(int Id, string Name);
@@ -232,7 +242,7 @@ Add a render mode to the page to update the list without a page load. The app mu
         .RowKey(c => c.Id)
         .Field(c => c.Name, f => f.Sortable()));
 
-    private static readonly Customer[] Customers = [new(1, "Acme"), new(2, "Globex")];
+    private static readonly Customer[] Rows = [new(1, "Acme"), new(2, "Globex")];
 }
 ```
 

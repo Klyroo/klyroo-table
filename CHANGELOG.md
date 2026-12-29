@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- A `KlyDataList` used without `AddKlyrooTable()` throws an error that names the call, instead of the name of a service of Klyroo.Query.
+- The getting started guide names the stylesheet to create and the one to delete (a new Blazor app stopped at `KLYTW004`), and its sample page no longer has a field with the name a reader gives the file.
 - Reviewed the German (`de`) message table (`KlyToolsLocales.De`) and added `"de"` to `KlyToolsLocales.ReviewedCodes`.
 
 ## [0.1.0-preview.3]
