@@ -80,10 +80,14 @@
 
     public KlyDataList() => _context = new DataListContext<TItem>(this);
 
-    [Inject] private QueryState Query { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    // Read from the provider, so that a missing AddKlyrooTable() is an error that says so.
+    private QueryState Query => field ??= Services.GetService(typeof(QueryState)) as QueryState ?? throw new InvalidOperationException(
+        "Klyroo.Table is not registered. Add builder.Services.AddKlyrooTable() to Program.cs (using Klyroo.Table). An app with a WebAssembly or Auto render mode needs it in the Program.cs "
+        + "of the server project and in the one of the .Client project.");
 
     /// <summary>
     /// What a request may ask for: which fields sort, which filter, the default sort and page size. The schema is fixed for the life of the list: a new instance given after the first render is ignored
