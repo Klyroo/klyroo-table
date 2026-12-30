@@ -127,6 +127,7 @@ public sealed class DataListCellEditor<TItem, TValue>
 }
 
 /// <summary>Payload of the <c>klycelledit</c> browser event: what a key or a double click asks of an editable cell.</summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 public sealed class KlyCellEditEventArgs : EventArgs
 {
     /// <summary><c>start</c>, <c>commit</c> or <c>cancel</c>.</summary>

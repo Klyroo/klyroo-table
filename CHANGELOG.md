@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- A versioning policy, [Versioning and migration](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md): what the version number promises from `1.0.0`, how an API is removed, and what to change when you upgrade.
+- A place in a guide for every public type.
+- Packing compares the public API with the last release on NuGet and fails when a member is gone or changed.
+- CI publishes `examples/HeadlessTableExample` with NativeAOT and runs it.
+
+### Changed
+
+- The inner parts of the list (`DataListSelectAll`, `DataListRowSelect`, `DataListFilterCell`, `DataListActionDialog`, `TableEventHandlers` and its event arguments) no longer appear in editor completion or in the API reference: they are public only because Razor needs them. They still work.
+
 ## [0.1.0-preview.4]
 
 ### Changed

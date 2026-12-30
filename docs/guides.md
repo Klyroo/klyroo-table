@@ -4,13 +4,21 @@ Each guide solves one task and assumes you finished [Getting started](getting-st
 
 - [Load rows from your own API](#load-rows-from-your-own-api)
 - [Query a database with EF Core](#query-a-database-with-ef-core)
+- [Pick a kind of column](#pick-a-kind-of-column)
 - [Filter rows and show counts](#filter-rows-and-show-counts), including a [filter row under the header](#filter-from-a-row-under-the-header)
 - [Keep the state in the URL, or set it from code](#keep-the-state-in-the-url-or-set-it-from-code), including [remembered filters](#remember-a-filter-between-visits)
 - [Select rows and run actions](#select-rows-and-run-actions)
+- [Edit a row in a drawer or a modal](#edit-a-row-in-a-drawer-or-a-modal)
 - [Edit cells in the table](#edit-cells-in-the-table)
+- [Open, style and annotate rows](#open-style-and-annotate-rows)
+- [Show what is loading and what is missing](#show-what-is-loading-and-what-is-missing)
+- [Sort by several columns](#sort-by-several-columns)
+- [Show a detail row under a row](#show-a-detail-row-under-a-row)
+- [Export rows as CSV or Excel](#export-rows-as-csv-or-excel)
 - [Group rows, total columns and show a tree](#group-rows-total-columns-and-show-a-tree)
 - [Page by cursor and virtualize a long table](#page-by-cursor-and-virtualize-a-long-table)
 - [Let users choose their columns](#let-users-choose-their-columns)
+- [Write a part of your own](#write-a-part-of-your-own)
 - [Group columns under a shared header](#group-columns-under-a-shared-header)
 - [Change the texts, the look and the delays](#change-the-texts-the-look-and-the-delays)
 - [Test your lists](#test-your-lists)
@@ -86,7 +94,7 @@ The token you receive is cancelled when a newer request replaces the one in flig
 
 Goal: a list over a `DbSet`, with the counting and loading done asynchronously by EF Core.
 
-Give the list a `Queryable`. It turns each request into queries with the schema and runs them through the `IDataListQueryExecutor` in the service container. The default executor calls `Count()` and `ToList()` and blocks the calling thread while the database answers: in Blazor Server that is the thread of the circuit. For a real database, register an executor that awaits EF Core:
+Give the list a `Queryable`. It turns each request into queries with the schema and runs them through the `IDataListQueryExecutor` in the service container. The default one, `SynchronousDataListQueryExecutor`, calls `Count()` and `ToList()` and blocks the calling thread while the database answers: in Blazor Server that is the thread of the circuit. For a real database, register an executor that awaits EF Core:
 
 ```csharp
 using Klyroo.Table;
@@ -247,7 +255,7 @@ Filters are declared on the schema fields. Five kinds exist: `DataListFilter.Tex
 }
 ```
 
-The filter tags show one tag per active filter and open its editor in a popover. The filter panel shows every filter of the schema as a section with the same editors, which suits a sidebar or a slideover on a small screen. A count leaves out the rule of its own filter, so ticking France does not hide the other countries, while every other filter and the search narrow the numbers. A filter with a very long or private list of options loads them page by page with `DataListFilter.WithRemoteOptions`, which is documented with the [Klyroo.Query](https://github.com/klyroo/klyroo-query) types.
+The filter tags show one tag per active filter and open its editor in a popover. The filter panel shows every filter of the schema as a section with the same editors, which suits a sidebar or a slideover on a small screen. A count leaves out the rule of its own filter, so ticking France does not hide the other countries, while every other filter and the search narrow the numbers. A filter with a very long or private list of options loads them page by page with `DataListFilter.WithRemoteOptions`, described in [Load the options of a filter from a service](https://query.klyroo.xyz/guides/#load-the-options-of-a-filter-from-a-service) of Klyroo.Query.
 
 Both parts apply a change at once by default. Set `ApplyMode="DataListApplyMode.Submit"` to keep the changes until the user presses Apply. Statically rendered, the panel is one GET form whose Apply button sends every field.
 
@@ -273,6 +281,25 @@ Set `FilterRow="true"` on the table. Each column whose key names a filter of the
 - **Columns choose.** `FilterRow="false"` on a column leaves its cell empty, and `FilterTemplate` draws a field of your own: its context has the `Rule` of the filter and `Apply(rule)` to change it.
 
 The row is interactive only (a static render has the filter tags and the panel), and the `filterRow`, `filterRowCell`, `filterRowField` and `filterRowClear` slots of `DataListUi` style it.
+
+### Place the filter parts yourself
+
+The tags and the panel are made of smaller parts, which also work on their own anywhere inside the list: a button that adds a filter, a button that clears them all, and the editor of one filter.
+
+```razor
+<KlyDataList TItem="Order" Schema="Schema" Items="Orders" Label="Orders">
+    <div class="flex items-center gap-2">
+        <KlyDataListAddFilter TItem="Order" SearchFrom="5" />
+        <KlyDataListClearFilters TItem="Order" Label="Show every order" />
+    </div>
+    <div class="max-w-xs">
+        <KlyDataListFilterEditor TItem="Order" Key="country" />
+    </div>
+    <KlyDataListTable TItem="Order">...</KlyDataListTable>
+</KlyDataList>
+```
+
+`KlyDataListAddFilter` lists the filters that are not on yet and opens the editor of the one the user picks; from `SearchFrom` filters (8 by default) its menu has a search field. `KlyDataListClearFilters` shows only while a filter is on, and leaves the search and the sort alone. `KlyDataListFilterEditor` takes the `Key` of a filter of the schema and draws the editor of its kind.
 
 ## Keep the state in the URL, or set it from code
 
@@ -420,6 +447,19 @@ Selection needs a `RowKey` in the schema and an interactive render. A `KlyDataLi
 ```
 
 Three details are easy to miss. The list here reads its rows through a provider, so `RefreshOnSuccess` loads them again after the delete and the removed orders disappear. `c.TargetCount` is the number to show in a confirmation, because it is right for ticked rows and for every result, while `SelectedItems.Count` is not before the action runs. And when the source knows the total (`DataListResult.TotalCount`), the bar offers "Select all N results": the action then receives `Scope = DataListActionScope.All` and a `Request` that describes the whole query (search, filters, sort, no paging). A list over a provider or a queryable never holds those rows, so send that request to your server and apply it there with `schema.Apply(query, request)`.
+
+The two callbacks receive different contexts. A bulk action gets a `DataListActionContext<T>`: the ticked keys and rows, the scope and the request. A row action gets a `DataListRowActionContext<T>`: the row (`Item`), its key and place, and `Fail`, which reports a failure without throwing.
+
+The table places the row actions for you. In a template of your own, a card for example, place `KlyDataListRowActions` with the same actions:
+
+```razor
+<KlyDataListGrid TItem="Order">
+    <ItemTemplate Context="order">
+        <strong>@order.Customer</strong>
+        <KlyDataListRowActions Item="order" Actions="_rowActions" MaxVisible="1" />
+    </ItemTemplate>
+</KlyDataListGrid>
+```
 
 A row action with a `Href` is a link and works in a statically rendered list; every other action needs interactivity. Each row action button group shows up to `RowActionsMaxVisible` buttons (3), puts the rest in a menu, and below the `md` breakpoint collapses into one button that opens a sheet.
 
@@ -648,6 +688,31 @@ A row with an address is not activated through the browser events, because its l
 
 `RowClass` and `RowAttributes` receive the item and run on every render of the row, so keep them cheap; `class` and `data-slot` in `RowAttributes` are ignored in favor of `RowClass`. `CellClass` on a column styles that cell only (the header keeps `Class`).
 
+## Show what is loading and what is missing
+
+Goal: a first screen that looks like the table to come, and an empty list that says what to do next.
+
+`Skeleton` on a column picks the shape drawn while the first rows load (`DataListSkeletonKind.Text` by default). `EmptyState` changes the message of a list that has no rows at all, with an optional action:
+
+```razor
+<KlyDataListTable TItem="Order" EmptyState="_empty">
+    <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" Skeleton="DataListSkeletonKind.Avatar" />
+    <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Skeleton="DataListSkeletonKind.Number" />
+</KlyDataListTable>
+
+@code {
+    private static readonly DataListEmptyState _empty = new()
+    {
+        Icon = "inbox",
+        Title = "No orders yet",
+        Description = "Orders appear here as soon as a customer pays.",
+        Action = new DataListEmptyAction { Label = "Create an order", Href = "/orders/new" },
+    };
+}
+```
+
+A `DataListEmptyAction` with an `Href` is a link, so it also works in a static render; one with an `OnClick` needs an interactive page. When a search or a filter matches nothing, the list shows its own message with a button to clear them instead, and never your action: the rows exist, they are only filtered out. `DataListEmptyUi` restyles the parts of `KlyDataListEmpty`, the component behind both messages.
+
 ## Sort by several columns
 
 Goal: let users sort by a second and a third column, like a spreadsheet or a DataGrid.
@@ -737,6 +802,20 @@ The browser downloads the file by itself, through a small module of the package 
 
 From code, `DataListContext<T>` has `ExportRows(scope)`, `ExportHeaders()`, `ToCsv(rows, options)` and `ExportCsv(scope, options)`, and the headless `DataListCsv` class (in Klyroo.Table.Core) writes any header and rows with the same rules.
 
+```csharp
+using Klyroo.Table;
+
+string csv = DataListCsv.Write(
+    ["Customer", "Balance"],
+    [
+        ["Acme", new DataListCsvCell("-120.50", Trusted: true)],  // a number you formatted: written as it is
+        ["=HYPERLINK(1)", "0"],                                    // text somebody typed: gets an apostrophe
+    ],
+    new DataListCsvOptions { Delimiter = ',', NewLine = DataListCsvNewLine.Lf, Utf8Bom = false });
+```
+
+A text converts to a `DataListCsvCell` by itself. Mark a cell `Trusted` only when the text comes from a typed value.
+
 ### Export an Excel workbook
 
 `Format="DataListExportFormat.Xlsx"` makes the same button write an Excel workbook (`.xlsx`) instead of a CSV file. Place two buttons to offer both:
@@ -775,7 +854,7 @@ app.MapGet("/orders.xlsx", async (HttpContext http, AppDb db, CancellationToken 
 });
 ```
 
-`DataListXlsx` (in Klyroo.Table.Core, no dependency beyond the .NET libraries) writes a minimal, valid workbook: one sheet, inline strings, number formats, column widths, a frozen header, filter buttons and merged group headers. `DataListCellValue.From(value)` gives the cell of a typed value. `OnExport` receives the workbook as a `DataListExportResult` whose `Format` is `Xlsx`: read it with `OpenRead()` (no copy) or `ToBytes()`; its `Content` is empty.
+`DataListXlsx` (in Klyroo.Table.Core, no dependency beyond the .NET libraries) writes a minimal, valid workbook: one sheet, inline strings, number formats, column widths, a frozen header, filter buttons and merged group headers. `DataListCellValue.From(value)` gives the cell of a typed value, and its `Kind` (a `DataListCellKind`) says how the sheet stores it. `OnExport` receives the workbook as a `DataListExportResult` whose `Format` is `Xlsx`: read it with `OpenRead()` (no copy) or `ToBytes()`; its `Content` is empty.
 
 ## Group rows, total columns and show a tree
 
@@ -824,7 +903,22 @@ Groups are visual: filtering, sorting, paging and actions still work on the flat
 }
 ```
 
-`DataListSummaryScope.Page` totals the rows on screen, `Filtered` every row the search and filters match, and `Selection` the ticked rows. For rows in memory the filtered total is computed by the list; for a provider or a queryable, give `DataListSummaries.ResolveAsync` to ask your server, otherwise the filtered scope falls back to the loaded rows. A `KlyDataListColumn` can also take a `SummaryValue` function (it returns the type of the column), and any column a `SummaryTemplate`. `ResolveAsync` returns a `DataListSummaryValue` per column key, which converts from a number or a text: `new Dictionary<string, DataListSummaryValue> { ["total"] = 1234.5m, ["customer"] = "9 customers" }`. Without a `Summaries` object, a single filtered row appears as soon as any column declares a summary.
+`DataListSummaryScope.Page` totals the rows on screen, `Filtered` every row the search and filters match, and `Selection` the ticked rows. For rows in memory the filtered total is computed by the list; for a provider or a queryable, give `DataListSummaries.ResolveAsync` to ask your server, otherwise the filtered scope falls back to the loaded rows. A `KlyDataListColumn` can also take a `SummaryValue` function (it returns the type of the column), and any column a `SummaryTemplate`. `ResolveAsync` returns a `DataListSummaryValue` per column key, which converts from a number or a text: `new Dictionary<string, DataListSummaryValue> { ["total"] = 1234.5m, ["customer"] = "9 customers" }`. The function receives a `DataListSummaryResolveContext<T>`, whose `Request` describes every row the list matches and whose `CancellationToken` stops a total that a newer one replaces. Without a `Summaries` object, a single filtered row appears as soon as any column declares a summary.
+
+A layout of your own can reuse the header of a group, with its checkbox and its fold button. `KlyDataListGroupHeader` takes one of the `Groups()` of the list:
+
+```razor
+@inherits DataListPartBase<Order>
+
+@foreach (var group in Context.Groups())
+{
+    <KlyDataListGroupHeader Group="group" />
+    @if (!Context.IsGroupCollapsed(group))
+    {
+        <ul>@foreach (var order in group.Items) { <li>@order.Customer</li> }</ul>
+    }
+}
+```
 
 For hierarchical rows, give the table a `DataListTree<T>` and load only the top-level rows: each row carries its children. The table draws a chevron, rail connectors and the keyboard behavior (Enter or Space to toggle, ArrowRight and ArrowLeft to expand and collapse). A tree disables `GroupBy` and `RowSummary` on the table:
 
@@ -945,6 +1039,43 @@ Place a `KlyDataListColumnPanel` in the list, turn on `Resizable` on the table, 
 
 A pinned column sticks from the `sm` breakpoint up and needs a width (150 px when you give none). `Required` keeps a column from being hidden, moved or pinned from the panel. The cookie is capped at 3,000 characters across up to 32 lists, 600 per list, with the least recently updated list evicted first; two lists cannot share a `PreferencesKey`. A statically rendered list or a prerender reads the cookie from the request only when the server project calls `AddKlyrooServer()` from the `Klyroo.UI.Server` package. Without it, those renders paint the default columns and the interactive render then applies the user's choice, and the list logs one warning in Development.
 
+To build a panel of your own, read `DataListContext<T>.ColumnStates`: one `DataListColumnState` per column, with its title, visibility, pin and width. `SetColumnVisible`, `MoveColumn`, `SetColumnPinned`, `SetColumnWidth` and `ResetColumns` change them, and the list saves the result like a change made in its own panel.
+
+## Write a part of your own
+
+Goal: a control the package does not have, placed inside a list and always in step with it.
+
+Derive from `DataListPartBase<TItem>`. It gives the component the `Context` of the list (a `DataListContext<TItem>`: the rows, the state, the selection and the methods that change them) and renders it again when the list changes:
+
+```razor
+@* OnlyBigOrders.razor *@
+@inherits DataListPartBase<Order>
+
+<KlyButton Label="@($"Over 1,000 ({Context.Rows.Count(o => o.Total > 1000m)} on this page)")"
+           Variant="ButtonVariant.Outline" OnClick="Apply" />
+
+@code {
+    private void Apply() => Context.SetState(state => state with
+    {
+        Filters = [.. state.Filters.Where(f => f.Key != "total"), new FilterRule("total", FilterOperator.Gt, new FilterValue.Number(1000m))],
+        Page = 1,
+    });
+}
+```
+
+```razor
+<KlyDataList TItem="Order" Schema="Schema" Items="Orders" Label="Orders">
+    <OnlyBigOrders />
+    <KlyDataListTable TItem="Order">...</KlyDataListTable>
+</KlyDataList>
+```
+
+- `SetState` receives a function, so two parts that change the list in the same event do not lose each other's change. The change goes through the URL like any other.
+- `ToolsMessages` has the texts of the package in the language of the page.
+- A static render has no events. Use `Context.HrefWith(change)`, which gives the address of the same change, when your part must work there. It is `null` when the list does not write its state to the URL.
+
+The other base classes are `KlyDataListColumnBase<TItem>`, which every kind of column shares, and `KlyToolsComponentBase`, for a component of the package that does not belong to a list.
+
 ## Group columns under a shared header
 
 Goal: a header of two or more rows, where one cell names the columns below it ("Address" over "City" and "Country").
@@ -1015,6 +1146,8 @@ builder.Services.AddKlyrooTable(table =>
 ```
 
 Messages and themes become read-only the first time a component resolves them, so change them before the app renders; changing them later throws an `InvalidOperationException`. Twelve locales are built in (`ar`, `de`, `en`, `es`, `fr`, `it`, `ja`, `nl`, `pt`, `pt-BR`, `ru`, `zh-Hans`), and only English, French and German are reviewed by a native speaker: change the others the same way if their wording is wrong for you. The locale follows the one of Klyroo.UI.
+
+Each table of texts is a `KlyToolsMessages`, and `KlyToolsLocales` holds the built-in ones, so a test can check a text without copying it: `Assert.Contains(KlyToolsLocales.Fr.ClearFilters, cut.Markup)`.
 
 For one list, `Ui` overrides the classes of any slot, merged with the theme classes:
 

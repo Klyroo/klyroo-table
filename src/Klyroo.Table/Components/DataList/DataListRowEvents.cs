@@ -29,6 +29,7 @@ public sealed record DataListRowClickArgs<TItem>(
 /// Payload of the <c>klyrowactivate</c> browser event of a clickable row. The browser side works out whether a click or a key is an activation of the row at all, because .NET cannot see which
 /// element a click landed on, and only sends the ones that are: a click on a control inside the row, or a key typed in a field, never reaches .NET.
 /// </summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 public sealed class KlyRowEventArgs : EventArgs
 {
     /// <summary>Shift was held.</summary>
@@ -48,6 +49,7 @@ public sealed class KlyRowEventArgs : EventArgs
 }
 
 /// <summary>Custom events of Klyroo.Table, registered on the browser side by <c>Klyroo.Table.lib.module.js</c>.</summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 [EventHandler("onklyrowactivate", typeof(KlyRowEventArgs), enableStopPropagation: true, enablePreventDefault: true)]
 [EventHandler("onklycelledit", typeof(KlyCellEditEventArgs), enableStopPropagation: true, enablePreventDefault: true)]
 public static class TableEventHandlers;
