@@ -19,6 +19,10 @@ All notable changes to this project are documented in this file. The format foll
 - The inner parts of the list (`DataListSelectAll`, `DataListRowSelect`, `DataListFilterCell`, `DataListActionDialog`, `TableEventHandlers` and its event arguments) no longer appear in editor completion or in the API reference: they are public only because Razor needs them. They still work.
 - `Klyroo.Table.Maui` declares Mac Catalyst 17 as its minimum instead of 15: the current .NET tools refuse to build an app for an older one. iOS stays at 15.
 
+### Fixed
+
+- A `KlyDataList` that gets a new `@key` while its page is showing no longer throws that its `UrlKey`, `PreferencesKey` or persisted result is already claimed: it takes the keys over from the list it replaces. Two lists that share a key still throw, when they are created or right after the render of the second one.
+
 ## [0.1.0-preview.4]
 
 ### Changed

@@ -47,7 +47,7 @@
 
 @code {
     // The persisted keys of the lists alive in a scope: two lists of the same row type under the same key would hand each other's result over.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IServiceProvider, HashSet<string>> PersistedKeys = new();
+    private static readonly ListKeyClaims PersistedKeys = new();
 
     private readonly DataListContext<TItem> _context;
     private SlotSet _slots = default!;
@@ -63,7 +63,7 @@
     private IDisposable? _persistSubscription;
     private PersistentComponentState? _persistent;
     private IDataListQueryExecutor? _executor;
-    private string? _claimedKey;
+    private ListKeyClaim? _persistedKeyClaim;
     private string? _timeZone;
     private bool _writeInitialState;
     private bool _stateFromUrl;
@@ -315,6 +315,15 @@
         _claim?.ThrowIfConflicted();
         UpdateSlots();
         ApplySelectedKeysParameter();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        // A list with a new @key takes its keys while the one it replaces is still there. The render is over and the old list disposed: a key held by another list now is a mistake of the page.
+        _claim?.CheckAfterRender();
+        _preferencesClaim?.ThrowIfConflicted();
+        _persistedKeyClaim?.ThrowIfConflicted();
     }
 
     protected override Task OnParametersSetAsync() =>
@@ -706,15 +715,7 @@
     private void ClaimPersistedKey()
     {
         var key = PersistedKey;
-        var keys = PersistedKeys.GetOrCreateValue(Services);
-        lock (keys)
-        {
-            if (!keys.Add(key))
-            {
-                throw new InvalidOperationException($"Two data lists of {typeof(TItem).Name} persist their prerendered result under the key '{key}': give one of them another UrlKey or PersistKey, or leave ResultJson out of one of them.");
-            }
-        }
-        _claimedKey = key;
+        _persistedKeyClaim = PersistedKeys.Claim(Services, key, $"Two data lists of {typeof(TItem).Name} persist their prerendered result under the key '{key}': give one of them another UrlKey or PersistKey, or leave ResultJson out of one of them.", RendererInfo.IsInteractive);
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only strings go through the reflection-based serializer of PersistentComponentState, and string has a built-in converter; the result itself is written with the JsonTypeInfo of the app.")]
@@ -841,10 +842,7 @@
         _persistSubscription?.Dispose();
         DisposeColumnPreferences();
         DisposeFilterStorage();
-        if (_claimedKey is not null && PersistedKeys.TryGetValue(Services, out var keys))
-        {
-            lock (keys) keys.Remove(_claimedKey);
-        }
+        _persistedKeyClaim?.Dispose();
         if (Controller is { } controller)
         {
             controller.Changed -= OnControllerChanged;

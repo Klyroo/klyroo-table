@@ -81,7 +81,7 @@ Parts render on the renderer's synchronization context. Notifications from the c
 
 ## Error handling
 
-Configuration mistakes throw at initialization with a message that names the fix: no source, two sources, a missing schema, two lists claiming the same `UrlKey`, `PersistKey` or `PreferencesKey` on one page. Runtime failures stay in the list:
+Configuration mistakes throw at initialization, or right after the first render when a list joins a page already showing, with a message that names the fix: no source, two sources, a missing schema, two lists claiming the same `UrlKey`, `PersistKey` or `PreferencesKey` on one page. Runtime failures stay in the list:
 
 - A failed load shows the error state, keeps the previous rows and offers Retry.
 - An action that throws, or a row action that calls `Fail`, keeps the selection, does not refresh the list, raises `OnError` or `OnRowActionError`, and rethrows nothing to the page. Without a handler an exception is logged.
