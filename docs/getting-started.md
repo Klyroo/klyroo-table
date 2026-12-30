@@ -250,6 +250,7 @@ The state is still written to the address, with a history entry for a page or a 
 
 ## Next steps
 
+- A complete program to run from a clone of the repository, `dotnet run --project examples/HeadlessTableExample`: [`HeadlessTableExample`](https://github.com/Klyroo/klyroo-table/tree/main/examples/HeadlessTableExample) shows a tree flattened into rows, a query, a CSV file and an Excel workbook, without a page.
 - [Guides](guides.md): load rows from an API or a database, add filters, select rows and run actions, group and total rows, page by cursor, and test your lists.
 - [Concepts](concepts.md): how the list, its parts, the state and the URL fit together.
 - [Platforms](platforms.md): render modes, .NET MAUI and NativeAOT.

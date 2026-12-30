@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 - A place in a guide for every public type.
 - Packing compares the public API with the last release on NuGet and fails when a member is gone or changed.
 - CI publishes `examples/HeadlessTableExample` with NativeAOT and runs it.
+- `examples/HeadlessTableExample` is a complete scenario: a tree flattened into rows, a query, a CSV file and an Excel workbook, without a page. CI publishes it with NativeAOT, with the whole library, and runs it, and the getting started guide points to it.
 
 ### Changed
 

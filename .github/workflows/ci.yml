@@ -93,7 +93,7 @@ jobs:
           dotnet publish examples/HeadlessTableExample -c Release -r linux-x64 -p:PublishAot=true --nologo
           output="$(examples/HeadlessTableExample/bin/Release/net11.0/linux-x64/publish/HeadlessTableExample)"
           echo "$output"
-          grep -qF "Flattened tree nodes: 2 (Child depth=1)" <<<"$output" || { echo "::error::HeadlessTableExample did not print the expected output"; exit 1; }
+          grep -qF "'=cmd(),450.50,2026-12-01" <<<"$output" || { echo "::error::HeadlessTableExample did not print the expected output"; exit 1; }
       - name: Formatting report
         run: dotnet format Klyroo.Table.slnx --verify-no-changes --no-restore --include src/ tests/ examples/
       - name: Pack
