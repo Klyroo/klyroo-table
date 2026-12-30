@@ -23,7 +23,7 @@ public partial class KlyDataList<TItem>
     private bool _columnPrefsResolved;
     private PersistentComponentState? _columnsPersistent;
     private PersistingComponentStateSubscription? _columnsPersistSubscription;
-    private string? _claimedPreferencesKey;
+    private ListKeyClaim? _preferencesClaim;
     private bool _columnsOverflowLogged;
     private bool _hasRowSummary;
     private bool _rowSummaryDefaultActive;
@@ -367,7 +367,7 @@ public partial class KlyDataList<TItem>
     private void InitializeColumnPreferences()
     {
         if (NormalizedPreferencesKey is not { } normalized) return;
-        _claimedPreferencesKey = ServerColumnPreferences.Claim(Services, normalized);
+        _preferencesClaim = ServerColumnPreferences.Claim(Services, normalized, RendererInfo.IsInteractive);
         _columnsPersistent = Services.GetService(typeof(PersistentComponentState)) as PersistentComponentState;
         if (RendererInfo.IsInteractive)
         {
@@ -391,8 +391,7 @@ public partial class KlyDataList<TItem>
     private void DisposeColumnPreferences()
     {
         _columnsPersistSubscription?.Dispose();
-        ServerColumnPreferences.Release(Services, _claimedPreferencesKey);
-        _claimedPreferencesKey = null;
+        _preferencesClaim?.Dispose();
     }
 
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only a string goes through the reflection-based serializer of PersistentComponentState, and string has a built-in converter.")]

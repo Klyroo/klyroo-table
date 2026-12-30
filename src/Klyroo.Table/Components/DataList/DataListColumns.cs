@@ -307,26 +307,10 @@ internal sealed class DataListColumnPreferences
 /// <summary>Reads column preferences from <see cref="IKlyRequestCookies"/> during SSR or prerender so the first paint has the user's columns.</summary>
 internal static class ServerColumnPreferences
 {
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IServiceProvider, HashSet<string>> ClaimedKeys = new();
+    private static readonly ListKeyClaims Claims = new();
 
-    public static string Claim(IServiceProvider services, string normalizedKey)
-    {
-        var keys = ClaimedKeys.GetOrCreateValue(services);
-        lock (keys)
-        {
-            if (!keys.Add(normalizedKey))
-            {
-                throw new InvalidOperationException($"Two data lists on the same page use the PreferencesKey '{normalizedKey}': give each list its own PreferencesKey.");
-            }
-        }
-        return normalizedKey;
-    }
-
-    public static void Release(IServiceProvider services, string? claimedKey)
-    {
-        if (claimedKey is null || !ClaimedKeys.TryGetValue(services, out var keys)) return;
-        lock (keys) keys.Remove(claimedKey);
-    }
+    public static ListKeyClaim Claim(IServiceProvider services, string normalizedKey, bool interactive) =>
+        Claims.Claim(services, normalizedKey, $"Two data lists on the same page use the PreferencesKey '{normalizedKey}': give each list its own PreferencesKey.", interactive);
 
     /// <summary>
     /// The preferences the grouped cookie of the current request holds for <paramref name="normalizedKey"/>. <c>ReadFromServer</c> is true when there was a request to ask (even if it carried no cookie):

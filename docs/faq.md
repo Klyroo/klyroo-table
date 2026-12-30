@@ -32,7 +32,8 @@ Troubleshooting first (symptom, cause, fix), then known limitations, then freque
 
 **Cause.** Two lists on one page write the same query keys, because both use URL sync and neither has a `UrlKey`.
 
-**Fix.** Give each list a distinct `UrlKey`, or turn `UrlSync` off for one of them (a list in a dialog should). The same applies to `PersistKey` (two lists of the same row type that hand over a prerendered result need distinct keys) and to `PreferencesKey` (each list needs its own).
+**Fix.** Give each list a distinct `UrlKey`, or turn `UrlSync` off for one of them (a list in a dialog should). The same applies to `PersistKey` (two lists of the same row type that hand over a prerendered result need distinct keys) and to `PreferencesKey` (each list needs its own). A list that
+replaces another one, for example with a new `@key`, takes its keys over: that is not a conflict.
 
 ### selection needs a `RowKey` in the schema
 
