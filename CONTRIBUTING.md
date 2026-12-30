@@ -13,7 +13,7 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Improve the docs | `README.md` and `docs/` | Every page of [table.klyroo.xyz](https://table.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
 | Add a test | `tests/Klyroo.Table.Tests` (bUnit), `tests/Klyroo.Table.Maui.Tests` and `tests/js` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
 | Bring the native MAUI views closer to Blazor | `src/Klyroo.Table.Maui` | The native controls mirror the Blazor components; a missing parameter or a different behavior is a good issue to open, then fix. |
-| Help someone else | [Discussions](https://github.com/Klyroo/klyroo-table/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer time. |
+| Help someone else | [Discord](https://klyroo.xyz/discord/), [Discussions](https://github.com/Klyroo/klyroo-table/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer time. |
 
 For anything larger than a bug fix (a new component, a new parameter, a change of behavior), open an issue or a discussion first so the design is agreed before you write code. That conversation avoids a pull request that cannot be merged as written.
 
@@ -155,7 +155,7 @@ Klyroo.Table follows [Semantic Versioning](https://semver.org/). While the versi
 - **Bug**: use the bug template, with the package version, the render mode or platform, and a minimal reproduction.
 - **Feature**: use the feature template and describe the problem before the solution.
 - **Security**: never in a public issue; follow [SECURITY.md](./SECURITY.md).
-- **Question**: use [GitHub Discussions](https://github.com/Klyroo/klyroo-table/discussions).
+- **Question**: ask on [Discord](https://klyroo.xyz/discord/) for a quick answer, or in [GitHub Discussions](https://github.com/Klyroo/klyroo-table/discussions) when the answer should stay findable.
 
 ## Recognition
 
