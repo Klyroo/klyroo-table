@@ -720,77 +720,9 @@ Which rows of a hierarchical tree table can be selected with checkboxes.
 
 ## Klyroo.Table
 
-Components (39) · Static classes and extensions (2) · Classes (21) · Records (9) · Structs (1) · Enums (5)
+Components (31) · Static classes and extensions (1) · Classes (19) · Records (9) · Structs (1) · Enums (5)
 
 ### Components
-
-#### `DataListActionDialog`
-
-`Klyroo.Table` · component · inherits `KlyToolsComponentBase`
-
-The confirmation dialog of an action: a title, an optional description, a Cancel button and a confirm button. `KlyDataListSelectionActions` and `KlyDataListActionsDropdown` open it for an action that has a `DataListAction.Confirm`.
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Color` | `KlyColor` | The color of the confirm button; `KlyColor.Error` for a destructive action. |
-| `ConfirmLabel` | `string` | The label of the confirm button. |
-| `Description` | `string?` | The text under the title. Nothing is shown without it. |
-| `OnConfirm` | `EventCallback` | Raised when the confirm button is clicked, after which the dialog closes. |
-| `Open` | `bool` | Whether the dialog is open. Bind it with `@bind-Open`. |
-| `OpenChanged` | `EventCallback<bool>` | Raised when the dialog opens or closes. |
-| `Title` | `string` | The title of the dialog. |
-
-Also accepts the parameters of `KlyToolsComponentBase`.
-
-#### `DataListActionPartBase<TItem>`
-
-`Klyroo.Table` · component · inherits `DataListPartBase<TItem>`
-
-What the parts that show actions share (`KlyDataListSelectionActions`, `KlyDataListActionsDropdown`): which actions are visible, disabled or running, the confirmation dialog and the run itself. An action never starts twice at once, and a failure keeps the selection.
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Actions` | `IReadOnlyList<DataListAction<TItem>>` | The actions, in the order they are shown. |
-| `OnError` | `EventCallback<DataListActionFailure<TItem>>` | Raised when an action throws; the part keeps the selection, does not refresh the list and does not rethrow. Without a handler the failure is logged. |
-
-Also accepts the parameters of `DataListPartBase<TItem>`.
-
-| Method | Returns | Description |
-| :--- | :--- | :--- |
-| `Dispose()` | `void` | Unsubscribes from the list. |
-
-#### `DataListCardView<TItem>`
-
-`Klyroo.Table` · component · inherits `ComponentBase`
-
-A card of the grid layout. Like `DataListRowView` for the table, it builds its content again only when its row, or the `Revision` the grid gives it, changes: the grid renders for every flag of the list (loading, busy, error, a ticked box) and the cards should not rebuild each time. The revision changes when the grid's parent renders (so a template that reads the page's state stays current), when a new result arrives, and when the columns or the selection column change.
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `ChildContent` | `RenderFragment?` | The content of the card. |
-| `Class` | `string?` | The classes of the card. |
-| `GroupKey` | `string?` | The key of the group the card is in, written as `data-group-key`; `null` without grouping. |
-| `Item` | `TItem` | The row. |
-| `Key` | `object?` | The key of the row, written as `data-key`. |
-| `Revision` | `int` | Changes when the content must be built again. |
-
-#### `DataListFilterCell<TItem>`
-
-`Klyroo.Table` · component · inherits `DataListPartBase<TItem>`
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Key` | `string` | The key of the filter. |
-| `Label` | `string` | The name of the filter. |
-| `Template` | `RenderFragment<DataListFilterCellContext<TItem>>?` | Replaces the field. |
-
-Also accepts the parameters of `DataListPartBase<TItem>`.
-
-#### `DataListLoadTrigger<TItem>`
-
-`Klyroo.Table` · component · inherits `ComponentBase`
-
-Starts the first load of a list that has no schema yet. The table places it after its columns: they register while they render, so by the time it initializes they can describe the schema. For a list with a schema it only waits for the load the list already started.
 
 #### `DataListPartBase<TItem>`
 
@@ -803,44 +735,6 @@ Base of the parts of a `KlyDataList`: takes the cascaded `DataListContext` and r
 | `Ui` | `DataListUi?` | Per-instance classes for each slot. |
 
 Also accepts the parameters of `KlyToolsComponentBase`.
-
-#### `DataListRowSelect<TItem>`
-
-`Klyroo.Table` · component · inherits `KlyToolsComponentBase`
-
-The selection checkbox of one row. It listens to the selection only, so ticking a box does not render the other rows.
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Item` | `TItem` | The row. |
-| `Position` | `int` | The place of the row on the page, from 1: the name of its box when the schema gives no `RowLabel`. |
-
-Also accepts the parameters of `KlyToolsComponentBase`.
-
-#### `DataListRowView<TItem>`
-
-`Klyroo.Table` · component · inherits `ComponentBase`
-
-A row of the table. It renders its cells again only when its row, or the `Revision` the table gives it, changes: the table renders for every flag of the list (loading, busy, error) and the rows should not rebuild each time. The revision changes when the table's parent renders (so a template that reads the page's state stays current) and when a new result arrives.
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Attributes` | `IReadOnlyDictionary<string, object>?` | Attributes of the row from `KlyDataListTable.RowAttributes`. `class` and `data-slot` are ignored: the row sets them itself. |
-| `ChildContent` | `RenderFragment?` | The cells. |
-| `Class` | `string?` | The classes of the row. |
-| `Clickable` | `bool` | Makes the row reachable with the keyboard and listen to activations: a click on it that is not on a control inside it, and Enter or Space on the row itself. |
-| `Item` | `TItem` | The row. |
-| `OnActivate` | `EventCallback<KlyRowEventArgs>` | Raised for an activation of the row, as the browser side decided it. |
-| `Revision` | `int` | Changes when the cells must be built again. |
-| `RowIndex` | `int?` | 1-based row index in a virtualized table (2 for the first data row, after the header); `null` otherwise. |
-
-#### `DataListSelectAll<TItem>`
-
-`Klyroo.Table` · component · inherits `DataListPartBase<TItem>`
-
-The select-all checkbox in the header of the table. It ticks the rows on screen and is mixed while only some of them are ticked.
-
-Also accepts the parameters of `DataListPartBase<TItem>`.
 
 #### `KlyDataList<TItem>`
 
@@ -1411,12 +1305,6 @@ Registration of Klyroo.Table in the service container.
 | :--- | :--- | :--- |
 | `static AddKlyrooTable(IServiceCollection services, Action<KlyrooTableOptions>? configure = null)` | `IServiceCollection` | Registers Klyroo.Table, and Klyroo.UI and Klyroo.Query with it. It also registers `SynchronousDataListQueryExecutor` as the `IDataListQueryExecutor` unless one is registered already. Call it in the `Program.cs` of the server and of the WebAssembly client, or in `MauiProgram.cs`. |
 
-#### `TableEventHandlers`
-
-`Klyroo.Table` · service
-
-Custom events of Klyroo.Table, registered on the browser side by `Klyroo.Table.lib.module.js`.
-
 ### Classes
 
 #### `DataListAction<TItem>`
@@ -1863,16 +1751,6 @@ Footer summary configuration (`<tfoot>`) for `KlyDataListTable`. When omitted on
 | `Scope` (init) | `DataListSummaryScope` | The default scope aggregated when `DataListSummaries.Scopes` is not set (`DataListSummaryScope.Filtered` by default). |
 | `Scopes` (init) | `IReadOnlyList<DataListSummaryScope>?` | Optional list of scopes to render as separate summary rows in `<tfoot>` (for example `[DataListSummaryScope.Page, DataListSummaryScope.Filtered]`). When `null` or empty, renders one row for `DataListSummaries.Scope`. |
 
-#### `KlyCellEditEventArgs`
-
-`Klyroo.Table` · class · inherits `EventArgs`
-
-Payload of the `klycelledit` browser event: what a key or a double click asks of an editable cell.
-
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `Action` (get, set) | `string?` | `start`, `commit` or `cancel`. |
-
 #### `KlyrooTableOptions`
 
 `Klyroo.Table` · class
@@ -1893,20 +1771,6 @@ Configuration of Klyroo.Table: its component themes and its message tables. It i
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `Messages(string localeCode, Func<KlyToolsMessages, KlyToolsMessages> change)` | `KlyrooTableOptions` | Changes the texts of a locale, like `KlyLocales.Extend` does for Klyroo.UI: `change` receives the table the locale resolves to and returns the one to use, usually `m => m with { ... }`. `localeCode` is a code of `KlyLocales.All` ("fr"), or the code of a locale you added ("en-AU", "tlh"): a locale without a table of its own starts from the table `KlyLocales.ResolveCode` picks for it, then its changes apply. Like the themes, the messages become read-only the first time a component resolves a text. |
-
-#### `KlyRowEventArgs`
-
-`Klyroo.Table` · class · inherits `EventArgs`
-
-Payload of the `klyrowactivate` browser event of a clickable row. The browser side works out whether a click or a key is an activation of the row at all, because .NET cannot see which element a click landed on, and only sends the ones that are: a click on a control inside the row, or a key typed in a field, never reaches .NET.
-
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `AltKey` (get, set) | `bool` | Alt was held. |
-| `CtrlKey` (get, set) | `bool` | Ctrl was held. |
-| `Key` (get, set) | `string?` | `Enter` or a space for an activation with the keyboard; `null` for a click. |
-| `MetaKey` (get, set) | `bool` | Meta was held. |
-| `ShiftKey` (get, set) | `bool` | Shift was held. |
 
 ### Records
 
