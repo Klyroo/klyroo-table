@@ -189,7 +189,7 @@ public sealed class ColumnGroupTests : TableHarness
                 Column(g, ref t, "name", "Name");
                 Column(g, ref t, "team", "Team");
             }, cls: "my-group");
-        }, table: t => t.Add(x => x.Ui, new DataListUi { ThGroup = "extra-group" }));
+        }, table: t => t.Add(x => x.Ui, new DataListUi { Header = new() { GroupCell = "extra-group" } }));
 
         var th = cut.Find("th[data-slot=column-group]");
         Assert.Contains("my-group", th.ClassList);

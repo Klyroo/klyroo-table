@@ -318,7 +318,7 @@ Set `FilterRow="true"` on the table. Each column whose key names a filter of the
 - **Server data.** A change sets the filter rule of the list, so a `Provider` or a `Queryable` receives it in its request like any other filter. A typed value replaces the URL instead of adding a history entry, and the list goes back to its first page.
 - **Columns choose.** `FilterRow="false"` on a column leaves its cell empty, and `FilterTemplate` draws a field of your own: its context has the `Rule` of the filter and `Apply(rule)` to change it.
 
-The row is interactive only (a static render has the filter tags and the panel), and the `filterRow`, `filterRowCell`, `filterRowField` and `filterRowClear` slots of `DataListUi` style it.
+The row is interactive only (a static render has the filter tags and the panel), and `DataListUi.FilterRow` styles it (`Ui="@(new DataListUi { FilterRow = new() { Cell = "py-1" } })"`).
 
 ### Place the filter parts yourself
 
@@ -689,7 +689,7 @@ Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyData
 - **Rows that cannot be written.** A record, or a member with `init`, is not written unless the column has a `SetValue`: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
 - **A whole row at once.** `EditMode="DataListEditMode.Row"` opens every editable cell of the row, with Save and Cancel buttons after the last one. Enter commits the row, Escape cancels it, Tab moves between its fields, and `OnRowCommit` receives the old and new values (`ChangedKeys` lists what changed) before they are written.
 
-Editing is interactive only: a static render shows the values. The `cellEditor`, `cellEditError` and `rowEditActions` slots of `DataListUi` style the editors.
+Editing is interactive only: a static render shows the values. `DataListUi.Editing` (`Editor`, `Error`, `RowActions`) styles the editors.
 
 ## Open, style and annotate rows
 
@@ -1218,7 +1218,7 @@ Place the columns in a `KlyDataListColumnGroup`. Groups nest: each level is one 
 
 - **The header is a real table header.** A group cell spans its columns (`colspan`, `scope="colgroup"`), a column with fewer levels of groups spans the rows below its last group (`rowspan`), and each body cell lists its group cells and its column cell in its `headers` attribute, so a screen reader reads "Amounts, Tax, Rate, 20 %". `KeyboardNavigation="Grid"` moves through the header by the columns you see, and a virtualized table counts the header rows in `aria-rowcount`.
 - **The columns stay columns.** They sort, hide, move, pin and resize one by one. When a move, a pin or a hidden column splits a group, the group cell is drawn over each run of adjacent columns.
-- **Styling.** `Class` and `Align` (centered by default) style one group, `HeaderTemplate` replaces its text, and the `ThGroup` slot of `DataListUi` styles every group cell.
+- **Styling.** `Class` and `Align` (centered by default) style one group, `HeaderTemplate` replaces its text, and `DataListUi.Header.GroupCell` styles every group cell.
 - **Export.** In an `.xlsx` export each level of groups is a header row with merged cells. A CSV file keeps one header row of column titles.
 
 A table without groups renders exactly as before: one header row, no ids and no `headers` attributes.
@@ -1247,11 +1247,11 @@ Messages and themes become read-only the first time a component resolves them, s
 
 Each table of texts is a `KlyToolsMessages`, and `KlyToolsLocales` holds the built-in ones, so a test can check a text without copying it: `Assert.Contains(KlyToolsLocales.Fr.ClearFilters, cut.Markup)`.
 
-For one list, `Ui` overrides the classes of any slot, merged with the theme classes:
+For one list, `Ui` adds classes to any slot, merged with the theme classes. `Root` is the outer element; the other slots are grouped by area:
 
 ```razor
 <KlyDataList TItem="Order" Schema="Schema" Items="Orders" Density="DataListDensity.Compact"
-             Ui="@(new DataListUi { Root = "gap-6", ResultCount = "font-medium" })" />
+             Ui="@(new DataListUi { Root = "gap-6", Toolbar = new() { ResultCount = "font-medium" }, Table = new() { Cell = "py-1" } })" />
 
 @code {
     private sealed record Order(int Id, string Customer);
@@ -1263,6 +1263,50 @@ For one list, `Ui` overrides the classes of any slot, merged with the theme clas
     private static readonly Order[] Orders = [new(1, "Acme")];
 }
 ```
+
+| Property of `DataListUi` | Type | What it styles |
+|---|---|---|
+| `Toolbar` | `DataListToolbarUi` | search, result count, refresh, export, layout switch, view toggle, bulk actions menu |
+| `Table` | `DataListTableUi` | the table, its rows and cells, the empty state, the placeholders, the progress line |
+| `Header` | `DataListHeaderUi` | header cells, sort buttons, column menus, resize handles, column groups |
+| `FilterRow` | `DataListFilterRowUi` | the filter fields under the header |
+| `Footer` | `DataListFooterUi` | the summary rows at the foot of the table |
+| `Groups` | `DataListGroupsUi` | the headers of the row groups |
+| `Tree` | `DataListTreeUi` | rails, chevrons, and the loading and error lines of a tree |
+| `Detail` | `DataListDetailUi` | detail rows and their buttons |
+| `Editing` | `DataListEditingUi` | cell editors and their messages |
+| `Grid` | `DataListGridUi` | the cards |
+| `RowSummary` | `DataListRowSummaryUi` | the compact rows of a `RowSummary` |
+| `Pagination` | `DataListPaginationUi` | pagination and page size |
+| `InfiniteLoader` | `DataListInfiniteLoaderUi` | the loader of a list that pages by cursor |
+| `Filters` | `DataListFiltersUi` | filter tags, the add filter menu, the popover of an editor |
+| `FilterEditor` | `DataListFilterEditorUi` | the fields and options of a filter editor |
+| `FilterPanel` | `DataListFilterPanelUi` | the filter panel |
+| `Selection` | `DataListSelectionUi` | the checkbox column and the selection bar |
+| `RowActions` | `DataListRowActionsUi` | the buttons and menu of a row |
+| `Sheet` | `DataListSheetUi` | the row actions sheet of a phone |
+| `Columns` | `DataListColumnsUi` | the columns panel |
+| `Sort` | `DataListSortUi` | the sort menu |
+
+A part takes its own `Ui` too, for what it draws itself. An area is a record, so a set you use in several places can be a field, and `with` changes one class of it:
+
+```csharp
+public static class ListStyles
+{
+    public static readonly DataListTableUi DenseTable = new() { Cell = "py-1", Row = "hover:bg-transparent" };
+
+    public static readonly DataListUi Dense = new()
+    {
+        Table = DenseTable,
+        Header = new DataListHeaderUi { Cell = "py-1", SortIconActive = "text-(--klyroo-primary-text)" },
+        Pagination = new DataListPaginationUi { Root = "text-xs" },
+    };
+
+    public static readonly DataListUi DenseWithRails = Dense with { Tree = new DataListTreeUi { Toggle = "size-5" } };
+}
+```
+
+For every list of the app, the theme of `AddKlyrooTable` (`table.DataList.Slot("tableRoot", ...)`, above) uses the names of the slots, which do not follow these areas.
 
 ## Test your lists
 
