@@ -5,6 +5,7 @@
 @using Klyroo.UI.Internal
 @using Klyroo.Query
 @using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.Extensions.Logging
 @using Microsoft.JSInterop
 
     @ChildContent
@@ -32,6 +33,7 @@
             var virtualizing = IsVirtualized && !summaryActive && !grouping && !treeActive && entries is { Count: > 0 };
             // The footer rows count in aria-rowcount and carry their aria-rowindex after the last row of data: a virtualized table holds only some rows, so the reader is told where each one sits.
             var footerScopes = !Context.IsInitial && !empty && HasActiveSummaries(columns) ? EffectiveSummaryScopes() : null;
+            if (footerScopes is not null) WarnOfMissingSummaries();
             var resizing = Resizable && !summaryActive && Context.IsInteractive;
             var showColgroup = !summaryActive && (resizing || columns.Any(c => c.Width is not null));
             var pinStart = !summaryActive && columns.Any(c => c.Pinned == DataListPin.Start);
@@ -374,6 +376,7 @@
     private bool _committing;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     /// <summary>The columns: <see cref="KlyDataListColumnBase{TItem}"/> components. Without any, the table shows one column per field of the schema.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -528,7 +531,7 @@
 
     /// <summary>
     /// Optional footer summary (<c>&lt;tfoot&gt;</c>) configuration: target <see cref="DataListSummaryScope"/>(s) (<c>Filtered</c>, <c>Page</c>, <c>Selection</c>),
-    /// custom row label, and optional <see cref="DataListSummaries{TItem}.ResolveAsync"/> delegate for remote or asynchronous totals.
+    /// custom row label, and optional <see cref="DataListSummaries{TItem}.ResolveAsync"/> delegate for remote or asynchronous totals. A provider can also return the totals of the filtered rows with its page (<see cref="DataListResult{T}.Summaries"/>).
     /// When <see langword="null"/>, a single <see cref="DataListSummaryScope.Filtered"/> summary row is still rendered automatically whenever any column declares a summary.
     /// </summary>
     [Parameter] public DataListSummaries<TItem>? Summaries { get; set; }
@@ -1785,7 +1788,7 @@
     }
 
     private bool HasActiveSummaries(List<View> columns) =>
-        Summaries is not null || columns.Any(c => c.Source?.HasSummary == true);
+        Summaries is not null || columns.Any(c => c.Source?.HasSummary == true || (c.Key is { } key && Context.Result?.Summaries?.ContainsKey(key) == true));
 
     private IReadOnlyList<DataListSummaryScope> EffectiveSummaryScopes() =>
         Summaries?.EffectiveScopes ?? [DataListSummaryScope.Filtered];
@@ -1827,19 +1830,41 @@
     private bool HasSummaryForColumn(View column, DataListSummaryScope scope)
     {
         if (column.Source?.HasSummary == true) return true;
-        if (column.Key is not null && _resolvedSummaries.TryGetValue(scope, out var map) && map.ContainsKey(column.Key)) return true;
-        return false;
+        return SuppliedSummary(column.Key, column.Source, scope) is not null;
+    }
+
+    // The value someone else computed for a cell: the resolver of the page, else, for every matching row, the source with its result (DataListResult.Summaries).
+    private DataListSummaryValue? SuppliedSummary(string? key, KlyDataListColumnBase<TItem>? column, DataListSummaryScope scope)
+    {
+        if (key is null) return null;
+        if (_resolvedSummaries.TryGetValue(scope, out var map) && map.TryGetValue(key, out var resolved)) return resolved;
+        if (scope != DataListSummaryScope.Filtered || Context.Result?.Summaries is not { } summaries || !summaries.TryGetValue(key, out var entry) || entry is null) return null;
+        if (entry.Text is { } text) return DataListSummaryValue.FromText(text);
+        if (entry.Number is { } number) return DataListSummaryValue.FromNumber(number);
+        // A count is a number of rows: the format of a column that counts nothing (an amount, a date) is not for it.
+        if (entry.Count is not { } count) return DataListSummaryValue.Empty;
+        return column?.Summary == DataListSummaryKind.Count ? DataListSummaryValue.FromNumber(count) : DataListSummaryValue.FromText(count.ToString("N0", FormatCulture));
+    }
+
+    // Whether the list holds every row of the scope, and can add them up itself. A source that pages has the other matching rows: the rows on screen would give the total of a page under the name of the whole.
+    private bool HoldsRowsOf(DataListSummaryScope scope) =>
+        scope != DataListSummaryScope.Filtered || Context.HoldsAllRows || (Context.PagingMode == DataListPagingMode.None && Context.Result is not { HasNextPage: true });
+
+    // Once per app, in Development: a footer cell that stays empty because nobody gave its total.
+    private void WarnOfMissingSummaries()
+    {
+        if (_summaryLoading || Context.IsLoading || Context.Result is null || Context.HasError || HoldsRowsOf(DataListSummaryScope.Filtered) || !EffectiveSummaryScopes().Contains(DataListSummaryScope.Filtered)) return;
+        // A resolver answers after the first render of a result; one that fails has its own log entry.
+        if (Summaries?.ResolveAsync is not null && !_resolvedSummaries.ContainsKey(DataListSummaryScope.Filtered)) return;
+        var missing = Context.Columns.Where(c => c.ComputesSummary && SuppliedSummary(c.ResolvedKey, c, DataListSummaryScope.Filtered) is null).Select(c => c.ResolvedKey ?? c.ResolvedTitle).ToList();
+        if (missing.Count > 0) (Services.GetService(typeof(MissingServerWarning)) as MissingServerWarning)?.WarnSummaries(Services, missing);
     }
 
     private RenderFragment RenderSummaryCell(View column, DataListSummaryScope scope, IReadOnlyList<TItem> scopeRows) => builder =>
     {
         var src = column.Source;
-        DataListSummaryValue rawValue = default;
-        var hasAsync = column.Key is not null && _resolvedSummaries.TryGetValue(scope, out var map) && map.TryGetValue(column.Key, out rawValue);
-        if (!hasAsync && src is not null)
-        {
-            rawValue = SummaryOf(src, scope, scopeRows);
-        }
+        var supplied = SuppliedSummary(column.Key, src, scope);
+        var rawValue = supplied ?? (src is not null && HoldsRowsOf(scope) ? SummaryOf(src, scope, scopeRows) : default);
         var formatted = src is not null
             ? src.FormatSummaryValue(rawValue, FormatCulture, ToolsMessages)
             : rawValue.Text ?? rawValue.Number?.ToString(null, FormatCulture);
@@ -1850,7 +1875,7 @@
             builder.AddContent(0, template(ctx));
             return;
         }
-        if (_summaryLoading && !hasAsync && Summaries?.ResolveAsync is not null)
+        if (_summaryLoading && supplied is null && Summaries?.ResolveAsync is not null)
         {
             builder.OpenComponent<KlySkeleton>(1);
             builder.AddAttribute(2, nameof(KlySkeleton.Class), "inline-block h-4 w-16");
@@ -1944,9 +1969,16 @@
             _resolvedSummaries.Clear();
             foreach (var (s, map) in next) _resolvedSummaries[s] = map;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return;
+        }
+        catch (Exception exception)
+        {
+            // The footer shows what it has without the resolver.
+            if (ct.IsCancellationRequested) return;
+            _resolvedSummaries.Clear();
+            Context.Logger?.LogError(exception, "The summaries of a data list could not be resolved.");
         }
         finally
         {

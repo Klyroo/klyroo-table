@@ -28,7 +28,10 @@ public enum DataListSummaryKind
 /// <summary>Which set of rows a summary footer row aggregates.</summary>
 public enum DataListSummaryScope
 {
-    /// <summary>Every row matching the active search and filters (or the loaded rows on screen for remote sources without <see cref="DataListSummaries{TItem}.ResolveAsync"/>).</summary>
+    /// <summary>
+    /// Every row matching the active search and filters. The list adds up rows in memory itself; a list over a provider or a queryable shows what the source returned (<see cref="DataListResult{T}.Summaries"/>)
+    /// or <see cref="DataListSummaries{TItem}.ResolveAsync"/> gave, and nothing without either: the rows of a page are not the total.
+    /// </summary>
     Filtered,
 
     /// <summary>The rows currently loaded on screen (<see cref="DataListContext{TItem}.Rows"/>).</summary>
@@ -93,7 +96,7 @@ public readonly record struct DataListSummaryValue
 /// <param name="List">The list the cell belongs to.</param>
 /// <param name="ColumnKey">The key of the column of the cell.</param>
 /// <param name="Scope">The set of rows the value aggregates.</param>
-/// <param name="Rows">The rows of that scope.</param>
+/// <param name="Rows">The rows of that scope that the list holds: for <see cref="DataListSummaryScope.Filtered"/> over a provider or a queryable, only the loaded ones.</param>
 /// <param name="Value">The aggregated value: a number (formatted with the format of the column) or a text that is already formatted.</param>
 /// <param name="FormattedValue">The value as text, with the format of the column and the culture of the page.</param>
 /// <param name="IsLoading">Whether an asynchronous <see cref="DataListSummaries{TItem}.ResolveAsync"/> is still running for this scope.</param>
@@ -149,7 +152,8 @@ public sealed class DataListSummaries<TItem>
 
     /// <summary>
     /// Optional asynchronous resolver returning a map of column key to aggregated value (<see cref="DataListSummaryValue"/>, converted implicitly from a number or a text) for a scope (for remote sources or custom async totals).
-    /// Columns not present in the returned dictionary fall back to their declared <see cref="KlyDataListColumnBase{TItem}.Summary"/> or <see cref="KlyDataListColumn{TItem, TValue}.SummaryValue"/>.
+    /// For <see cref="DataListSummaryScope.Filtered"/> it wins over <see cref="DataListResult{T}.Summaries"/>, which needs no second request.
+    /// Columns not present in the returned dictionary fall back to that, then, when the list holds the rows of the scope, to their declared <see cref="KlyDataListColumnBase{TItem}.Summary"/> or <see cref="KlyDataListColumn{TItem, TValue}.SummaryValue"/>.
     /// </summary>
     public Func<DataListSummaryResolveContext<TItem>, ValueTask<IReadOnlyDictionary<string, DataListSummaryValue>>>? ResolveAsync { get; init; }
 

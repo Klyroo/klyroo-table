@@ -486,6 +486,23 @@ Selection needs a `RowKey` in the schema and an interactive render. A `KlyDataLi
 
 Three details are easy to miss. The list here reads its rows through a provider, so `RefreshOnSuccess` loads them again after the delete and the removed orders disappear. `c.TargetCount` is the number to show in a confirmation, because it is right for ticked rows and for every result, while `SelectedItems.Count` is not before the action runs. And when the source knows the total (`DataListResult.TotalCount`), the bar offers "Select all N results": the action then receives `Scope = DataListActionScope.All` and a `Request` that describes the whole query (search, filters, sort, no paging). A list over a provider or a queryable never holds those rows, so send that request to your server and apply it there with `schema.Apply(query, request)`.
 
+A list over a provider or a queryable unticks the rows that leave the page. Set `SelectionScope` to keep them, for example to pick orders on several pages and handle them together:
+
+```razor
+<KlyDataList TItem="Order" Schema="Schema" Provider="LoadAsync" Label="Orders"
+             SelectionScope="DataListSelectionScope.AcrossPages" @bind-SelectedKeys="_picked">
+    <KlyDataListSelectionActions TItem="Order" Actions="_bulk" />
+    <KlyDataListTable TItem="Order" />
+    <KlyDataListPagination TItem="Order" />
+</KlyDataList>
+
+@code {
+    private IReadOnlySet<string> _picked = new HashSet<string>();
+}
+```
+
+The ticked rows then stay through pages, sorts and refreshes of the same search and filters. Another search or filter keeps only the ticked rows among the first rows it returns, because the list cannot know which of the others still match. The list keeps each row as it was when it was last on screen, and it does not learn that a row was deleted on the server while its page was not shown: such a row stays ticked, so check the keys on your server. An action that deletes the ticked rows clears the selection itself (`ClearSelection`, as above). Keys you give in `SelectedKeys` for rows that are not loaded yet count as ticked, but their rows are not in `SelectedItems` before their page is shown.
+
 The two callbacks receive different contexts. A bulk action gets a `DataListActionContext<T>`: the ticked keys and rows, the scope and the request. A row action gets a `DataListRowActionContext<T>`: the row (`Item`), its key and place, and `Fail`, which reports a failure without throwing.
 
 The table places the row actions for you. In a template of your own, a card for example, place `KlyDataListRowActions` with the same actions:
@@ -816,7 +833,7 @@ Goal: a button that downloads the list as a CSV file or an Excel workbook, exact
 
 The file has one column per visible column of the table, in the order the user sees them (pinned columns first and last, hidden ones left out, a column that only has a template skipped because it has no value), with the header of each. Values are formatted like the cells: the `Format` of the column and the culture of the page. A list with no declared columns exports the fields of its schema.
 
-The button offers the rows it can reach, in a menu when there are several: **this page**, the **selection** (offered while a row is ticked, and it includes rows ticked on other pages of a list in memory) and **all results** (every row the search and filters match, the same "all" that bulk actions get). A list over a provider or a queryable never holds those rows, so "all results" is offered only when you give `LoadAll`, a function that receives the request without paging and facets and returns the rows, usually by calling your server:
+The button offers the rows it can reach, in a menu when there are several: **this page**, the **selection** (offered while a row is ticked, and it includes the rows ticked on other pages when the list keeps them: rows in memory, or `SelectionScope="DataListSelectionScope.AcrossPages"`) and **all results** (every row the search and filters match, the same "all" that bulk actions get). A list over a provider or a queryable never holds those rows, so "all results" is offered only when you give `LoadAll`, a function that receives the request without paging and facets and returns the rows, usually by calling your server:
 
 ```razor
 <KlyDataListExport TItem="Order" LoadAll="LoadEveryOrderAsync" />
@@ -941,7 +958,57 @@ Groups are visual: filtering, sorting, paging and actions still work on the flat
 }
 ```
 
-`DataListSummaryScope.Page` totals the rows on screen, `Filtered` every row the search and filters match, and `Selection` the ticked rows. For rows in memory the filtered total is computed by the list; for a provider or a queryable, give `DataListSummaries.ResolveAsync` to ask your server, otherwise the filtered scope falls back to the loaded rows. A `KlyDataListColumn` can also take a `SummaryValue` function (it returns the type of the column), and any column a `SummaryTemplate`. `ResolveAsync` returns a `DataListSummaryValue` per column key, which converts from a number or a text: `new Dictionary<string, DataListSummaryValue> { ["total"] = 1234.5m, ["customer"] = "9 customers" }`. The function receives a `DataListSummaryResolveContext<T>`, whose `Request` describes every row the list matches and whose `CancellationToken` stops a total that a newer one replaces. Without a `Summaries` object, a single filtered row appears as soon as any column declares a summary.
+`DataListSummaryScope.Page` totals the rows on screen, `Filtered` every row the search and filters match, and `Selection` the ticked rows. For rows in memory the filtered total is computed by the list. A list over a provider or a queryable holds only a page, so your source gives the filtered totals, [with the page](#totals-from-your-server) or through `DataListSummaries.ResolveAsync`. Without them the cell stays empty, and a warning in the log of a server in Development names the columns: the total of a page never shows as the total of every row. A `KlyDataListColumn` can also take a `SummaryValue` function (it returns the type of the column), and any column a `SummaryTemplate`. `ResolveAsync` returns a `DataListSummaryValue` per column key, which converts from a number or a text: `new Dictionary<string, DataListSummaryValue> { ["total"] = 1234.5m, ["customer"] = "9 customers" }`. The function receives a `DataListSummaryResolveContext<T>`, whose `Request` describes every row the list matches and whose `CancellationToken` stops a total that a newer one replaces. Without a `Summaries` object, a single filtered row appears as soon as any column declares a summary.
+
+### Totals from your server
+
+Goal: show the total of every matching row under a page of rows, in one round trip.
+
+Return the totals with the page, in `DataListResult<T>.Summaries`: a `DataListSummaryEntry` per column key, made with `FromNumber` (shown with the `Format` of the column), `FromCount` (a number of rows) or `FromText` (shown as it is).
+
+```razor
+@page "/orders/totals"
+@rendermode InteractiveServer
+
+<KlyDataList TItem="Order" Schema="Schema" Provider="LoadAsync" Label="Orders">
+    <KlyDataListTable TItem="Order">
+        <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+        <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Align="DataListAlign.End" />
+    </KlyDataListTable>
+    <KlyDataListPagination TItem="Order" />
+</KlyDataList>
+
+@code {
+    private sealed record Order(int Id, string Customer, decimal Total);
+
+    private static readonly DataListSchema<Order> Schema = DataListSchema.For<Order>(s => s
+        .RowKey(o => o.Id)
+        .Field(o => o.Customer, f => f.Sortable().Filter(DataListFilter.Text()))
+        .Field(o => o.Total, f => f.Sortable()));
+
+    // Your database: 200 orders, shown page by page.
+    private static readonly Order[] Orders = [.. Enumerable.Range(1, 200).Select(i => new Order(i, $"Customer {i % 9}", i * 10m))];
+
+    private static ValueTask<DataListResult<Order>> LoadAsync(DataListRequest request, CancellationToken cancellationToken)
+    {
+        var page = Schema.ExecuteInMemory(Orders, request);
+        // The same search and filters without paging: with a database, a SumAsync over the filtered query.
+        var matching = Schema.ExecuteInMemory(Orders, request with { Paging = new DataListPaging.None() }).Items;
+        return ValueTask.FromResult(page with
+        {
+            Summaries = new Dictionary<string, DataListSummaryEntry>
+            {
+                ["customer"] = DataListSummaryEntry.FromText($"{matching.Select(o => o.Customer).Distinct().Count()} customers"),
+                ["total"] = DataListSummaryEntry.FromNumber(matching.Sum(o => o.Total)),
+            },
+        });
+    }
+}
+```
+
+The columns need no `Summary` here: a total for the key of a column is enough to draw the footer. Use `ResolveAsync` instead when the totals are slow and the rows should not wait for them; it wins over the totals of the result for the columns it returns. When "Load more" adds rows, the footer keeps the totals of the first result, so later pages need not compute them.
+
+### Group headers and trees of your own
 
 A layout of your own can reuse the header of a group, with its checkbox and its fold button. `KlyDataListGroupHeader` takes one of the `Groups()` of the list:
 

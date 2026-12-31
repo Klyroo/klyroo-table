@@ -116,6 +116,31 @@ public class DataListStateTests
     }
 
     [Fact]
+    public async Task A_list_over_a_provider_keeps_the_ticked_rows_of_other_pages_when_asked_to()
+    {
+        var list = new KlyDataList<Person>
+        {
+            Schema = TableHarness.PersonSchema,
+            Provider = TableHarness.PersonSchema.InMemoryProvider(TableHarness.People()),
+            Selectable = true,
+            SelectionScope = DataListSelectionScope.AcrossPages,
+            State = TableHarness.PersonSchema.DefaultState with { PageSize = 2 },
+        };
+        await list.LoadAsync();
+        var context = list.Context;
+        context.SetSelected(context.Rows[0], true);
+        context.SetSelected(context.Rows[1], true);
+        context.SetState(s => s with { Page = 2 });
+        await context.WhenLoaded();
+        Assert.Equal(["Alice Martin", "Bob Chen"], context.SelectedItems.Select(p => p.Name));
+
+        // Which rows of the other pages another search matches is not known here: the ones it shows stay.
+        context.SetState(s => s with { Search = "Alice", Page = 1 });
+        await context.WhenLoaded();
+        Assert.Equal(["Alice Martin"], context.SelectedItems.Select(p => p.Name));
+    }
+
+    [Fact]
     public async Task Selecting_needs_a_row_key()
     {
         var schema = DataListSchema.For<Person>(s => s.Field(p => p.Name, f => f.Key("name").Sortable()));

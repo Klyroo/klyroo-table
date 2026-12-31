@@ -50,6 +50,18 @@ internal sealed class MissingServerWarning(Func<string?> environment)
             "A data list rendered on the server (static rendering or prerendering) without access to the request, so it cuts the days of its date filters in UTC until the browser is interactive. Call services.AddKlyrooServer() from the package Klyroo.UI.Server in the server Program.cs to use the time zone cookie of the browser.");
     }
 
+    private int _warnedSummaries;
+
+    /// <summary>A footer over a provider or a queryable whose filtered totals nobody gave: its cells stay empty.</summary>
+    public void WarnSummaries(IServiceProvider services, IReadOnlyList<string> columns)
+    {
+        if (!string.Equals(environment(), "Development", StringComparison.OrdinalIgnoreCase)) return;
+        if (Interlocked.Exchange(ref _warnedSummaries, 1) != 0) return;
+        services.GetService<ILoggerFactory>()?.CreateLogger("Klyroo.Table.DataList").LogWarning(
+            "The footer of a data list has no total for {Columns}: the list only holds a page of the rows of its provider or queryable, and does not show the total of a page as the total of every matching row. Return the totals in DataListResult.Summaries, by column key, or give DataListSummaries.ResolveAsync; DataListSummaryScope.Page totals the page.",
+            string.Join(", ", columns));
+    }
+
     /// <summary>The same warning for a list with a <c>PreferencesKey</c>: its static render and its prerender cannot read the column cookie and paint the default columns.</summary>
     public void WarnColumns(IServiceProvider services)
     {

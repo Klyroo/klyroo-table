@@ -390,6 +390,7 @@
                 {
                     controller.DropFacets();
                     MarkSelectionStale();
+                    _selectionSourceChanged = true;
                     _lazyDropNext = true;
                     foreach (var entry in _lazyChildren.Values) CancelRunning(entry);
                 }
