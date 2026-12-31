@@ -124,7 +124,7 @@ public abstract class KlyDataListColumnBase<TItem> : BindableObject
     internal View CreateCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture)
     {
         if (BuildTemplate(item) is { } template) return template;
-        var label = TableSupport.NewLabel(14, KlyTheme.Text);
+        var label = TableSupport.NewLabel(14, KlyMauiTheme.Text);
         label.Text = ReadText(item, schema, culture) ?? "";
         label.LineBreakMode = LineBreakMode.TailTruncation;
         label.HorizontalTextAlignment = TextAlignmentOf(Align);

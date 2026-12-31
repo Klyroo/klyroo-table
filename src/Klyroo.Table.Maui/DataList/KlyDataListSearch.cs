@@ -28,7 +28,7 @@ public class KlyDataListSearch<TItem> : DataListPartBase<TItem>
     /// <summary>Creates a search field.</summary>
     public KlyDataListSearch()
     {
-        var close = new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+        var close = new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
         _clear = new TableTap(close) { WidthRequest = 40, HeightRequest = 40, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center, IsVisible = false };
         _clear.Tapped += (_, _) => ClearText();
         _input.TextChanged += (_, e) => OnText(e.NewTextValue);

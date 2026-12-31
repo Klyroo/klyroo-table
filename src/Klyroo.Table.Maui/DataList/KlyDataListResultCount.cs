@@ -4,7 +4,7 @@ namespace Klyroo.Table.Maui;
 /// <typeparam name="TItem">The row type.</typeparam>
 public class KlyDataListResultCount<TItem> : DataListPartBase<TItem>
 {
-    private readonly Label _label = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+    private readonly Label _label = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
     private string _announced = "";
 
     /// <summary>Creates a result count.</summary>

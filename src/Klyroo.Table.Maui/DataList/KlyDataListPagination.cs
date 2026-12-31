@@ -17,7 +17,7 @@ public class KlyDataListPagination<TItem> : DataListPartBase<TItem>
 
     private readonly KlyPagination _pagination = new() { Size = KlySize.Sm };
     private readonly KlySelect _sizes = new() { Size = KlySize.Sm, WidthRequest = 96 };
-    private readonly Label _sizeLabel = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+    private readonly Label _sizeLabel = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
     private readonly HorizontalStackLayout _sizeRow = new() { Spacing = 8, VerticalOptions = LayoutOptions.Center };
     private bool _syncing;
 

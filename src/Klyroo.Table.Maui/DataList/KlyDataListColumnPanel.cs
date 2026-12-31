@@ -104,11 +104,11 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
     {
         var states = context.ColumnStates;
         var panel = new VerticalStackLayout { Spacing = 6, Padding = new Thickness(12), MinimumWidthRequest = 260 };
-        var title = TableSupport.NewLabel(14, KlyTheme.TextHighlighted, FontAttributes.Bold);
+        var title = TableSupport.NewLabel(14, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
         title.Text = label;
         SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level3);
         var visibleCount = states.Count(s => s.Visible);
-        var count = TableSupport.NewLabel(12, KlyTheme.TextMuted);
+        var count = TableSupport.NewLabel(12, KlyMauiTheme.TextMuted);
         count.Text = TableSupport.Format(messages.ColumnsVisible, visibleCount, states.Count);
         panel.Children.Add(title);
         panel.Children.Add(count);

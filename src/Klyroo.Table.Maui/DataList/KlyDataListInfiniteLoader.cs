@@ -139,7 +139,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
         var stack = new VerticalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center };
         if (context.HasLoadMoreError)
         {
-            var error = TableSupport.NewLabel(14, KlyTheme.Resolve(KlyColor.Error).Text);
+            var error = TableSupport.NewLabel(14, KlyMauiTheme.Resolve(KlyColor.Error).Text);
             error.Text = messages.LoadMoreError;
             error.HorizontalTextAlignment = TextAlignment.Center;
             SemanticProperties.SetDescription(error, error.Text);
@@ -153,7 +153,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
         {
             if (context.IsLoadingMore)
             {
-                var loading = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+                var loading = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
                 loading.Text = LoadingText;
                 loading.HorizontalTextAlignment = TextAlignment.Center;
                 SemanticProperties.SetDescription(loading, LoadingText);
@@ -168,7 +168,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
             }
             else if (!context.HasMore && ShowEnd)
             {
-                var end = TableSupport.NewLabel(12, KlyTheme.TextDimmed);
+                var end = TableSupport.NewLabel(12, KlyMauiTheme.TextDimmed);
                 end.Text = EndText;
                 end.HorizontalTextAlignment = TextAlignment.Center;
                 stack.Children.Add(end);

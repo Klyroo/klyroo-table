@@ -32,6 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Klyroo.UI" />
     <Using Include="Klyroo.UI.Maui" />
     <Using Include="Klyroo.Query" />
     <Using Include="Klyroo.Table" />

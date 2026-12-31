@@ -127,8 +127,8 @@ public class KlyDataListFilterTags<TItem> : DataListPartBase<TItem>
     private Tag NewTag(DataListContext<TItem> context, string key)
     {
         var text = new Label { FontSize = 12, VerticalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
-        text.SetThemeColor(Label.TextColorProperty, KlyTheme.Text);
-        var close = new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Xs, IconColor = KlyTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+        text.SetThemeColor(Label.TextColorProperty, KlyMauiTheme.Text);
+        var close = new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Xs, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
         var remove = new TableTap(close) { WidthRequest = 32, HeightRequest = 32, VerticalOptions = LayoutOptions.Center };
         remove.Tapped += (_, _) => context.ApplyFilter(key, null);
 
@@ -156,8 +156,8 @@ public class KlyDataListFilterTags<TItem> : DataListPartBase<TItem>
         }
         var row = new HorizontalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { label, remove } };
         var root = new Border { Content = row, Margin = new Thickness(0, 0, 8, 8), HorizontalOptions = LayoutOptions.Start };
-        root.Apply(new TableSurface(KlyTheme.BackgroundElevated, KlyTheme.Border, 1, KlyTheme.Text));
-        root.SetRadius(KlyTheme.RadiusOf(1));
+        root.Apply(new TableSurface(KlyMauiTheme.BackgroundElevated, KlyMauiTheme.Border, 1, KlyMauiTheme.Text));
+        root.SetRadius(KlyMauiTheme.RadiusOf(1));
         tag = new Tag { Root = root, Text = text, Remove = remove, Popover = popover, Editor = editor };
         return tag;
     }

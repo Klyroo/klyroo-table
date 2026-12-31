@@ -29,7 +29,7 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
     /// <summary>Identifies <see cref="LoadAll"/>.</summary>
     public static readonly BindableProperty LoadAllProperty = BindableProperty.Create(nameof(LoadAll), typeof(Func<DataListRequest, CancellationToken, Task<IReadOnlyList<TItem>>>), typeof(KlyDataListExport<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataListExport<TItem>)b).Redraw());
 
-    private readonly Label _refused = TableSupport.NewLabel(12, KlyTheme.Resolve(KlyColor.Error).Text);
+    private readonly Label _refused = TableSupport.NewLabel(12, KlyMauiTheme.Resolve(KlyColor.Error).Text);
     private KlyDropdownMenu? _menu;
     private TableButton? _button;
     private bool _busy;

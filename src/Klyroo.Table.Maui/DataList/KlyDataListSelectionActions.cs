@@ -79,7 +79,7 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
         var visible = Actions.Where(a => IsShown(a, describe)).ToList();
 
         var count = new Label { FontSize = 14, FontAttributes = FontAttributes.Bold, VerticalTextAlignment = TextAlignment.Center };
-        count.SetThemeColor(Label.TextColorProperty, KlyTheme.TextHighlighted);
+        count.SetThemeColor(Label.TextColorProperty, KlyMauiTheme.TextHighlighted);
         count.Text = scopeAll && list.MatchingCount is { } total
             ? string.Format(list.Culture, messages.SelectionAllResults, total.ToString("N0", list.Culture))
             : string.Format(list.Culture, messages.SelectionCount, list.SelectedCount.ToString("N0", list.Culture));
@@ -136,8 +136,8 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
         row.Children.Add(clear);
 
         var bar = new Border { Padding = new Thickness(12, 8), Content = row, HorizontalOptions = LayoutOptions.Fill };
-        bar.Apply(new TableSurface(KlyTheme.BackgroundElevated, KlyTheme.Border, 1, KlyTheme.Text));
-        bar.SetRadius(KlyTheme.RadiusOf(1.5));
+        bar.Apply(new TableSurface(KlyMauiTheme.BackgroundElevated, KlyMauiTheme.Border, 1, KlyMauiTheme.Text));
+        bar.SetRadius(KlyMauiTheme.RadiusOf(1.5));
         SemanticProperties.SetDescription(bar, messages.SelectionActionsLabel);
         if (Position == DataListSelectionBarPosition.Fixed)
         {

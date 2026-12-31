@@ -52,7 +52,7 @@ public class DataListSupportTests
     [Fact]
     public void The_theme_tables_match_the_ones_of_the_button()
     {
-        var set = KlyTheme.Resolve(KlyColor.Primary);
+        var set = KlyMauiTheme.Resolve(KlyColor.Primary);
         Assert.Equal(set.Fill, TableSurface.For(KlyButtonVariant.Solid, set).Background);
         Assert.Equal(KlyThemeColor.Transparent, TableSurface.For(KlyButtonVariant.Outline, set).Background);
         Assert.Equal(set.Fill.WithAlpha(0.10f), TableSurface.For(KlyButtonVariant.Soft, set).Background);

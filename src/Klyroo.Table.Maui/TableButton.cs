@@ -107,11 +107,11 @@ internal sealed class TableButton : Border
 
     private void ApplyStyle()
     {
-        var surface = TableSurface.For(_variant, KlyTheme.Resolve(_color));
+        var surface = TableSurface.For(_variant, KlyMauiTheme.Resolve(_color));
         this.Apply(surface);
         _label.SetThemeColor(Label.TextColorProperty, surface.Text);
         _icon.IconColor = surface.Text;
-        this.SetRadius(KlyTheme.RadiusOf(1));
+        this.SetRadius(KlyMauiTheme.RadiusOf(1));
         (Padding, _label.FontSize, MinimumHeightRequest) = _size switch
         {
             KlySize.Xs => (new Thickness(8, 4), 12d, 28d),

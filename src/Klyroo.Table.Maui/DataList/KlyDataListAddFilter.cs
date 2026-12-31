@@ -112,7 +112,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         var available = Available;
         if (available.Count == 0)
         {
-            var none = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+            var none = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
             none.Text = messages.AddFilterNone;
             panel.Children.Add(none);
             return panel;
@@ -131,7 +131,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         foreach (var candidate in available.Where(k => _search.Length == 0 || context.FilterLabel(k).Contains(_search, StringComparison.CurrentCultureIgnoreCase)))
         {
             var current = candidate;
-            var label = TableSupport.NewLabel(14, KlyTheme.Text);
+            var label = TableSupport.NewLabel(14, KlyMauiTheme.Text);
             label.Text = context.FilterLabel(candidate);
             var tap = new TableTap(label) { MinimumHeightRequest = 40, AccessibleName = label.Text };
             tap.Tapped += (_, _) => Pick(current);

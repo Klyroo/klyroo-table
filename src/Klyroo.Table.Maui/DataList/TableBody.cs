@@ -7,7 +7,7 @@ internal static class TableBody
     public static BoxView ProgressLine()
     {
         var line = new BoxView { HeightRequest = 2, HorizontalOptions = LayoutOptions.Fill, IsVisible = false };
-        line.SetThemeColor(BoxView.ColorProperty, KlyTheme.Resolve(KlyColor.Primary).Text);
+        line.SetThemeColor(BoxView.ColorProperty, KlyMauiTheme.Resolve(KlyColor.Primary).Text);
         AutomationProperties.SetIsInAccessibleTree(line, false);
         return line;
     }
@@ -27,7 +27,7 @@ internal static class TableBody
     public static View Separator()
     {
         var line = new BoxView { HeightRequest = 1, HorizontalOptions = LayoutOptions.Fill };
-        line.SetThemeColor(BoxView.ColorProperty, KlyTheme.Border);
+        line.SetThemeColor(BoxView.ColorProperty, KlyMauiTheme.Border);
         AutomationProperties.SetIsInAccessibleTree(line, false);
         return line;
     }

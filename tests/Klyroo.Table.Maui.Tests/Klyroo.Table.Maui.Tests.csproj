@@ -21,6 +21,7 @@
     <Using Include="Klyroo.Query" />
     <Using Include="Klyroo.Table" />
     <Using Include="Klyroo.Table.Maui" />
+    <Using Include="Klyroo.UI" />
     <Using Include="Klyroo.UI.Maui" />
     <Using Include="Microsoft.Maui" />
     <Using Include="Microsoft.Maui.Controls" />

@@ -403,7 +403,7 @@ public class KlyDataListTable<TItem> : DataListPartBase<TItem>
             }
             else
             {
-                var label = TableSupport.NewLabel(12, KlyTheme.TextMuted, FontAttributes.Bold);
+                var label = TableSupport.NewLabel(12, KlyMauiTheme.TextMuted, FontAttributes.Bold);
                 label.Text = column.ResolvedTitle;
                 label.HorizontalTextAlignment = KlyDataListColumnBase<TItem>.TextAlignmentOf(column.Align);
                 label.HorizontalOptions = LayoutOptions.Fill;
@@ -413,7 +413,7 @@ public class KlyDataListTable<TItem> : DataListPartBase<TItem>
                 if (context.CanSortBy(column) && key is not null)
                 {
                     var descending = context.SortDescending(key);
-                    cell.Add(new KlyIcon { Name = descending is null ? TableIcons.ArrowUpDown : descending == true ? KlyIconNames.ArrowDown : KlyIconNames.ArrowUp, Size = KlySize.Xs, IconColor = descending is null ? KlyTheme.TextDimmed : KlyTheme.TextHighlighted, VerticalOptions = LayoutOptions.Center }, 1);
+                    cell.Add(new KlyIcon { Name = descending is null ? TableIcons.ArrowUpDown : descending == true ? KlyIconNames.ArrowDown : KlyIconNames.ArrowUp, Size = KlySize.Xs, IconColor = descending is null ? KlyMauiTheme.TextDimmed : KlyMauiTheme.TextHighlighted, VerticalOptions = LayoutOptions.Center }, 1);
                     var tap = new TableTap(cell) { MinimumHeightRequest = 40 };
                     tap.AccessibleName = column.ResolvedTitle;
                     tap.AccessibleHint = descending is null ? TableSupport.Format(messages.SortAscending, column.ResolvedTitle) : descending == false ? TableSupport.Format(messages.SortDescending, column.ResolvedTitle) : TableSupport.Format(messages.SortClear, column.ResolvedTitle);
@@ -585,7 +585,7 @@ public class KlyDataListTable<TItem> : DataListPartBase<TItem>
         else
         {
             var text = new VerticalStackLayout { Spacing = 4 };
-            var title = TableSupport.NewLabel(16, KlyTheme.TextHighlighted, FontAttributes.Bold);
+            var title = TableSupport.NewLabel(16, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
             title.Text = summary.Title?.Invoke(item) ?? context.Schema?.GetRowLabel(item) ?? FirstText(context, item);
             title.LineBreakMode = LineBreakMode.TailTruncation;
             SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level3);
@@ -606,7 +606,7 @@ public class KlyDataListTable<TItem> : DataListPartBase<TItem>
                 }
                 if (joined.Length > 0)
                 {
-                    var detail = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+                    var detail = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
                     detail.Text = joined;
                     line.Children.Add(detail);
                 }
@@ -617,8 +617,8 @@ public class KlyDataListTable<TItem> : DataListPartBase<TItem>
         grid.Add(body, 1);
         if (RowActions is { Count: > 0 }) grid.Add(NewRowActions(context, item, position), 2);
         var card = new Border { Content = grid, Padding = new Thickness(12, TableBody.RowPadding(context.Density) + 4) };
-        card.Apply(new TableSurface(KlyThemeColor.Transparent, KlyTheme.Border, 1, KlyTheme.Text));
-        card.SetRadius(KlyTheme.RadiusOf(1.5));
+        card.Apply(new TableSurface(KlyThemeColor.Transparent, KlyMauiTheme.Border, 1, KlyMauiTheme.Text));
+        card.SetRadius(KlyMauiTheme.RadiusOf(1.5));
         var tap = new TableTap(card);
         tap.Tapped += (_, _) =>
         {

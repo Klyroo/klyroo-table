@@ -158,7 +158,7 @@ public class KlyDataListFilterPanel<TItem> : DataListPartBase<TItem>
         _signature = signature;
         var messages = Messages;
         var root = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(0) };
-        var title = TableSupport.NewLabel(16, KlyTheme.TextHighlighted, FontAttributes.Bold);
+        var title = TableSupport.NewLabel(16, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
         title.Text = messages.FilterPanelTitle;
         SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level2);
         var header = new HorizontalStackLayout { Spacing = 8, Children = { title } };
@@ -170,13 +170,13 @@ public class KlyDataListFilterPanel<TItem> : DataListPartBase<TItem>
         root.Children.Add(header);
         if (!string.IsNullOrEmpty(Description))
         {
-            var description = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+            var description = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
             description.Text = Description;
             root.Children.Add(description);
         }
         if (keys.Count == 0)
         {
-            var none = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+            var none = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
             none.Text = messages.FilterPanelNone;
             root.Children.Add(none);
         }
@@ -188,9 +188,9 @@ public class KlyDataListFilterPanel<TItem> : DataListPartBase<TItem>
         {
             var current = key;
             var open = _expanded.Contains(key);
-            var label = TableSupport.NewLabel(14, KlyTheme.TextHighlighted, FontAttributes.Bold);
+            var label = TableSupport.NewLabel(14, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
             label.Text = context.FilterLabel(key);
-            var chevron = new KlyIcon { Name = open ? KlyIconNames.ChevronDown : KlyIconNames.ChevronRight, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted };
+            var chevron = new KlyIcon { Name = open ? KlyIconNames.ChevronDown : KlyIconNames.ChevronRight, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted };
             var row = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { chevron, label } };
             if (CountOf(context, key) is > 0 and var on) row.Children.Add(new KlyBadge { Text = on.ToString(context.Culture), Color = KlyColor.Primary, Variant = KlyVariant.Soft, Size = KlySize.Xs });
             var tap = new TableTap(row) { MinimumHeightRequest = 40, AccessibleName = label.Text };

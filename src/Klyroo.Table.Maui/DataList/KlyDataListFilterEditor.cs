@@ -446,7 +446,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         var root = new VerticalStackLayout { Spacing = 8, MinimumWidthRequest = 240 };
         if (ShowTitle)
         {
-            var title = TableSupport.NewLabel(14, KlyTheme.TextHighlighted, FontAttributes.Bold);
+            var title = TableSupport.NewLabel(14, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
             title.Text = _label;
             SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level3);
             root.Children.Add(title);
@@ -604,7 +604,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         }
         if (_filter!.MaxRangeDays is { } max && IsRange)
         {
-            var hint = TableSupport.NewLabel(12, KlyTheme.TextMuted);
+            var hint = TableSupport.NewLabel(12, KlyMauiTheme.TextMuted);
             hint.Text = TableSupport.Format(max == 1 ? messages.FilterMaxRangeOneDay : messages.FilterMaxRangeDays, max);
             root.Children.Add(hint);
         }
@@ -699,7 +699,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
 
         if (visible.Count == 0)
         {
-            var none = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+            var none = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
             none.Text = _search.Length > 0 ? messages.FilterNoOptionsMatch : _remoteLoading ? messages.Loading : messages.FilterNoOptions;
             column.Children.Add(none);
         }
@@ -721,7 +721,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         }
         if (_remoteError is not null)
         {
-            var error = TableSupport.NewLabel(12, KlyTheme.Resolve(KlyColor.Error).Text);
+            var error = TableSupport.NewLabel(12, KlyMauiTheme.Resolve(KlyColor.Error).Text);
             error.Text = _remoteError;
             var retry = new TableButton(messages.Retry, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Xs);
             retry.Clicked += (_, _) => _ = LoadRemoteAsync(reset: true);
