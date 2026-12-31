@@ -32,8 +32,8 @@ WithRemoteOptions(provider, resolveSelected, pageSize, minLength) loads the opti
    the selected customers (labelled on the server) and the counted ones; searching the rest needs JavaScript. "Break the directory" makes every call fail: the editor shows an error with a retry button. *@
 <div class="w-full space-y-3" data-testid="list-remote">
     <p class="flex flex-wrap items-center gap-3 text-sm text-(--klyroo-text-muted)">
-        <KlyButton Label="Break the directory" Href="@Query.HrefWith(("fail", "1"))" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="rem-break" />
-        <KlyButton Label="Repair the directory" Href="@Query.HrefWith(("fail", (string?)null))" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="rem-repair" />
+        <KlyButton Label="Break the directory" Href="@Query.HrefWith(("fail", "1"))" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="rem-break" />
+        <KlyButton Label="Repair the directory" Href="@Query.HrefWith(("fail", (string?)null))" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="rem-repair" />
     </p>
     <KlyDataList TItem="Invoice" Label="Invoices with remote options" Schema="_schema" Items="InvoiceData.All" UrlKey="rem" />
 </div>

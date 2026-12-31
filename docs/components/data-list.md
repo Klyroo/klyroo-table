@@ -182,8 +182,8 @@ The provider fails while the address says ?broken=1. The error state offers a re
 @* The provider fails while the address says ?broken=1. The error state keeps the rows on screen and offers a retry; "Repair" removes the flag, and the retry then succeeds. *@
 <div class="w-full space-y-3" data-testid="list-error">
     <p class="flex flex-wrap items-center gap-3 text-sm text-(--klyroo-text-muted)">
-        <KlyButton Label="Break the backend" Href="@Query.HrefWith(("broken", "1"))" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="err-break" />
-        <KlyButton Label="Repair the backend" Href="@Query.HrefWith(("broken", (string?)null))" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="err-repair" />
+        <KlyButton Label="Break the backend" Href="@Query.HrefWith(("broken", "1"))" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="err-break" />
+        <KlyButton Label="Repair the backend" Href="@Query.HrefWith(("broken", (string?)null))" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" data-testid="err-repair" />
     </p>
     <KlyDataList TItem="Invoice" Label="Invoices from a flaky backend" Schema="InvoiceData.Schema" Provider="LoadAsync" UrlKey="err">
         <div class="flex flex-wrap items-center justify-between gap-2">

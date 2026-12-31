@@ -314,7 +314,7 @@ Bind `State` to read or set the state from your code. A value you set is written
 
 <div class="flex gap-2">
     <KlyButton Label="Biggest first" OnClick="BiggestFirst" />
-    <KlyButton Label="Reset" Variant="ButtonVariant.Outline" OnClick="Reset" />
+    <KlyButton Label="Reset" Variant="KlyButtonVariant.Outline" OnClick="Reset" />
 </div>
 
 <KlyDataList TItem="Order" Schema="Schema" Items="Orders" @bind-State="_state" UrlKey="late" Label="Late orders" />
@@ -560,7 +560,7 @@ While the drawer is open the action counts as running: its button shows a spinne
         </KlyFormField>
     </Body>
     <Footer>
-        <KlyButton Label="Cancel" Variant="ButtonVariant.Ghost" data-kly-close />
+        <KlyButton Label="Cancel" Variant="KlyButtonVariant.Ghost" data-kly-close />
         <KlyButton Label="Save" OnClick="SaveAsync" />
     </Footer>
 </KlyModal>
@@ -1052,7 +1052,7 @@ Derive from `DataListPartBase<TItem>`. It gives the component the `Context` of t
 @inherits DataListPartBase<Order>
 
 <KlyButton Label="@($"Over 1,000 ({Context.Rows.Count(o => o.Total > 1000m)} on this page)")"
-           Variant="ButtonVariant.Outline" OnClick="Apply" />
+           Variant="KlyButtonVariant.Outline" OnClick="Apply" />
 
 @code {
     private void Apply() => Context.SetState(state => state with

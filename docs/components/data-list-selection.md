@@ -127,7 +127,7 @@ Over a provider (or a Queryable) the list keeps the selected rows of the page on
    without the rows ever reaching the client: the action receives the request (search, filters, sort, no paging) and sends it to the server, which applies it. The keys are bound with @@bind-SelectedKeys. *@
 <div class="w-full" data-testid="list-selection-provider">
     <div class="mb-2 flex flex-wrap items-center gap-2">
-        <KlyButton Label="Select invoices 2 and 4" Size="KlySize.Sm" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="SelectTwo" data-testid="selp-two" />
+        <KlyButton Label="Select invoices 2 and 4" Size="KlySize.Sm" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="SelectTwo" data-testid="selp-two" />
         <p class="text-sm text-(--klyroo-text-muted)" data-testid="selp-keys">Selected keys: @(_keys.Count == 0 ? "none" : string.Join(", ", _keys.OrderBy(k => int.Parse(k))))</p>
     </div>
     <p role="status" class="mb-2 min-h-5 text-sm text-(--klyroo-text-muted)" data-testid="selp-message">@_message</p>

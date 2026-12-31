@@ -53,9 +53,9 @@ The recommended responsive pattern: the panel is a sidebar from the md breakpoin
             </div>
             <div class="flex min-w-0 flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <KlySlideover Title="Filters" Side="SlideoverSide.Left">
+                    <KlySlideover Title="Filters" Side="KlySlideoverSide.Left">
                         <ChildContent>
-                            <KlyButton Label="Filters" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Class="md:hidden" data-testid="open-filters" />
+                            <KlyButton Label="Filters" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Class="md:hidden" data-testid="open-filters" />
                         </ChildContent>
                         <Body>
                             <KlyDataListFilterPanel ApplyMode="DataListApplyMode.Submit" CloseOnApply="true" />

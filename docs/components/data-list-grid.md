@@ -87,8 +87,8 @@ KlyDataListLayoutSwitch toggles the list between Table view (l=table) and Grid v
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <KlyDataListResultCount />
                 <div class="flex flex-wrap items-center gap-2">
-                    <KlyButton Label="Expand all" Size="KlySize.Sm" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" data-slot="tree-expand-all" OnClick="@(() => _treeList?.ExpandAll())" />
-                    <KlyButton Label="Collapse all" Size="KlySize.Sm" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" data-slot="tree-collapse-all" OnClick="@(() => _treeList?.CollapseAll())" />
+                    <KlyButton Label="Expand all" Size="KlySize.Sm" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" data-slot="tree-expand-all" OnClick="@(() => _treeList?.ExpandAll())" />
+                    <KlyButton Label="Collapse all" Size="KlySize.Sm" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" data-slot="tree-collapse-all" OnClick="@(() => _treeList?.CollapseAll())" />
                 </div>
             </div>
             <KlyDataListSelectionActions Actions="_treeActions" />
