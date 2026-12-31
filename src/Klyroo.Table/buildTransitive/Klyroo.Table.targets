@@ -4,7 +4,7 @@
           Condition="Exists('$(MSBuildThisFileDirectory)../build/Klyroo.Table.targets')" />
 
   <!--
-    Klyroo.Table has no precompiled stylesheet: a second sheet loaded after klyroo.css would repeat base utilities in its own @layer utilities and
+    Do not append the standalone klyroo-table.css to klyroo.css: a second sheet loaded after klyroo.css would repeat base utilities in its own @layer utilities and
     override the responsive and dark variants of Klyroo.UI. It needs Tailwind compiled by the app.
 
     With <KlyrooTailwind>true</KlyrooTailwind> nothing else is needed: this file copies the classes the Tools components use (one @source inline(...))
@@ -44,6 +44,6 @@
     </PropertyGroup>
     <Warning Condition="'$(_KlyrooToolsReferenced)' == 'true' Or '$(_KlyrooToolsNodeTailwind)' == 'true'"
              Code="KLYTOOLS001"
-             Text="$(MSBuildProjectName) uses Klyroo.Table, which has no precompiled stylesheet and needs Tailwind compiled by the app. Set &lt;KlyrooTailwind&gt;true&lt;/KlyrooTailwind&gt; (Node-free build, nothing else to do), or, if the app compiles Tailwind itself, import obj/klyroo/klyroo-tools.theme.css after obj/klyroo/klyroo.theme.css in your stylesheet and set &lt;KlyrooToolsOwnTailwind&gt;true&lt;/KlyrooToolsOwnTailwind&gt; to silence this warning." />
+             Text="$(MSBuildProjectName) uses Klyroo.Table, which needs one combined stylesheet with Klyroo.UI. Loading klyroo-table.css after klyroo.css can override responsive styles. Set &lt;KlyrooTailwind&gt;true&lt;/KlyrooTailwind&gt; (Node-free build, nothing else to do), or, if the app compiles Tailwind itself, import obj/klyroo/klyroo-tools.theme.css after obj/klyroo/klyroo.theme.css in your stylesheet and set &lt;KlyrooToolsOwnTailwind&gt;true&lt;/KlyrooToolsOwnTailwind&gt; to silence this warning." />
   </Target>
 </Project>

@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Breaking
+
+- Action variants use `KlyButtonVariant`. Numeric, date and timestamp filters use the corresponding typed Query range. Remote option providers specify their value type.
+
 ### Added
 
 - A versioning policy, [Versioning and migration](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md): what the version number promises from `1.0.0`, how an API is removed, and what to change when you upgrade.
