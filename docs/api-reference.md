@@ -4,7 +4,7 @@
 
 ## Klyroo.Table.Core
 
-Static classes and extensions (3) · Classes (5) · Records (6) · Structs (2) · Interfaces (1) · Enums (14)
+Static classes and extensions (3) · Classes (6) · Records (6) · Structs (2) · Interfaces (2) · Enums (14)
 
 ### Static classes and extensions
 
@@ -138,26 +138,51 @@ An export refused because it holds more rows than the limit.
 | `Count` | `long` | How many rows the export would hold. |
 | `Limit` | `int` | The limit that applied. |
 
+#### `DataListPreferences`
+
+`Klyroo.Table` · class
+
+What a user changed in the columns and views of a data list, as an `IDataListPreferencesStore` keeps it. It holds only the differences with what the page declares, so a column added later shows up. It has a plain JSON form with `System.Text.Json`, with or without source generation.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListPreferences()` | Creates preferences that change nothing. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `ColumnOrder` (init) | `IReadOnlyList<string>` | The keys of the columns in the order of the user; empty for the order of the page. |
+| `ColumnsPinnedToEnd` (init) | `IReadOnlyList<string>` | The keys of the columns the user pinned to the end. |
+| `ColumnsPinnedToStart` (init) | `IReadOnlyList<string>` | The keys of the columns the user pinned to the start. |
+| `ColumnWidths` (init) | `IReadOnlyDictionary<string, int>` | The widths the user gave, in pixels by column key. |
+| `HiddenColumns` (init) | `IReadOnlyList<string>` | The keys of the columns the user hid. |
+| `IsEmpty` | `bool` | Whether nothing differs from what the page declares. |
+| `ShownColumns` (init) | `IReadOnlyList<string>` | The keys of the columns the user showed that are hidden by default. |
+| `SummaryView` (init) | `bool?` | Whether the user chose the compact rows of a `RowSummary` (`true`) or the full table (`false`); `null` for the default. |
+| `ToggledGroups` (init) | `IReadOnlyList<string>` | The keys of the row groups the user folded or unfolded against their default. |
+| `UnpinnedColumns` (init) | `IReadOnlyList<string>` | The keys of the columns the user unpinned that are pinned by default. |
+
 #### `DataListTree<TItem>`
 
 `Klyroo.Table` · class
 
-Hierarchical tree configuration for `KlyDataListTable{TItem}`. Child rows travel with their parent item (`Children`), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft) and visual rail connectors, and participate in row selection according to `Selectable`. When a tree is configured on `KlyDataListTable{TItem}`, summary rows and visual groups are disabled on the table.
+Hierarchical tree configuration for `KlyDataListTable{TItem}`. Child rows travel with their parent item (`Children`) or load when their parent is expanded (`LoadChildrenAsync`), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft) and visual rail connectors, and participate in row selection according to `Selectable`. When a tree is configured on `KlyDataListTable{TItem}`, summary rows and visual groups are disabled on the table.
 
 | Constructor | Description |
 | :--- | :--- |
-| `DataListTree<TItem>()` | Creates a tree configuration. `DataListTree.Children` is required. |
+| `DataListTree<TItem>()` | Creates a tree configuration. `DataListTree.Children`, `DataListTree.LoadChildrenAsync` or both are needed. |
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `Children` (required init) | `Func<TItem, IEnumerable<TItem>?>` | Extracts the child items of a row. Null items, nodes whose key duplicates an earlier node in the tree and rows that are one of their own ancestors (a cycle in the data) are skipped. |
-| `DefaultExpanded` (init) | `bool` | Whether all branch nodes start expanded by default (`false` by default). When `DefaultExpandedDepth` is set, it takes precedence over this flag. |
-| `DefaultExpandedDepth` (init) | `int?` | Optional number of nesting levels expanded by default (`0` = none, `1` = root branches expanded, `2` = roots and their children expanded, etc.). Overrides `DefaultExpanded` when not `null`. |
+| `Children` (init) | `Func<TItem, IEnumerable<TItem>?>?` | Extracts the child items of a row. Null items, nodes whose key duplicates an earlier node in the tree and rows that are one of their own ancestors (a cycle in the data) are skipped. With `DataListTree.LoadChildrenAsync` it is optional: give it when some rows arrive with their children, and return `null` for a row whose children are still to load. |
+| `DefaultExpanded` (init) | `bool` | Whether all branch nodes start expanded by default (`false` by default). When `DefaultExpandedDepth` is set, it takes precedence over this flag. It never loads anything: a node whose children are not loaded (`DataListTree.LoadChildrenAsync`) starts collapsed. |
+| `DefaultExpandedDepth` (init) | `int?` | Optional number of nesting levels expanded by default (`0` = none, `1` = root branches expanded, `2` = roots and their children expanded, etc.). Overrides `DefaultExpanded` when not `null`. Like it, it only expands nodes whose children are loaded. |
+| `HasChildren` (init) | `Func<TItem, bool>?` | With `DataListTree.LoadChildrenAsync`, whether a row whose children are not loaded has any, so that a leaf shows no chevron (`e => e.ReportCount > 0`). Without it every such row can be expanded, and one that turns out to have no children says so. Ignored without `DataListTree.LoadChildrenAsync`. |
+| `LoadChildrenAsync` (init) | `Func<TItem, CancellationToken, ValueTask<IReadOnlyList<TItem>>>?` | Loads the children of a row the first time the user expands it. The table shows a loading line under the row, keeps the children for the next time, and on a failure shows a message with a button to try again. The token is cancelled when the list goes away or gets other rows. Needs a `RowKey` in the schema of the list: the loaded children are kept by it. Only an interactive page loads children. |
 | `Selectable` (init) | `DataListTreeSelectionMode` | Which rows in the tree display a selection checkbox (`DataListTreeSelectionMode.All` by default). |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `BuildTree(IReadOnlyList<TItem> rootItems, DataListSchema<TItem>? schema = null)` | `(IReadOnlyList<DataListTreeNode<TItem>>, IReadOnlyList<DataListTreeNode<TItem>>)` | Builds the tree of nodes for the given top-level rows, reading each row's children with `DataListTree.Children`. Each node is keyed by the row key of `schema` when it has one (and the key is not empty), else by its position in the walk; a row whose key was already seen is skipped, with its children, and so is a row listed among the children of one of its descendants (the same instance), so data with a cycle ends. |
+| `BuildTree(IReadOnlyList<TItem> rootItems, DataListSchema<TItem>? schema = null)` | `(IReadOnlyList<DataListTreeNode<TItem>>, IReadOnlyList<DataListTreeNode<TItem>>)` | Builds the tree of nodes for the given top-level rows, reading each row's children with `DataListTree.Children`. Each node is keyed by the row key of `schema` when it has one (and the key is not empty), else by its position in the walk; a row whose key was already seen is skipped, with its children, and so is a row listed among the children of one of its descendants (the same instance), so data with a cycle ends. It loads nothing: a row whose children are still to load by `DataListTree.LoadChildrenAsync` gives a node with `DataListTreeNode.ChildrenLoaded` `false`. |
 | `IsDefaultExpanded(int depth)` | `bool` | Whether a branch node at `depth` starts expanded according to the baseline settings. |
 
 #### `DataListTreeNode<TItem>`
@@ -170,8 +195,9 @@ One node in the flattened hierarchy produced by `DataListTree{TItem}` over the l
 | :--- | :--- | :--- |
 | `AncestorContinuations` | `IReadOnlyList<bool>` | For each ancestor depth from `1` to `Depth - 1`, whether that ancestor has further siblings below it (used to draw vertical continuation rails). |
 | `Children` | `IReadOnlyList<DataListTreeNode<TItem>>` | Child tree nodes. |
+| `ChildrenLoaded` | `bool` | Whether the children of this node are known. `false` for a node whose children `DataListTree{TItem}.LoadChildrenAsync` has still to load: `DataListTreeNode.Children` is empty until then. |
 | `Depth` | `int` | Nesting depth: `0` for top-level root rows, `1` for immediate children, etc. |
-| `HasChildren` | `bool` | Whether this node has at least one child node. |
+| `HasChildren` | `bool` | Whether this node can be expanded: it has at least one child node, or its children are not loaded yet (`DataListTreeNode.ChildrenLoaded`). |
 | `IsLast` | `bool` | Whether this node is the last sibling of its parent. |
 | `Item` | `TItem` | The row data item. |
 | `Key` | `string` | Unique key of the row across the tree. |
@@ -482,8 +508,12 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `TableView` (init) | `string` | Accessible name and label of the table layout option. |
 | `TreeCollapse` (init) | `string` | Accessible name of the chevron button that collapses an expanded tree row. {0} is the row label or position. |
 | `TreeCollapseAll` (init) | `string` | Label of an action that collapses every branch row of a tree table. |
+| `TreeEmpty` (init) | `string` | Text under an expanded tree row that turned out to have no children. {0} is the row label or position. |
 | `TreeExpand` (init) | `string` | Accessible name of the chevron button that expands a collapsed tree row. {0} is the row label or position. |
 | `TreeExpandAll` (init) | `string` | Label of an action that expands every branch row of a tree table. |
+| `TreeLoadError` (init) | `string` | Text under a tree row whose children could not be loaded. {0} is the row label or position. |
+| `TreeLoading` (init) | `string` | Text under a tree row while its children load. {0} is the row label or position. |
+| `TreeRetry` (init) | `string` | Accessible name of the button that loads the children of a tree row again after a failure. {0} is the row label or position. It starts with the text the button shows (`KlyToolsMessages.Retry`). |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
@@ -537,6 +567,17 @@ A cell of a CSV file: its text, and whether the text comes from a typed value th
 | `implicit operator DataListCsvCell(string? text)` | `DataListCsvCell` | A text cell, subject to the formula protection. |
 
 ### Interfaces
+
+#### `IDataListPreferencesStore`
+
+`Klyroo.Table` · interface
+
+Where a data list keeps the choices of the user for its columns and views, by the `PreferencesKey` of the list. Without one the list keeps them in the browser (a cookie, or `localStorage` in a Blazor Hybrid web view). Register your own to keep them with the account of the user, so they follow from one device to another (`services.AddScoped<IDataListPreferencesStore, MyStore>()`), or give one to a single list with its `PreferencesStore` parameter.
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `LoadAsync(string key, CancellationToken cancellationToken)` | `ValueTask<DataListPreferences?>` | The preferences saved for a list, or `null` when there are none. A list asks once, before it loads its rows, so that they never show up in other columns: answer fast. A static render and a prerender ask too, and a prerender hands the answer to the interactive render. |
+| `SaveAsync(string key, DataListPreferences preferences, CancellationToken cancellationToken)` | `ValueTask` | Saves the preferences of a list, replacing the ones it had. The list calls it half a second after the last change of the user, once at a time and always with the latest preferences; it does not wait for the answer to show the change. Preferences that are empty (`DataListPreferences.IsEmpty`) mean the user went back to the defaults: the entry can be deleted. |
 
 #### `IDataListQueryExecutor`
 
@@ -705,7 +746,7 @@ Where the rows of a selection survive: across pages, or only on the page they we
 | :--- | :--- |
 | `Auto` | The list decides: a list of rows in memory (`Items`) keeps the selection across pages, a list over a provider or a queryable keeps it for the rows of the page. |
 | `Page` | Rows that leave the page (a new page, a new search or filter, another sort) are no longer selected. |
-| `All` | Selected rows stay selected on other pages while the search and the filters still match them. Only a list of rows in memory (`Items`) can do it: the others behave as `DataListSelectionScope.Page`. |
+| `AcrossPages` | Selected rows stay selected on other pages. A list of rows in memory (`Items`) keeps the ones the search and the filters still match. A list over a provider or a queryable keeps them through pages, sorts and refreshes of the same search and filters; another search or filter keeps only those among its first rows, because the list cannot know which of the others match. A row deleted on the server meanwhile stays selected until it is unticked. |
 
 #### `DataListTreeSelectionMode`
 
@@ -720,7 +761,7 @@ Which rows of a hierarchical tree table can be selected with checkboxes.
 
 ## Klyroo.Table
 
-Components (31) · Static classes and extensions (1) · Classes (19) · Records (9) · Structs (1) · Enums (5)
+Components (31) · Static classes and extensions (1) · Classes (19) · Records (30) · Structs (1) · Enums (5)
 
 ### Components
 
@@ -752,12 +793,13 @@ A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Qu
 | `PagingMode` | `DataListPagingMode` | How the list pages its rows: numbered pages (`DataListPagingMode.Offset`, the default), keyset cursor paging (`DataListPagingMode.Cursor`, with `KlyDataListInfiniteLoader`) or no paging (`DataListPagingMode.None`, every matching row at once, for virtualized tables). Changing it after the first render starts the list again from its first rows (page 1, no cursor) and loads it in the new mode; a cursor in the address of a list that does not page by cursor is dropped. |
 | `PersistKey` | `string?` | The key the prerendered result is persisted under, when the list has no `KlyDataList.UrlKey` or two lists share it. The row type is part of the key. It also scopes the `localStorage` entries of the filters marked `WithPersist()` (before `KlyDataList.UrlKey`): lists of one row type whose remembered filters must not share a value need distinct keys. |
 | `PreferencesKey` | `string?` | Name under which column visibility, order, pinning and widths are saved in the grouped cookie `klyroo-dl-cols` (scoped to the path base of the app like the other Klyroo cookies, SameSite=Lax, a year, capped at 3,000 characters across up to 32 lists with least-recently-updated eviction, and 600 characters per list), or a localStorage entry of the same name in a Blazor Hybrid web view (MAUI), where there is no server to read a cookie. Statically rendered and prerendered lists read it from the request when the server calls `AddKlyrooServer()` (package `Klyroo.UI.Server`), so the first paint already has the user's columns; an interactive list takes it from the prerender or from the browser. Only letters, digits, `_` and `-` are kept (64 characters at most). Without a key the preferences stay in memory for the life of the component. Never part of the URL. |
+| `PreferencesStore` | `IDataListPreferencesStore?` | Where the preferences of this list are saved, in place of the `IDataListPreferencesStore` the app registered or, without one, of the cookie described at `KlyDataList.PreferencesKey`. It needs a `KlyDataList.PreferencesKey`, and is fixed for the life of the list. The list waits for it before it loads its rows. A store that fails is logged and never stops the list. |
 | `Provider` | `DataListProvider<TItem>?` | Loads a page of rows for a request, from a database, an HTTP API or anything else. It receives a token that is cancelled when a newer request replaces it. |
 | `Queryable` | `IQueryable<TItem>?` | A query of a database provider (an EF Core `DbSet`, with the filters that are not the user's already applied): the list turns each request into queries with `QueryableDataList` and runs them through the `IDataListQueryExecutor` of the container. Needs a `KlyDataList.Schema`. The default executor blocks the thread while the database answers: register an asynchronous `IDataListQueryExecutor` (for EF Core, one that calls `CountAsync` and `ToListAsync` with the token). An `AsQueryable()` over a list is rejected: use `KlyDataList.Items`. A DbContext allows one query at a time: give the list a context of its own (a factory) when the page has several. |
 | `ResultJson` | `JsonTypeInfo<DataListResult<TItem>>?` | Metadata to serialize the result of the prerender (`MyJson.Default.DataListResultMyRow`, from a `JsonSerializerContext` of the app with `[JsonSerializable(typeof(DataListResult<MyRow>))]`). The result of a prerendered list is then handed to the interactive render (WebAssembly, Server or Auto), which shows it at once and does not load it again. Without it nothing is persisted and the interactive render loads the list a second time. Lists that persist need distinct `KlyDataList.UrlKey` or `KlyDataList.PersistKey` values (two of the same row type under the same key throw). |
-| `Schema` | `DataListSchema<TItem>?` | What a request may ask for: which fields sort, which filter, the default sort and page size. The schema is fixed for the life of the list: a new instance given after the first render is ignored (build it once, in a static field or a cached service; an inline `DataListSchema.For<T>(...)` in markup would create a new one on every render), and giving another schema means re-keying the list with `@key`. Optional for a list of rows in memory whose `KlyDataListColumnBase`s name a `Property`: those columns then describe the schema (every one sortable unless it says otherwise). A provider or a queryable needs a schema, because it is the schema that drops what a request must not ask for. |
+| `Schema` | `DataListSchema<TItem>?` | What a request may ask for: which fields sort, which filter, the default sort and page size. The schema is fixed for the life of the list: a new instance given after the first render is ignored (build it once, in a static field or a cached service; an inline `DataListSchema.For<T>(...)` in markup would create a new one on every render), and giving another schema means re-keying the list with `@key`. Optional for a list of rows in memory whose `KlyDataListColumnBase`s name a `Property` (or a `Value` and a `Key`): those columns then describe the schema (every one sortable unless it says otherwise). A provider or a queryable needs a schema, because it is the schema that drops what a request must not ask for. |
 | `Selectable` | `bool?` | Shows a checkbox column (a header box that selects the rows of the page, a box per row). `null`, the default, shows it when the list has a `KlyDataListSelectionActions` bar or `KlyDataList.SelectedKeys` is bound; `false` turns selection off whatever else is there. Selection needs a `RowKey` in the schema and is interactive only: a statically rendered list has no checkbox column (a prerender of an interactive page shows the boxes disabled until the page is interactive). |
-| `SelectedKeys` | `IReadOnlySet<string>?` | The keys (`RowKey` of the schema, as text) of the ticked rows. Bind it with `@bind-SelectedKeys` to read or set the selection; give a new set when you change it (the list compares references). Keys the list cannot keep (rows that are not on the page of a list over a provider, rows the search no longer matches) are dropped and reported through `KlyDataList.SelectedKeysChanged`. |
+| `SelectedKeys` | `IReadOnlySet<string>?` | The keys (`RowKey` of the schema, as text) of the ticked rows. Bind it with `@bind-SelectedKeys` to read or set the selection; give a new set when you change it (the list compares references). Keys the list cannot keep (rows that are not on the page of a list over a provider, unless `KlyDataList.SelectionScope` is `DataListSelectionScope.AcrossPages`, and rows the search no longer matches) are dropped and reported through `KlyDataList.SelectedKeysChanged`. |
 | `SelectedKeysChanged` | `EventCallback<IReadOnlySet<string>>` | Raised with a new set when the user ticks or unticks rows, or when rows leave the selection because a new result no longer holds them. |
 | `SelectionScope` | `DataListSelectionScope` | Whether the ticked rows stay ticked on other pages: see `DataListSelectionScope`. |
 | `State` | `DataListState?` | The search, filters, sort, page and page size. Bind it with `@bind-State` to read or set it from outside: a value you set (a reset button) is written to the URL (a history entry) with `KlyDataList.UrlSync`, or loaded directly without it. With `KlyDataList.UrlSync` the URL wins at the start: this value only starts the list when the URL holds none of its keys. |
@@ -771,7 +813,8 @@ Also accepts the parameters of `KlyToolsComponentBase`.
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `CollapseAll()` | `void` | Collapses every branch node in the table's hierarchical tree (`KlyDataListTable.Tree`). |
-| `ExpandAll()` | `void` | Expands every branch node in the table's hierarchical tree (`KlyDataListTable.Tree`). |
+| `ExpandAll()` | `void` | Expands every branch node in the table's hierarchical tree (`KlyDataListTable.Tree`). It loads nothing: a node whose children are not loaded yet (`DataListTree.LoadChildrenAsync`) stays collapsed until the user expands it. |
+| `ReloadChildrenAsync(string key)` | `Task` | Loads the children of a tree row again with `DataListTree.LoadChildrenAsync`, for example after one was added on the server. The children on screen stay until the new ones arrive; a collapsed row stays collapsed. The task ends with the load and does not throw when it fails: the row then shows the message with its button to try again. Nothing happens when the tree loads no children or no row on screen has the key. |
 | `ResetAll(QueryHistory history = Push)` | `void` | Resets the search and filters to the schema defaults (on page 1), clears the row selection, and resets tree expansion to its defaults. |
 | `ResetExpansion()` | `void` | Resets tree expansion back to the defaults declared on `KlyDataListTable.Tree`. |
 | `UpdateRow(TItem item)` | `bool` | Replaces a row in the loaded result in place by its schema `RowKey`, refreshing any matching entry in the selection without re-querying the source. |
@@ -821,18 +864,20 @@ Also accepts the parameters of `DataListPartBase<TItem>`.
 
 `Klyroo.Table` · component · inherits `KlyDataListColumnBase<TItem>`
 
-A column that shows a typed value of the row, `<KlyDataListColumn Property="@(o => o.Total)" Format="C2" />`. The row type comes from the list and the value type from the expression, so neither is written. Without a schema on the list the column describes the schema: its key is the member path in camel case (`name`, `department.name`) unless `KlyDataListColumnBase.Key` says otherwise, and it sorts (give `Sortable="false"` to turn that off). With a schema the key must be one of its fields to sort.
+A column that shows a typed value of the row, `<KlyDataListColumn Property="@(o => o.Total)" Format="C2" />`. The row type comes from the list and the value type from the expression, so neither is written. It takes a `KlyDataListColumn.Property` (an expression, which also names the column) or a `KlyDataListColumn.Value` (a plain function, which needs no expression tree and suits an ahead-of-time compiled app), not both. Without a schema on the list the column describes the schema: its key is the member path in camel case (`name`, `department.name`) unless `KlyDataListColumnBase.Key` says otherwise, and it sorts (give `Sortable="false"` to turn that off). With a schema the key must be one of its fields to sort.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `CanEdit` | `Func<TItem, bool>?` | Whether a given row can edit this cell (every row by default). |
-| `Editable` | `bool` | Whether the cells of this column can be edited when the table has an `KlyDataListTable.EditMode`. Without an `KlyDataListColumn.EditTemplate` the editor follows the type of the value: a text field for a string, a number field for a number, a check box for a boolean, a date picker for a `DateOnly` or a `DateTime`, a select of its names for an enum; a value of another type needs an `KlyDataListColumn.EditTemplate`. Once committed, the value is written to the row when `KlyDataListColumn.Property` is a member with a setter (not `init`). |
+| `Editable` | `bool` | Whether the cells of this column can be edited when the table has an `KlyDataListTable.EditMode`. Without an `KlyDataListColumn.EditTemplate` the editor follows the type of the value: a text field for a string, a number field for a number, a check box for a boolean, a date picker for a `DateOnly` or a `DateTime`, a select of its names for an enum; a value of another type needs an `KlyDataListColumn.EditTemplate`. Once committed, the value is written to the row with `KlyDataListColumn.SetValue`, or when `KlyDataListColumn.Property` is a member with a setter (not `init`). |
 | `EditTemplate` | `RenderFragment<DataListCellEditor<TItem, TValue>>?` | Draws the editor of a cell in place of the default one. Spread `DataListCellEditor.Attributes` on the field. |
-| `Property` | `Expression<Func<TItem, TValue>>` | The value of a cell as an expression, `@(e => e.Name)`: the cell shows it, formatted with `KlyDataListColumnBase.Format`. |
+| `Property` | `Expression<Func<TItem, TValue>>?` | The value of a cell as an expression, `@(e => e.Name)`: the cell shows it, formatted with `KlyDataListColumnBase.Format`. A column takes this or a `KlyDataListColumn.Value`. |
+| `SetValue` | `Action<TItem, TValue>?` | Writes an edited value to the row, `@((o, total) => o.Total = total)`. It replaces the setter derived from `KlyDataListColumn.Property`, and is the only way a column with a `KlyDataListColumn.Value` writes one. |
 | `SummaryValue` | `Func<IReadOnlyList<TItem>, TValue>?` | Custom synchronous aggregation calculator for this column in the table's summary footer (`<tfoot>`), receiving the rows of the active `DataListSummaryScope`. A numeric result stays a number (formatted with `KlyDataListColumnBase.SummaryFormat`), anything else is shown as text. |
 | `Template` | `RenderFragment<TItem>?` | The content of a cell, instead of the formatted value (which still sorts, summarizes and exports). |
 | `ValidateEdit` | `Func<TItem, TValue, string?>?` | Checks an edited value before it is committed: a message refuses it (the editor stays open and shows it), `null` accepts it. |
 | `ValidateEditAsync` | `Func<TItem, TValue, CancellationToken, ValueTask<string?>>?` | Checks an edited value asynchronously (a call to the server), after `KlyDataListColumn.ValidateEdit`: a message refuses it, `null` accepts it. |
+| `Value` | `Func<TItem, TValue>?` | The value of a cell as a function, `@(o => o.Quantity * o.Price)`, in place of `KlyDataListColumn.Property`: it is called as it is, with no expression tree to build or compile. A function has no name, so give the column a `KlyDataListColumnBase.Key` to sort, filter or remember it. Without a schema on the list, a column with a key describes a field that reads this function. |
 
 Also accepts the parameters of `KlyDataListColumnBase<TItem>`.
 
@@ -1249,7 +1294,7 @@ The table of the list: `KlyDataListColumnBase` children define the columns, and 
 | `RowHref` | `Func<TItem, string?>?` | The address a row leads to. A row whose address is not empty gets a link that covers the row (an empty link named "Open {row label}", stretched over the row with CSS), so the whole row opens the page, the link is reachable with Tab and activated with Enter, and it works in a static render. Links, buttons, boxes and fields inside the row stay on top and keep their own clicks. A row with a link covers its text: the text of such a row cannot be selected with the mouse. Rows with an address are not activated through `KlyDataListTable.OnRowClick` (the link is), except that `KlyDataListTable.OnRowClick` is also raised when the link is clicked with the pointer or Enter. The address is written as given: do not pass text a user typed without checking its scheme. The link goes in the first column that is not pinned, and a pinned cell that floats above it (from `sm` up, after the link) does not take the row click. |
 | `RowSummary` | `DataListRowSummary<TItem>?` | Optional compact summary-row presentation (leading tile, title, status, details joined with `·`, selection checkbox and row actions), active automatically below the `md` breakpoint when `DataListRowSummary.AutoPhone` is `true`, when `DataListRowSummary.DefaultActive` is `true`, or when toggled with `KlyDataListViewToggle`. |
 | `ShowProgressLine` | `bool` | Draws a subtle top progress indicator while the rows on screen are being refreshed or replaced (`true` by default). |
-| `Summaries` | `DataListSummaries<TItem>?` | Optional footer summary (`<tfoot>`) configuration: target `DataListSummaryScope`(s) (`Filtered`, `Page`, `Selection`), custom row label, and optional `DataListSummaries.ResolveAsync` delegate for remote or asynchronous totals. When `null`, a single `DataListSummaryScope.Filtered` summary row is still rendered automatically whenever any column declares a summary. |
+| `Summaries` | `DataListSummaries<TItem>?` | Optional footer summary (`<tfoot>`) configuration: target `DataListSummaryScope`(s) (`Filtered`, `Page`, `Selection`), custom row label, and optional `DataListSummaries.ResolveAsync` delegate for remote or asynchronous totals. A provider can also return the totals of the filtered rows with its page (`DataListResult.Summaries`). When `null`, a single `DataListSummaryScope.Filtered` summary row is still rendered automatically whenever any column declares a summary. |
 | `Tree` | `DataListTree<TItem>?` | Optional hierarchical tree configuration: expands and collapses nested child rows with a chevron button (click, Enter/Space, or ArrowRight/ArrowLeft) and visual tree rail connectors. Disables `KlyDataListTable.RowSummary` and `KlyDataListTable.GroupBy` when set. |
 | `Virtualize` | `bool` | Renders only the rows around the scroll viewport with Blazor's `Virtualize`, using `tr` spacers, a sticky header and fixed single-line row heights matching `DataListDensity` (36 px compact, 44 px default, 60 px comfortable). Meant for `DataListPagingMode.None` and `DataListPagingMode.Cursor` lists with many loaded rows. Interactive only: static renders and prerenders draw regular rows without virtualization. |
 
@@ -1361,8 +1406,8 @@ What an action receives when it runs: the rows it targets, the scope and the req
 | `MatchingCount` | `long?` | How many rows the search and the filters match, when the source says (`DataListResult.TotalCount`); `null` when it does not. |
 | `Request` | `DataListRequest?` | The request for every row the list matches: its search, filters and sort, with no paging and no facets, as the list sent it. For `DataListActionScope.All` over a provider, send it to your server and apply it there (`schema.Apply(query, request)`), so a bulk action never needs the rows on the client. `null` before the first load. |
 | `Scope` | `DataListActionScope` | Whether the action targets the ticked rows or every result. |
-| `SelectedItems` | `IReadOnlyList<TItem>` | The rows the action targets. With `DataListActionScope.Selection`: the ticked rows (those that are on screen or were ticked on another page of a list in memory). With `DataListActionScope.All` on a list of rows in memory, when the action runs: every row the search and the filters match. With `DataListActionScope.All` over a provider or a queryable: empty, because the list never holds those rows; apply `DataListActionContext.Request` instead. |
-| `SelectedKeys` | `IReadOnlyList<string>` | The row keys (`RowKey` of the schema) of `DataListActionContext.SelectedItems`; empty where those are empty too. |
+| `SelectedItems` | `IReadOnlyList<TItem>` | The rows the action targets. With `DataListActionScope.Selection`: the ticked rows (those that are on screen or, when the selection is kept across pages, were ticked on another page). With `DataListActionScope.All` on a list of rows in memory, when the action runs: every row the search and the filters match. With `DataListActionScope.All` over a provider or a queryable: empty, because the list never holds those rows; apply `DataListActionContext.Request` instead. |
+| `SelectedKeys` | `IReadOnlyList<string>` | The row keys (`RowKey` of the schema) of `DataListActionContext.SelectedItems`; empty where those are empty too. A list over a provider that keeps its selection across pages also has the keys given through `SelectedKeys` whose rows it has not loaded: send the keys to your server, not the rows. |
 | `TargetCount` | `long` | How many rows the action will act on: `DataListActionContext.MatchingCount` when `DataListActionContext.Scope` is `DataListActionScope.All` (and the source knows it), else the number of ticked rows. Use it, not `SelectedItems.Count`, in the text of a confirmation and in `Visible` and `Disabled`: before the action runs, `DataListActionContext.SelectedItems` holds only the ticked rows (a list is never loaded just to describe an action), while the action itself gets every matching row of a list in memory. |
 
 #### `DataListCellCommitArgs<TItem>`
@@ -1409,7 +1454,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `ActiveGroupBy` | `DataListGroupBy<TItem>?` | The active grouping configuration for the current layout (`KlyDataListTable.GroupBy` or `KlyDataListGrid.GroupBy`), or `null`. |
-| `AllExpanded` | `bool` | Whether every branch node in the loaded tree is currently expanded. |
+| `AllExpanded` | `bool` | Whether every branch node in the loaded tree is currently expanded. Nodes whose children are not loaded yet do not count. |
 | `AllResultsRequest` | `DataListRequest?` | The request for every row the list matches (the loaded request without paging or facets), or `null` before the first load. |
 | `BulkScope` | `DataListActionScope` | What a bulk action targets: the ticked rows, or every result of the query on screen. |
 | `CanLink` | `bool` | The state lives in the URL and the renderer is not interactive: controls are links (`DataListContext.HrefWith`) and GET forms. |
@@ -1451,7 +1496,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `Rows` | `IReadOnlyList<TItem>` | The rows of `DataListContext.Result`; empty before the first load. |
 | `Schema` | `DataListSchema<TItem>?` | The schema, once the list has one (an explicit one, or the one its columns describe after they registered). |
 | `SelectedCount` | `int` | How many rows are ticked. |
-| `SelectedItems` | `IReadOnlyList<TItem>` | The ticked rows that the list holds, in the order they were ticked: those on screen and, for a list of rows in memory, those ticked on other pages. |
+| `SelectedItems` | `IReadOnlyList<TItem>` | The ticked rows that the list holds, in the order they were ticked: those on screen and, when the selection is kept across pages (`DataListSelectionScope`), those ticked on other pages. A key given through `SelectedKeys` has no row here until the list loads it. |
 | `SelectedKeys` | `IReadOnlySet<string>` | The keys of the ticked rows (`RowKey` of the schema). A set that later changes do not touch. |
 | `SelectionDisabled` | `bool` | The boxes cannot be used yet: the render is the prerender of a page that will be interactive. |
 | `SelectionEnabled` | `bool` | The list has a selection: `Selectable` is on, or it has a `KlyDataListSelectionActions` bar, or `SelectedKeys` is bound. |
@@ -1459,7 +1504,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `State` | `DataListState` | The state the list shows: search, filters, sort, page, page size. Immutable; change it with `DataListContext.SetState`. |
 | `SummaryViewActive` | `bool` | Whether the table currently renders compact summary rows instead of the multi-column table. |
 | `Tree` | `DataListTree<TItem>?` | The active hierarchical tree configuration on `KlyDataListTable`, or `null`. |
-| `TreeBranchCount` | `int` | Total number of branch nodes (nodes with children) in the loaded tree. |
+| `TreeBranchCount` | `int` | Total number of branch nodes (nodes with loaded children) in the loaded tree. |
 | `UrlKey` | `string?` | The key prefix of the URL (`UrlKey`), or `null`. |
 
 | Event | Type | Description |
@@ -1470,10 +1515,11 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `AddSort(DataListState state, string key, bool descending = false)` | `DataListState` | The state with `key` added to the end of the sort in the given direction, or turned to that direction in place when it is already sorted. First page. |
+| `ChildrenError(string key)` | `Exception?` | Why the last load of the children of the tree row with `key` failed; `null` when it did not. |
 | `ClearSelection()` | `void` | Unticks every row, and goes back to acting on the selection when the bulk scope was every result. |
 | `ClearSort(DataListState state)` | `DataListState` | The state with the sort restored to the schema's default sort (or no sort when the schema has none), on the first page. |
 | `CollapseAll()` | `void` | Collapses every branch node in the tree. |
-| `ExpandAll()` | `void` | Expands every branch node in the tree. |
+| `ExpandAll()` | `void` | Expands every branch node in the tree. It loads nothing: a node whose children are not loaded yet (`DataListTree.LoadChildrenAsync`) stays collapsed until the user expands it. |
 | `ExportCsv(DataListExportScope scope, DataListCsvOptions? options = null)` | `string` | Writes the rows of `scope` as CSV, see `DataListContext.ExportRows` and `DataListContext.ToCsv`. For `DataListExportScope.All` over a provider or a queryable, load the rows from `DataListContext.AllResultsRequest` and pass them to `DataListContext.ToCsv`. |
 | `ExportHeaders()` | `IReadOnlyList<string>` | The columns an export writes: the visible columns of the table in the order the user sees them (pinned ones first and last, hidden ones left out), without the columns that only have a template (they have no value to write), or without any declared column the fields of the schema that are not collections. Each has the title of the header. |
 | `ExportRows(DataListExportScope scope)` | `IReadOnlyList<TItem>` | The rows an export takes: `DataListContext.Rows` for `DataListExportScope.Page`, the ticked rows for `DataListExportScope.Selection`, and for `DataListExportScope.All` every row the search and the filters match when `DataListContext.HoldsAllRows` (empty otherwise). |
@@ -1487,6 +1533,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `IsFilteredFor(DataListState state)` | `bool` | Whether `state` has a search or filters applied: `DataListContext.IsFiltered` for the state the rows on screen were loaded for. |
 | `IsGroupCollapsed(DataListGroup<TItem> group)` | `bool` | Whether `group` is currently collapsed (folded). |
 | `IsKeySelected(string key)` | `bool` | Whether a key is ticked. |
+| `IsLoadingChildren(string key)` | `bool` | Whether the children of the tree row with `key` are loading (`DataListTree.LoadChildrenAsync`). |
 | `IsNodeExpanded(DataListTreeNode<TItem> node)` | `bool` | Whether `node` is currently expanded. |
 | `IsRowExpanded(string key, int depth = 0)` | `bool` | Whether the row with `key` is currently expanded: for a tree the row at `depth` shows its children, for a table with a `KlyDataListTable.DetailTemplate` (`depth` stays 0) it shows its detail row. Always `false` when the table has neither. |
 | `IsSelected(TItem item)` | `bool` | Whether a row is ticked. |
@@ -1498,6 +1545,7 @@ What the parts of a `KlyDataList` (the table, the pagination, the result count..
 | `NextSort(DataListState state, string key)` | `DataListState` | The state after a plain click on the sort control of `key`, which keeps one sort: ascending, then descending, then back to the default sort. A key that is in the sort but not first becomes the only sort, ascending. The page goes back to the first. |
 | `NextSort(DataListState state, string key, bool append)` | `DataListState` | The state after a click on the sort control of `key`. Without `append` it keeps one sort: ascending, then descending, then the default sort. With `append` (Shift held) the other sorts stay: a key that is not sorted yet joins the end of the list ascending, then turns descending in place, then leaves the list. The page goes back to the first. |
 | `RefreshAsync()` | `Task` | Loads the rows on screen again, or the failed request again after an error. |
+| `ReloadChildrenAsync(string key)` | `Task` | Loads the children of the tree row with `key` again (`DataListTree.LoadChildrenAsync`). The children on screen stay until the new ones arrive, and a failure shows under the row instead of being thrown. Nothing happens when the tree loads no children or no loaded row has the key. |
 | `RemoveSort(DataListState state, string key)` | `DataListState` | The state without `key` in its sort (the default sort when nothing else is left). First page. |
 | `Reset(QueryHistory history = Push)` | `void` | Takes the search and the filters off and goes back to the first page (the sort, the page size and the layout stay), with a history entry by default. Nothing happens in a renderer that is not interactive: link to `DataListContext.HrefWith` with `DataListContext.ResetState`. |
 | `ResetAll(QueryHistory history = Push)` | `void` | Resets the search and filters to the schema defaults (on page 1), clears the row selection, and resets tree expansion to its defaults. |
@@ -1747,7 +1795,7 @@ Footer summary configuration (`<tfoot>`) for `KlyDataListTable`. When omitted on
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `Label` (init) | `string?` | Label of the summary row (defaults to the localized `KlyToolsMessages.SummaryTotal` "Total" when a single scope is shown, or the localized scope name when multiple `DataListSummaries.Scopes` are shown). |
-| `ResolveAsync` (init) | `Func<DataListSummaryResolveContext<TItem>, ValueTask<IReadOnlyDictionary<string, DataListSummaryValue>>>?` | Optional asynchronous resolver returning a map of column key to aggregated value (`DataListSummaryValue`, converted implicitly from a number or a text) for a scope (for remote sources or custom async totals). Columns not present in the returned dictionary fall back to their declared `KlyDataListColumnBase.Summary` or `KlyDataListColumn.SummaryValue`. |
+| `ResolveAsync` (init) | `Func<DataListSummaryResolveContext<TItem>, ValueTask<IReadOnlyDictionary<string, DataListSummaryValue>>>?` | Optional asynchronous resolver returning a map of column key to aggregated value (`DataListSummaryValue`, converted implicitly from a number or a text) for a scope (for remote sources or custom async totals). For `DataListSummaryScope.Filtered` it wins over `DataListResult.Summaries`, which needs no second request. Columns not present in the returned dictionary fall back to that, then, when the list holds the rows of the scope, to their declared `KlyDataListColumnBase.Summary` or `KlyDataListColumn.SummaryValue`. |
 | `Scope` (init) | `DataListSummaryScope` | The default scope aggregated when `DataListSummaries.Scopes` is not set (`DataListSummaryScope.Filtered` by default). |
 | `Scopes` (init) | `IReadOnlyList<DataListSummaryScope>?` | Optional list of scopes to render as separate summary rows in `<tfoot>` (for example `[DataListSummaryScope.Page, DataListSummaryScope.Filtered]`). When `null` or empty, renders one row for `DataListSummaries.Scope`. |
 
@@ -1811,6 +1859,69 @@ The effective state of one column of a data list: visibility, pinning, width and
 | `Visible` (init) | `bool` | Whether the column is currently shown. |
 | `Width` (init) | `int?` | The active pixel width, or `null` when automatic. |
 
+#### `DataListColumnsUi`
+
+`Klyroo.Table` · record
+
+Classes for `KlyDataListColumnPanel`, where the user shows, orders and pins columns, in `DataListUi.Columns`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListColumnsUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Actions` (init) | `string?` | The pin and move controls of a column. |
+| `All` (init) | `string?` | The row with the show all and reset buttons. |
+| `Content` (init) | `string?` | The content of the columns popover. |
+| `Count` (init) | `string?` | The count of visible columns in the header of the popover. |
+| `Grip` (init) | `string?` | The drag grip of a column. |
+| `Header` (init) | `string?` | The header of the columns popover. |
+| `Hint` (init) | `string?` | The hint that says one column must stay visible. |
+| `IconButton` (init) | `string?` | An icon button of the panel. |
+| `IconButtonActive` (init) | `string?` | Added to an icon button that is on, such as a pinned column. |
+| `Item` (init) | `string?` | One column of the list. |
+| `Label` (init) | `string?` | The label of a column, with its checkbox. |
+| `List` (init) | `string?` | The list of columns. |
+| `Live` (init) | `string?` | The live region that announces column changes. |
+| `PinGroup` (init) | `string?` | The group of pin buttons of a column. |
+| `Popover` (init) | `string?` | The popover of the columns panel. |
+| `Root` (init) | `string?` | The root of `KlyDataListColumnPanel`. |
+| `Search` (init) | `string?` | The search field of the panel. |
+| `Title` (init) | `string?` | The title of the columns popover. |
+
+#### `DataListDetailUi`
+
+`Klyroo.Table` · record
+
+Classes for the detail rows of a table with a `KlyDataListTable.DetailTemplate`, in `DataListUi.Detail`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListDetailUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | The cell of that row, which holds the template. |
+| `Row` (init) | `string?` | The full-width row under an open row. |
+| `Toggle` (init) | `string?` | The button that opens and closes the detail row. |
+
+#### `DataListEditingUi`
+
+`Klyroo.Table` · record
+
+Classes for the editors of a table with an `KlyDataListTable.EditMode`, in `DataListUi.Editing`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListEditingUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Editor` (init) | `string?` | The editor of a cell being edited and its message. |
+| `Error` (init) | `string?` | The message of a refused value under a cell editor. |
+| `RowActions` (init) | `string?` | The Save and Cancel buttons of a row being edited (`DataListEditMode.Row`). |
+
 #### `DataListEmptyUi`
 
 `Klyroo.Table` · record
@@ -1829,6 +1940,245 @@ Per-instance class overrides of `KlyDataListEmpty` slots.
 | `Root` (init) | `string?` | The outer element of the empty state. Classes given here are merged with the theme classes of the slot. |
 | `Title` (init) | `string?` | The title of the empty state. Classes given here are merged with the theme classes of the slot. |
 
+#### `DataListFilterEditorUi`
+
+`Klyroo.Table` · record
+
+Classes for the editor of a filter (`KlyDataListFilterEditor`), wherever it shows, in `DataListUi.FilterEditor`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListFilterEditorUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Actions` (init) | `string?` | The row of Apply, Cancel and Reset buttons of an editor. |
+| `Choices` (init) | `string?` | The group of operator choices of an editor. |
+| `Empty` (init) | `string?` | The text shown when an option filter has no options. |
+| `Field` (init) | `string?` | A labelled field inside a filter editor. |
+| `FieldLabel` (init) | `string?` | The label of a field inside a filter editor. |
+| `Hint` (init) | `string?` | The line that reads back the range of a filter. |
+| `Input` (init) | `string?` | The value input of a filter editor. |
+| `NativeInput` (init) | `string?` | A native input of the statically rendered filter forms. |
+| `NativeLabel` (init) | `string?` | The label of a native input of the statically rendered filter forms. |
+| `Operator` (init) | `string?` | The operator select of a filter editor. |
+| `Option` (init) | `string?` | One option of an option filter editor. |
+| `OptionCheck` (init) | `string?` | The checkbox of an option. |
+| `OptionCount` (init) | `string?` | The count shown next to an option when its filter has facets. |
+| `OptionLink` (init) | `string?` | The link of an option in a statically rendered editor. |
+| `Options` (init) | `string?` | The list of options of an option filter editor. |
+| `Presets` (init) | `string?` | The group of preset buttons of a date filter editor. |
+| `Range` (init) | `string?` | The container of the inputs of a range filter. |
+| `RangeSlider` (init) | `string?` | The slider of a number range filter. |
+| `Root` (init) | `string?` | The root of `KlyDataListFilterEditor`. |
+| `Section` (init) | `string?` | A section of an editor. |
+| `Title` (init) | `string?` | The name of the filter above its editor. |
+
+#### `DataListFilterPanelUi`
+
+`Klyroo.Table` · record
+
+Classes for `KlyDataListFilterPanel`, in `DataListUi.FilterPanel`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListFilterPanelUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Content` (init) | `string?` | The content of a section of the panel. |
+| `Count` (init) | `string?` | The count of active filters in the header of the panel. |
+| `Description` (init) | `string?` | The line under the title of the filter panel. |
+| `Editor` (init) | `string?` | The editor inside a section of the panel. |
+| `Empty` (init) | `string?` | The text shown when the schema has no filters. |
+| `Footer` (init) | `string?` | The footer of the panel that holds the Apply and Reset buttons. |
+| `Header` (init) | `string?` | The header of the filter panel. |
+| `Results` (init) | `string?` | The live region that announces the number of results. |
+| `Root` (init) | `string?` | The root of `KlyDataListFilterPanel`. |
+| `Section` (init) | `string?` | One collapsible section of the filter panel, one per filter. |
+| `Title` (init) | `string?` | The title of the filter panel. |
+| `Trigger` (init) | `string?` | The button that opens or closes a section of the panel. |
+
+#### `DataListFilterRowUi`
+
+`Klyroo.Table` · record
+
+Classes for the row of filter fields under the header (`KlyDataListTable.FilterRow`), in `DataListUi.FilterRow`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListFilterRowUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | A cell of the filter row, added to the classes of `th`. |
+| `Clear` (init) | `string?` | The button that takes the filter of a column off in the filter row. |
+| `ClearIcon` (init) | `string?` | The icon of the clear button of the filter row. |
+| `Field` (init) | `string?` | The field and the clear button of a cell of the filter row. |
+| `Root` (init) | `string?` | The row of filter fields under the header (`KlyDataListTable.FilterRow`), added to the classes of `tr`. |
+
+#### `DataListFiltersUi`
+
+`Klyroo.Table` · record
+
+Classes for the filter tags, the menu that adds a filter and the popover that holds an editor, in `DataListUi.Filters`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListFiltersUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Add` (init) | `string?` | The add filter button of `KlyDataListAddFilter`. |
+| `Back` (init) | `string?` | The button that goes back from an editor to the add filter menu. |
+| `Clear` (init) | `string?` | The clear filters button of `KlyDataListClearFilters`. |
+| `Menu` (init) | `string?` | The menu that lists the filters in `KlyDataListAddFilter`. |
+| `MenuHeader` (init) | `string?` | The header of the add filter menu. |
+| `MenuItem` (init) | `string?` | One entry of the add filter menu. |
+| `Popover` (init) | `string?` | The popover that holds a filter editor. |
+| `PopoverWide` (init) | `string?` | Added to the popover of an editor that needs more room. |
+| `Root` (init) | `string?` | The container of the filter tags and of the add and clear buttons. |
+| `Tag` (init) | `string?` | One filter tag. |
+| `TagButton` (init) | `string?` | The button of a filter tag that opens its editor. |
+| `TagLabel` (init) | `string?` | The name of the filter inside a tag. |
+| `TagOperator` (init) | `string?` | The operator text inside a tag. |
+| `TagRemove` (init) | `string?` | The button that removes a filter from its tag. |
+| `TagRemoveIcon` (init) | `string?` | The icon of the remove button of a tag. |
+| `Tags` (init) | `string?` | The list of filter tags. |
+| `TagValue` (init) | `string?` | The value text inside a tag. |
+
+#### `DataListFooterUi`
+
+`Klyroo.Table` · record
+
+Classes for the summary rows at the foot of the table, in `DataListUi.Footer`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListFooterUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | A cell of a summary row. |
+| `CellPinnedEnd` (init) | `string?` | Added to a footer cell pinned to the end edge. |
+| `CellPinnedStart` (init) | `string?` | Added to a footer cell pinned to the start edge. |
+| `Label` (init) | `string?` | The label of a summary row. |
+| `Root` (init) | `string?` | The table footer section that holds the summary rows. |
+| `Row` (init) | `string?` | A summary row of the footer. |
+
+#### `DataListGridUi`
+
+`Klyroo.Table` · record
+
+Classes for the cards of `KlyDataListGrid`, in `DataListUi.Grid`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListGridUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Card` (init) | `string?` | One card. |
+| `CardBody` (init) | `string?` | The body of a card. |
+| `CardField` (init) | `string?` | One field of a card. |
+| `CardFieldLabel` (init) | `string?` | The label of a field of a card. |
+| `CardFields` (init) | `string?` | The list of fields of a card. |
+| `CardFieldValue` (init) | `string?` | The value of a field of a card. |
+| `Cards` (init) | `string?` | The container of the cards. |
+| `CardTop` (init) | `string?` | The top of a card: selection box and row actions. |
+| `Empty` (init) | `string?` | The container of the empty state of the grid. |
+| `Group` (init) | `string?` | The container of one group of cards. |
+| `GroupHeader` (init) | `string?` | The header of one group of cards. |
+| `Header` (init) | `string?` | The header row of the grid that holds the select all box. |
+| `Root` (init) | `string?` | The root of `KlyDataListGrid`. |
+
+#### `DataListGroupsUi`
+
+`Klyroo.Table` · record
+
+Classes for the headers of the row groups (`KlyDataListTable.GroupBy`), in `DataListUi.Groups`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListGroupsUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | The cell of a group header row. |
+| `Chevron` (init) | `string?` | The chevron of the fold button. |
+| `ChevronExpanded` (init) | `string?` | Added to the chevron while the group is open. |
+| `Header` (init) | `string?` | The root of `KlyDataListGroupHeader`. |
+| `Label` (init) | `string?` | The label of a group. |
+| `Row` (init) | `string?` | The group header row of the table. |
+| `Summary` (init) | `string?` | The summary badge beside the label of a group. |
+| `Toggle` (init) | `string?` | The fold button of a group header. |
+
+#### `DataListHeaderUi`
+
+`Klyroo.Table` · record
+
+Classes for the table header: its cells, the sort buttons, the column menus and the resize handles, in `DataListUi.Header`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListHeaderUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | A header cell. |
+| `CellCenter` (init) | `string?` | Added to a header cell whose text is centered. |
+| `CellEnd` (init) | `string?` | Added to a header cell whose text is aligned to the end. |
+| `CellPinnedEnd` (init) | `string?` | Added to a header cell pinned to the end edge. |
+| `CellPinnedStart` (init) | `string?` | Added to a header cell pinned to the start edge. |
+| `CellStart` (init) | `string?` | Added to a header cell whose text is aligned to the start. |
+| `Content` (init) | `string?` | The content wrapper of a header cell. |
+| `GroupCell` (init) | `string?` | The header cell of a column group (`KlyDataListColumnGroup`), added to the classes of `th`. |
+| `Menu` (init) | `string?` | The wrapper of the header menu of a column. |
+| `MenuTrigger` (init) | `string?` | The button that opens the header menu of a column. |
+| `ResizeHandle` (init) | `string?` | The resize handle at the end edge of a header cell. |
+| `Root` (init) | `string?` | The table header section. |
+| `SortButton` (init) | `string?` | The button of a header cell that sorts by its column. |
+| `SortIcon` (init) | `string?` | The sort direction icon of a header cell. |
+| `SortIconActive` (init) | `string?` | The sort direction icon of the header cell the rows are sorted by. |
+
+#### `DataListInfiniteLoaderUi`
+
+`Klyroo.Table` · record
+
+Classes for `KlyDataListInfiniteLoader`, which loads the next page of a list that pages by cursor, in `DataListUi.InfiniteLoader`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListInfiniteLoaderUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `End` (init) | `string?` | The text shown after the last page has loaded. |
+| `Error` (init) | `string?` | The block shown when loading the next page failed. |
+| `ErrorText` (init) | `string?` | The message inside that block. |
+| `Previous` (init) | `string?` | The button that shows the page before the rows on screen, in a list with `BackwardPaging`. |
+| `Reset` (init) | `string?` | The button that goes back to the first rows when a cursor in the address matches nothing. |
+| `Root` (init) | `string?` | The root of `KlyDataListInfiniteLoader`. |
+| `Status` (init) | `string?` | The live region of the Load more button. |
+
+#### `DataListPaginationUi`
+
+`Klyroo.Table` · record
+
+Classes for `KlyDataListPagination` and its page size picker, in `DataListUi.Pagination`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListPaginationUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `PageSize` (init) | `string?` | The page size picker with its label. |
+| `PageSizeForm` (init) | `string?` | The form around the page size picker in a statically rendered list. |
+| `PageSizeLabel` (init) | `string?` | The label of the page size picker. |
+| `PageSizeSelect` (init) | `string?` | The select of the page size picker. |
+| `Root` (init) | `string?` | The container of `KlyDataListPagination`. |
+
 #### `DataListRowActionFailure<TItem>`
 
 `Klyroo.Table` · record
@@ -1845,6 +2195,24 @@ A row action that failed: it threw, or called `DataListRowActionContext.Fail`.
 | `Exception` (init) | `Exception?` | What it threw; `null` when it reported the failure itself. |
 | `Item` (init) | `TItem` | The row. |
 | `Message` (init) | `string?` | What `DataListRowActionContext.Fail` was given. |
+
+#### `DataListRowActionsUi`
+
+`Klyroo.Table` · record
+
+Classes for the actions of a row (`KlyDataListRowActions`), in `DataListUi.RowActions`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListRowActionsUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | The cell of the row actions column, header and body. |
+| `Inline` (init) | `string?` | The inline buttons of the row actions. |
+| `Menu` (init) | `string?` | The menu of the row actions that do not fit inline. |
+| `Phone` (init) | `string?` | The single button that opens the row actions sheet on a phone. |
+| `Root` (init) | `string?` | The root of `KlyDataListRowActions`. |
 
 #### `DataListRowClickArgs<TItem>`
 
@@ -1889,6 +2257,101 @@ Compact summary-row presentation for `KlyDataListTable{TItem}`: one scannable ro
 | `Template` (init) | `RenderFragment<TItem>?` | Optional custom template for the body of the summary row, replacing `Title`, `Leading`, `Status` and `Details`. |
 | `Title` (init) | `Func<TItem, string?>?` | Primary one-line title of the row. When `null`, uses `Schema.GetRowLabel(item)` or the first visible column's formatted value. |
 
+#### `DataListRowSummaryUi`
+
+`Klyroo.Table` · record
+
+Classes for the compact rows of a `DataListRowSummary`, in `DataListUi.RowSummary`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListRowSummaryUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Actions` (init) | `string?` | The row actions of a summary row. |
+| `Body` (init) | `string?` | The text block of a summary row. |
+| `Details` (init) | `string?` | The details text of a summary row. |
+| `GroupRow` (init) | `string?` | The group header in the summary row list. |
+| `Header` (init) | `string?` | The header of the summary row list that holds the select all box. |
+| `Leading` (init) | `string?` | The leading content of a summary row. |
+| `List` (init) | `string?` | The list of summary rows. |
+| `Meta` (init) | `string?` | The second line of a summary row: status and details. |
+| `Row` (init) | `string?` | One summary row. |
+| `Status` (init) | `string?` | The status content of a summary row. |
+| `Title` (init) | `string?` | The title of a summary row. |
+| `TitleButton` (init) | `string?` | The title of a summary row when it is a button. |
+| `TitleLink` (init) | `string?` | The title of a summary row when it is a link. |
+
+#### `DataListSelectionUi`
+
+`Klyroo.Table` · record
+
+Classes for the checkbox column and `KlyDataListSelectionActions`, in `DataListUi.Selection`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListSelectionUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Bar` (init) | `string?` | The bar that shows the selection count and the bulk actions. |
+| `Cell` (init) | `string?` | The cell of the selection checkbox column, header and body. |
+| `Count` (init) | `string?` | The text that gives the number of selected rows. |
+| `Group` (init) | `string?` | The group of action buttons in the selection bar. |
+| `Live` (init) | `string?` | The live region that announces the selection to assistive technologies. |
+| `Root` (init) | `string?` | The root of `KlyDataListSelectionActions`. |
+| `Scope` (init) | `string?` | The buttons that switch between the ticked rows and every result. |
+
+#### `DataListSheetUi`
+
+`Klyroo.Table` · record
+
+Classes for the sheet that lists the row actions on a phone, in `DataListUi.Sheet`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListSheetUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Divider` (init) | `string?` | The divider between groups of actions in the sheet. |
+| `Entry` (init) | `string?` | One entry of the sheet. |
+| `Heading` (init) | `string?` | The heading of a submenu in the sheet. |
+| `Icon` (init) | `string?` | The icon of an action in the sheet. |
+| `Item` (init) | `string?` | The button or link of an action in the sheet. |
+| `List` (init) | `string?` | The list of actions inside the phone sheet. |
+| `Reason` (init) | `string?` | The text that says why an action is disabled, in the sheet. |
+
+#### `DataListSortUi`
+
+`Klyroo.Table` · record
+
+Classes for `KlyDataListSortMenu`, with the order of several sorted fields, in `DataListUi.Sort`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListSortUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Content` (init) | `string?` | The content of the sort popover. |
+| `Direction` (init) | `string?` | One direction button. |
+| `Directions` (init) | `string?` | The group of the ascending and descending buttons. |
+| `Header` (init) | `string?` | The header of the sort popover. |
+| `Item` (init) | `string?` | One sortable field of the list. |
+| `List` (init) | `string?` | The list of sortable fields. |
+| `Order` (init) | `string?` | The block of the sort menu that lists the fields the rows are sorted by, in order. |
+| `OrderButton` (init) | `string?` | One of those buttons. |
+| `OrderControls` (init) | `string?` | The buttons of a field: direction, move and remove. |
+| `OrderHeading` (init) | `string?` | The heading of that block. |
+| `OrderIndex` (init) | `string?` | The rank of a field. |
+| `OrderItem` (init) | `string?` | One field of the list. |
+| `OrderList` (init) | `string?` | The list of the fields in order. |
+| `Popover` (init) | `string?` | The popover of the sort menu. |
+| `Root` (init) | `string?` | The trigger button of `KlyDataListSortMenu`. |
+| `Title` (init) | `string?` | The title of the sort popover. |
+
 #### `DataListSummaryCellContext<TItem>`
 
 `Klyroo.Table` · record
@@ -1905,7 +2368,7 @@ Context passed to `KlyDataListColumnBase.SummaryTemplate` when rendering a summa
 | `FormattedValue` (init) | `string?` | The value as text, with the format of the column and the culture of the page. |
 | `IsLoading` (init) | `bool` | Whether an asynchronous `DataListSummaries.ResolveAsync` is still running for this scope. |
 | `List` (init) | `DataListContext<TItem>` | The list the cell belongs to. |
-| `Rows` (init) | `IReadOnlyList<TItem>` | The rows of that scope. |
+| `Rows` (init) | `IReadOnlyList<TItem>` | The rows of that scope that the list holds: for `DataListSummaryScope.Filtered` over a provider or a queryable, only the loaded ones. |
 | `Scope` (init) | `DataListSummaryScope` | The set of rows the value aggregates. |
 | `Value` (init) | `DataListSummaryValue` | The aggregated value: a number (formatted with the format of the column) or a text that is already formatted. |
 
@@ -1927,11 +2390,104 @@ Context passed to `DataListSummaries.ResolveAsync` when resolving summary values
 | `Rows` (init) | `IReadOnlyList<TItem>` | The rows of that scope that the list holds. |
 | `Scope` (init) | `DataListSummaryScope` | The set of rows to aggregate. |
 
+#### `DataListTableUi`
+
+`Klyroo.Table` · record
+
+Classes for the table, its body rows and cells, and what it shows in place of rows, in `DataListUi.Table`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListTableUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Body` (init) | `string?` | The table body. |
+| `Caption` (init) | `string?` | The visually hidden caption of the table. |
+| `Cell` (init) | `string?` | A body cell. |
+| `CellCenter` (init) | `string?` | Added to a body cell whose content is centered. |
+| `CellEnd` (init) | `string?` | Added to a body cell whose content is aligned to the end. |
+| `CellPinnedEnd` (init) | `string?` | Added to a body cell pinned to the end edge. |
+| `CellPinnedStart` (init) | `string?` | Added to a body cell pinned to the start edge. |
+| `CellSized` (init) | `string?` | Added to the cells of a column that has a fixed width. |
+| `CellStart` (init) | `string?` | Added to a body cell whose content is aligned to the start. |
+| `Empty` (init) | `string?` | The cell that holds the empty state of the table. |
+| `Error` (init) | `string?` | The error state shown when a load failed. |
+| `ProgressLine` (init) | `string?` | The progress indicator drawn at the top of the table while rows reload. |
+| `ProgressLineBar` (init) | `string?` | The moving bar inside the progress indicator. |
+| `Root` (init) | `string?` | The scrolling region around the table. |
+| `Row` (init) | `string?` | A table row. |
+| `RowClickable` (init) | `string?` | Added to a row that runs `KlyDataListTable.OnRowClick`. |
+| `RowLink` (init) | `string?` | The link that covers a row with a `KlyDataListTable.RowHref`. |
+| `RowLinked` (init) | `string?` | Added to a row that is a link (`KlyDataListTable.RowHref`). |
+| `RowSelected` (init) | `string?` | Added to a row while it is ticked. |
+| `Skeleton` (init) | `string?` | A placeholder bar shown in a cell while the first rows load. |
+| `Table` (init) | `string?` | The `table` element. |
+
+#### `DataListToolbarUi`
+
+`Klyroo.Table` · record
+
+Classes for the toolbar items above the rows: search, result count, refresh, export, layout switch, view toggle and bulk actions menu, in `DataListUi.Toolbar`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListToolbarUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `ActionsDropdown` (init) | `string?` | The trigger button of `KlyDataListActionsDropdown`. |
+| `Export` (init) | `string?` | The container of the button of `KlyDataListExport`. |
+| `ExportMessage` (init) | `string?` | The message that says why an export was refused or failed. |
+| `LayoutOption` (init) | `string?` | One button of the layout switch. |
+| `LayoutSwitch` (init) | `string?` | The root of `KlyDataListLayoutSwitch`. |
+| `Refresh` (init) | `string?` | The refresh button of `KlyDataListRefresh`. |
+| `RefreshIcon` (init) | `string?` | The icon of the refresh button. |
+| `RefreshIconBusy` (init) | `string?` | The icon of the refresh button while the rows load again. |
+| `ResultCount` (init) | `string?` | The text that gives the number of results. |
+| `Root` (init) | `string?` | The row that holds the search field, the result count and the refresh button in the default layout. |
+| `Search` (init) | `string?` | The search form of `KlyDataListSearch`. |
+| `SearchClear` (init) | `string?` | The button that clears the search text. |
+| `SearchClearIcon` (init) | `string?` | The icon of the clear button of the search field. |
+| `SearchField` (init) | `string?` | The wrapper around the search input and its clear button. |
+| `SearchInput` (init) | `string?` | The search input. |
+| `SearchSubmit` (init) | `string?` | The submit button of the search form, shown in a statically rendered list. |
+| `ViewToggle` (init) | `string?` | The button of `KlyDataListViewToggle`. |
+
+#### `DataListTreeUi`
+
+`Klyroo.Table` · record
+
+Classes for the tree cells of a table with a `KlyDataListTable.Tree`, in `DataListUi.Tree`. Each is merged with the classes of the theme.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListTreeUi()` | Creates an override set that changes no slot. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Cell` (init) | `string?` | The cell that holds the tree rails, the toggle and the content. |
+| `Chevron` (init) | `string?` | The chevron of the toggle. |
+| `ChevronExpanded` (init) | `string?` | Added to the chevron while the node is open. |
+| `Content` (init) | `string?` | The cell content next to the toggle. |
+| `Error` (init) | `string?` | The block shown when the children of a node could not be loaded. |
+| `ErrorText` (init) | `string?` | The message inside that block. |
+| `LoadingIcon` (init) | `string?` | The icon that takes the place of the chevron while the children of a node load. |
+| `RailBlank` (init) | `string?` | A rail segment with no line. |
+| `RailBranch` (init) | `string?` | A rail segment with a branch to a node that has later siblings. |
+| `RailLast` (init) | `string?` | A rail segment with a branch to the last node of its level. |
+| `RailPass` (init) | `string?` | A rail segment with a vertical line that continues to the next sibling of an ancestor. |
+| `Spacer` (init) | `string?` | The spacer that takes the place of the toggle on a leaf node. |
+| `Status` (init) | `string?` | The text shown while the children of a node load, or when it has none. |
+| `StatusCell` (init) | `string?` | The cell of that row. |
+| `StatusRow` (init) | `string?` | The row under an expanded node that says its children load, could not be loaded or do not exist. |
+| `Toggle` (init) | `string?` | The expand and collapse button of a branch node. |
+
 #### `DataListUi`
 
 `Klyroo.Table` · record
 
-Per-instance class overrides of the slots of the data list parts (`KlyDataList`, `KlyDataListTable`, `KlyDataListPagination`...).
+Classes for the slots of one data list and its parts (`KlyDataList`, `KlyDataListTable`, `KlyDataListPagination`...), merged with the classes of the theme. `DataListUi.Root` is the outer element; the others are grouped by area: `new DataListUi { Root = "gap-3", Toolbar = new() { ResultCount = "font-medium" } }`.
 
 | Constructor | Description |
 | :--- | :--- |
@@ -1939,213 +2495,28 @@ Per-instance class overrides of the slots of the data list parts (`KlyDataList`,
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `ActionsDropdown` (init) | `string?` | The trigger button of `KlyDataListActionsDropdown`. Classes given here are merged with the theme classes of the slot. |
-| `AddFilter` (init) | `string?` | The add filter button of `KlyDataListAddFilter`. Classes given here are merged with the theme classes of the slot. |
-| `Caption` (init) | `string?` | The visually hidden caption of the table. Classes given here are merged with the theme classes of the slot. |
-| `CellEditError` (init) | `string?` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
-| `CellEditor` (init) | `string?` | The editor of a cell being edited (`KlyDataListTable.EditMode`) and its message. Classes given here are merged with the theme classes of the slot. |
-| `ClearFilters` (init) | `string?` | The clear filters button of `KlyDataListClearFilters`. Classes given here are merged with the theme classes of the slot. |
-| `ColResize` (init) | `string?` | The resize handle at the end edge of a header cell. Classes given here are merged with the theme classes of the slot. |
-| `ColSized` (init) | `string?` | Added to the cells of a column that has a fixed width. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsActions` (init) | `string?` | The pin and move controls of a column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsAll` (init) | `string?` | The row with the show all and reset buttons. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsContent` (init) | `string?` | The content of the columns popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsCount` (init) | `string?` | The count of visible columns in the header of the popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsGrip` (init) | `string?` | The drag grip of a column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsHeader` (init) | `string?` | The header of the columns popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsHint` (init) | `string?` | The hint that says one column must stay visible. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsIconBtn` (init) | `string?` | An icon button of the panel. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsIconBtnActive` (init) | `string?` | Added to an icon button that is on, such as a pinned column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsItem` (init) | `string?` | One column of the list. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsLabel` (init) | `string?` | The label of a column, with its checkbox. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsList` (init) | `string?` | The list of columns. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsLive` (init) | `string?` | The live region that announces column changes. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsPanel` (init) | `string?` | The root of `KlyDataListColumnPanel`. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsPinGroup` (init) | `string?` | The group of pin buttons of a column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsPopover` (init) | `string?` | The popover of the columns panel. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsSearch` (init) | `string?` | The search field of the panel. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsTitle` (init) | `string?` | The title of the columns popover. Classes given here are merged with the theme classes of the slot. |
-| `CursorPrevious` (init) | `string?` | The button that shows the page before the rows on screen, in a list with `BackwardPaging`. Classes given here are merged with the theme classes of the slot. |
-| `CursorReset` (init) | `string?` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
-| `Empty` (init) | `string?` | The cell that holds the empty state of the table. Classes given here are merged with the theme classes of the slot. |
-| `Error` (init) | `string?` | The error state shown when a load failed. Classes given here are merged with the theme classes of the slot. |
-| `FilterActions` (init) | `string?` | The row of Apply, Cancel and Reset buttons of an editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterBack` (init) | `string?` | The button that goes back from an editor to the add filter menu. Classes given here are merged with the theme classes of the slot. |
-| `FilterChoices` (init) | `string?` | The group of operator choices of an editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterEditor` (init) | `string?` | The root of `KlyDataListFilterEditor`. Classes given here are merged with the theme classes of the slot. |
-| `FilterEditorTitle` (init) | `string?` | The name of the filter above its editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterEmpty` (init) | `string?` | The text shown when an option filter has no options. Classes given here are merged with the theme classes of the slot. |
-| `FilterField` (init) | `string?` | A labelled field inside a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterFieldLabel` (init) | `string?` | The label of a field inside a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterHint` (init) | `string?` | The line that reads back the range of a filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterInput` (init) | `string?` | The value input of a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterMenu` (init) | `string?` | The menu that lists the filters in `KlyDataListAddFilter`. Classes given here are merged with the theme classes of the slot. |
-| `FilterMenuHeader` (init) | `string?` | The header of the add filter menu. Classes given here are merged with the theme classes of the slot. |
-| `FilterMenuItem` (init) | `string?` | One entry of the add filter menu. Classes given here are merged with the theme classes of the slot. |
-| `FilterNativeInput` (init) | `string?` | A native input of the statically rendered filter forms. Classes given here are merged with the theme classes of the slot. |
-| `FilterNativeLabel` (init) | `string?` | The label of a native input of the statically rendered filter forms. Classes given here are merged with the theme classes of the slot. |
-| `FilterOperator` (init) | `string?` | The operator select of a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOption` (init) | `string?` | One option of an option filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptionCheck` (init) | `string?` | The checkbox of an option. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptionCount` (init) | `string?` | The count shown next to an option when its filter has facets. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptionLink` (init) | `string?` | The link of an option in a statically rendered editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptions` (init) | `string?` | The list of options of an option filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanel` (init) | `string?` | The root of `KlyDataListFilterPanel`. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelContent` (init) | `string?` | The content of a section of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelCount` (init) | `string?` | The count of active filters in the header of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelDescription` (init) | `string?` | The line under the title of the filter panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelEditor` (init) | `string?` | The editor inside a section of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelEmpty` (init) | `string?` | The text shown when the schema has no filters. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelFooter` (init) | `string?` | The footer of the panel that holds the Apply and Reset buttons. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelHeader` (init) | `string?` | The header of the filter panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelResults` (init) | `string?` | The live region that announces the number of results. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelSection` (init) | `string?` | One collapsible section of the filter panel, one per filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelTitle` (init) | `string?` | The title of the filter panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelTrigger` (init) | `string?` | The button that opens or closes a section of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPopover` (init) | `string?` | The popover that holds a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterPopoverWide` (init) | `string?` | Added to the popover of an editor that needs more room. Classes given here are merged with the theme classes of the slot. |
-| `FilterPresets` (init) | `string?` | The group of preset buttons of a date filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterRange` (init) | `string?` | The container of the inputs of a range filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterRangeSlider` (init) | `string?` | The slider of a number range filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterRow` (init) | `string?` | The row of filter fields under the header (`KlyDataListTable.FilterRow`), added to the classes of `tr`. Classes given here are merged with the theme classes of the slot. |
-| `FilterRowCell` (init) | `string?` | A cell of the filter row, added to the classes of `th`. Classes given here are merged with the theme classes of the slot. |
-| `FilterRowClear` (init) | `string?` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
-| `FilterRowClearIcon` (init) | `string?` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
-| `FilterRowField` (init) | `string?` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
-| `Filters` (init) | `string?` | The container of the filter tags and of the add and clear buttons. Classes given here are merged with the theme classes of the slot. |
-| `FilterSection` (init) | `string?` | A section of an editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterTag` (init) | `string?` | One filter tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagButton` (init) | `string?` | The button of a filter tag that opens its editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagLabel` (init) | `string?` | The name of the filter inside a tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagOperator` (init) | `string?` | The operator text inside a tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagRemove` (init) | `string?` | The button that removes a filter from its tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagRemoveIcon` (init) | `string?` | The icon of the remove button of a tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTags` (init) | `string?` | The list of filter tags. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagValue` (init) | `string?` | The value text inside a tag. Classes given here are merged with the theme classes of the slot. |
-| `Grid` (init) | `string?` | The container of the cards. Classes given here are merged with the theme classes of the slot. |
-| `GridCard` (init) | `string?` | One card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardBody` (init) | `string?` | The body of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardField` (init) | `string?` | One field of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardFieldLabel` (init) | `string?` | The label of a field of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardFields` (init) | `string?` | The list of fields of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardFieldValue` (init) | `string?` | The value of a field of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardTop` (init) | `string?` | The top of a card: selection box and row actions. Classes given here are merged with the theme classes of the slot. |
-| `GridEmpty` (init) | `string?` | The container of the empty state of the grid. Classes given here are merged with the theme classes of the slot. |
-| `GridGroup` (init) | `string?` | The container of one group of cards. Classes given here are merged with the theme classes of the slot. |
-| `GridGroupHeader` (init) | `string?` | The header of one group of cards. Classes given here are merged with the theme classes of the slot. |
-| `GridHeader` (init) | `string?` | The header row of the grid that holds the select all box. Classes given here are merged with the theme classes of the slot. |
-| `GridRoot` (init) | `string?` | The root of `KlyDataListGrid`. Classes given here are merged with the theme classes of the slot. |
-| `GroupCell` (init) | `string?` | The cell of a group header row. Classes given here are merged with the theme classes of the slot. |
-| `GroupChevron` (init) | `string?` | The chevron of the fold button. Classes given here are merged with the theme classes of the slot. |
-| `GroupChevronExpanded` (init) | `string?` | Added to the chevron while the group is open. Classes given here are merged with the theme classes of the slot. |
-| `GroupHeader` (init) | `string?` | The root of `KlyDataListGroupHeader`. Classes given here are merged with the theme classes of the slot. |
-| `GroupLabel` (init) | `string?` | The label of a group. Classes given here are merged with the theme classes of the slot. |
-| `GroupRow` (init) | `string?` | The group header row of the table. Classes given here are merged with the theme classes of the slot. |
-| `GroupSummary` (init) | `string?` | The summary badge beside the label of a group. Classes given here are merged with the theme classes of the slot. |
-| `GroupToggle` (init) | `string?` | The fold button of a group header. Classes given here are merged with the theme classes of the slot. |
-| `HeaderCell` (init) | `string?` | The content wrapper of a header cell. Classes given here are merged with the theme classes of the slot. |
-| `HeaderMenu` (init) | `string?` | The wrapper of the header menu of a column. Classes given here are merged with the theme classes of the slot. |
-| `HeaderMenuTrigger` (init) | `string?` | The button that opens the header menu of a column. Classes given here are merged with the theme classes of the slot. |
-| `InfiniteEnd` (init) | `string?` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
-| `InfiniteLoader` (init) | `string?` | The root of `KlyDataListInfiniteLoader`. Classes given here are merged with the theme classes of the slot. |
-| `InfiniteStatus` (init) | `string?` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
-| `LayoutOption` (init) | `string?` | One button of the layout switch. Classes given here are merged with the theme classes of the slot. |
-| `LayoutSwitch` (init) | `string?` | The root of `KlyDataListLayoutSwitch`. Classes given here are merged with the theme classes of the slot. |
-| `LoadMoreError` (init) | `string?` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
-| `LoadMoreErrorText` (init) | `string?` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
-| `PageSize` (init) | `string?` | The page size picker with its label. Classes given here are merged with the theme classes of the slot. |
-| `PageSizeForm` (init) | `string?` | The form around the page size picker in a statically rendered list. Classes given here are merged with the theme classes of the slot. |
-| `PageSizeLabel` (init) | `string?` | The label of the page size picker. Classes given here are merged with the theme classes of the slot. |
-| `PageSizeSelect` (init) | `string?` | The select of the page size picker. Classes given here are merged with the theme classes of the slot. |
-| `Pagination` (init) | `string?` | The container of `KlyDataListPagination`. Classes given here are merged with the theme classes of the slot. |
-| `ProgressLine` (init) | `string?` | The progress indicator drawn at the top of the table while rows reload. Classes given here are merged with the theme classes of the slot. |
-| `ProgressLineBar` (init) | `string?` | The moving bar inside the progress indicator. Classes given here are merged with the theme classes of the slot. |
-| `Refresh` (init) | `string?` | The refresh button of `KlyDataListRefresh`. Classes given here are merged with the theme classes of the slot. |
-| `RefreshIcon` (init) | `string?` | The icon of the refresh button. Classes given here are merged with the theme classes of the slot. |
-| `ResultCount` (init) | `string?` | The text that gives the number of results. Classes given here are merged with the theme classes of the slot. |
-| `Root` (init) | `string?` | The outer element of the list. Classes given here are merged with the theme classes of the slot. |
-| `RowActions` (init) | `string?` | The root of `KlyDataListRowActions`. Classes given here are merged with the theme classes of the slot. |
-| `RowActionsCell` (init) | `string?` | The cell of the row actions column, header and body. Classes given here are merged with the theme classes of the slot. |
-| `RowActionsInline` (init) | `string?` | The inline buttons of the row actions. Classes given here are merged with the theme classes of the slot. |
-| `RowActionsMenu` (init) | `string?` | The menu of the row actions that do not fit inline. Classes given here are merged with the theme classes of the slot. |
-| `RowActionsPhone` (init) | `string?` | The single button that opens the row actions sheet on a phone. Classes given here are merged with the theme classes of the slot. |
-| `RowEditActions` (init) | `string?` | The Save and Cancel buttons of a row being edited (`DataListEditMode.Row`). Classes given here are merged with the theme classes of the slot. |
-| `RowSelected` (init) | `string?` | Added to a row while it is ticked. Classes given here are merged with the theme classes of the slot. |
-| `Search` (init) | `string?` | The search form of `KlyDataListSearch`. Classes given here are merged with the theme classes of the slot. |
-| `SearchClear` (init) | `string?` | The button that clears the search text. Classes given here are merged with the theme classes of the slot. |
-| `SearchClearIcon` (init) | `string?` | The icon of the clear button of the search field. Classes given here are merged with the theme classes of the slot. |
-| `SearchField` (init) | `string?` | The wrapper around the search input and its clear button. Classes given here are merged with the theme classes of the slot. |
-| `SearchInput` (init) | `string?` | The search input. Classes given here are merged with the theme classes of the slot. |
-| `SearchSubmit` (init) | `string?` | The submit button of the search form, shown in a statically rendered list. Classes given here are merged with the theme classes of the slot. |
-| `SelectCell` (init) | `string?` | The cell of the selection checkbox column, header and body. Classes given here are merged with the theme classes of the slot. |
-| `SelectionActions` (init) | `string?` | The root of `KlyDataListSelectionActions`. Classes given here are merged with the theme classes of the slot. |
-| `SelectionBar` (init) | `string?` | The bar that shows the selection count and the bulk actions. Classes given here are merged with the theme classes of the slot. |
-| `SelectionCount` (init) | `string?` | The text that gives the number of selected rows. Classes given here are merged with the theme classes of the slot. |
-| `SelectionGroup` (init) | `string?` | The group of action buttons in the selection bar. Classes given here are merged with the theme classes of the slot. |
-| `SelectionLive` (init) | `string?` | The live region that announces the selection to assistive technologies. Classes given here are merged with the theme classes of the slot. |
-| `SelectionScope` (init) | `string?` | The buttons that switch between the ticked rows and every result. Classes given here are merged with the theme classes of the slot. |
-| `SheetDivider` (init) | `string?` | The divider between groups of actions in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetEntry` (init) | `string?` | One entry of the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetHeading` (init) | `string?` | The heading of a submenu in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetIcon` (init) | `string?` | The icon of an action in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetItem` (init) | `string?` | The button or link of an action in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetList` (init) | `string?` | The list of actions inside the phone sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetReason` (init) | `string?` | The text that says why an action is disabled, in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `Skeleton` (init) | `string?` | A placeholder bar shown in a cell while the first rows load. Classes given here are merged with the theme classes of the slot. |
-| `SortButton` (init) | `string?` | The button of a header cell that sorts by its column. Classes given here are merged with the theme classes of the slot. |
-| `SortIcon` (init) | `string?` | The sort direction icon of a header cell. Classes given here are merged with the theme classes of the slot. |
-| `SortMenu` (init) | `string?` | The trigger button of `KlyDataListSortMenu`. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuContent` (init) | `string?` | The content of the sort popover. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuDirection` (init) | `string?` | One direction button. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuDirections` (init) | `string?` | The group of the ascending and descending buttons. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuHeader` (init) | `string?` | The header of the sort popover. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuItem` (init) | `string?` | One sortable field of the list. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuList` (init) | `string?` | The list of sortable fields. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuPopover` (init) | `string?` | The popover of the sort menu. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuTitle` (init) | `string?` | The title of the sort popover. Classes given here are merged with the theme classes of the slot. |
-| `SummaryActions` (init) | `string?` | The row actions of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryBody` (init) | `string?` | The text block of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryDetails` (init) | `string?` | The details text of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryGroupRow` (init) | `string?` | The group header in the summary row list. Classes given here are merged with the theme classes of the slot. |
-| `SummaryHeader` (init) | `string?` | The header of the summary row list that holds the select all box. Classes given here are merged with the theme classes of the slot. |
-| `SummaryLeading` (init) | `string?` | The leading content of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryList` (init) | `string?` | The list of summary rows. Classes given here are merged with the theme classes of the slot. |
-| `SummaryMeta` (init) | `string?` | The second line of a summary row: status and details. Classes given here are merged with the theme classes of the slot. |
-| `SummaryRow` (init) | `string?` | One summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryStatus` (init) | `string?` | The status content of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryTitle` (init) | `string?` | The title of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryTitleButton` (init) | `string?` | The title of a summary row when it is a button. Classes given here are merged with the theme classes of the slot. |
-| `SummaryTitleLink` (init) | `string?` | The title of a summary row when it is a link. Classes given here are merged with the theme classes of the slot. |
-| `Table` (init) | `string?` | The `table` element. Classes given here are merged with the theme classes of the slot. |
-| `TableRoot` (init) | `string?` | The scrolling region around the table. Classes given here are merged with the theme classes of the slot. |
-| `Tbody` (init) | `string?` | The table body. Classes given here are merged with the theme classes of the slot. |
-| `Td` (init) | `string?` | A body cell. Classes given here are merged with the theme classes of the slot. |
-| `TdPinnedEnd` (init) | `string?` | Added to a body cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
-| `TdPinnedStart` (init) | `string?` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
-| `Tfoot` (init) | `string?` | The table footer section that holds the summary rows. Classes given here are merged with the theme classes of the slot. |
-| `TfootCell` (init) | `string?` | A cell of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `TfootCellPinnedEnd` (init) | `string?` | Added to a footer cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
-| `TfootCellPinnedStart` (init) | `string?` | Added to a footer cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
-| `TfootLabel` (init) | `string?` | The label of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `TfootRow` (init) | `string?` | A summary row of the footer. Classes given here are merged with the theme classes of the slot. |
-| `Th` (init) | `string?` | A header cell. Classes given here are merged with the theme classes of the slot. |
-| `Thead` (init) | `string?` | The table header section. Classes given here are merged with the theme classes of the slot. |
-| `ThGroup` (init) | `string?` | The header cell of a column group (`KlyDataListColumnGroup`), added to the classes of `th`. Classes given here are merged with the theme classes of the slot. |
-| `ThPinnedEnd` (init) | `string?` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
-| `ThPinnedStart` (init) | `string?` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
-| `Toolbar` (init) | `string?` | The row that holds the search field, the result count and the refresh button in the default layout. Classes given here are merged with the theme classes of the slot. |
-| `Tr` (init) | `string?` | A table row. Classes given here are merged with the theme classes of the slot. |
-| `TreeCell` (init) | `string?` | The cell that holds the tree rails, the toggle and the content. Classes given here are merged with the theme classes of the slot. |
-| `TreeChevron` (init) | `string?` | The chevron of the toggle. Classes given here are merged with the theme classes of the slot. |
-| `TreeChevronExpanded` (init) | `string?` | Added to the chevron while the node is open. Classes given here are merged with the theme classes of the slot. |
-| `TreeContent` (init) | `string?` | The cell content next to the toggle. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailBlank` (init) | `string?` | A rail segment with no line. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailBranch` (init) | `string?` | A rail segment with a branch to a node that has later siblings. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailLast` (init) | `string?` | A rail segment with a branch to the last node of its level. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailPass` (init) | `string?` | A rail segment with a vertical line that continues to the next sibling of an ancestor. Classes given here are merged with the theme classes of the slot. |
-| `TreeSpacer` (init) | `string?` | The spacer that takes the place of the toggle on a leaf node. Classes given here are merged with the theme classes of the slot. |
-| `TreeToggle` (init) | `string?` | The expand and collapse button of a branch node. Classes given here are merged with the theme classes of the slot. |
-| `ViewToggle` (init) | `string?` | The button of `KlyDataListViewToggle`. Classes given here are merged with the theme classes of the slot. |
+| `Columns` (init) | `DataListColumnsUi?` | Classes for `KlyDataListColumnPanel`, where the user shows, orders and pins columns. |
+| `Detail` (init) | `DataListDetailUi?` | Classes for the detail rows of a table with a `KlyDataListTable.DetailTemplate`. |
+| `Editing` (init) | `DataListEditingUi?` | Classes for the editors of a table with an `KlyDataListTable.EditMode`. |
+| `FilterEditor` (init) | `DataListFilterEditorUi?` | Classes for the editor of a filter (`KlyDataListFilterEditor`), wherever it shows. |
+| `FilterPanel` (init) | `DataListFilterPanelUi?` | Classes for `KlyDataListFilterPanel`. |
+| `FilterRow` (init) | `DataListFilterRowUi?` | Classes for the row of filter fields under the header (`KlyDataListTable.FilterRow`). |
+| `Filters` (init) | `DataListFiltersUi?` | Classes for the filter tags, the menu that adds a filter and the popover that holds an editor. |
+| `Footer` (init) | `DataListFooterUi?` | Classes for the summary rows at the foot of the table. |
+| `Grid` (init) | `DataListGridUi?` | Classes for the cards of `KlyDataListGrid`. |
+| `Groups` (init) | `DataListGroupsUi?` | Classes for the headers of the row groups (`KlyDataListTable.GroupBy`). |
+| `Header` (init) | `DataListHeaderUi?` | Classes for the table header: its cells, the sort buttons, the column menus and the resize handles. |
+| `InfiniteLoader` (init) | `DataListInfiniteLoaderUi?` | Classes for `KlyDataListInfiniteLoader`, which loads the next page of a list that pages by cursor. |
+| `Pagination` (init) | `DataListPaginationUi?` | Classes for `KlyDataListPagination` and its page size picker. |
+| `Root` (init) | `string?` | The outer element of the list. |
+| `RowActions` (init) | `DataListRowActionsUi?` | Classes for the actions of a row (`KlyDataListRowActions`). |
+| `RowSummary` (init) | `DataListRowSummaryUi?` | Classes for the compact rows of a `DataListRowSummary`. |
+| `Selection` (init) | `DataListSelectionUi?` | Classes for the checkbox column and `KlyDataListSelectionActions`. |
+| `Sheet` (init) | `DataListSheetUi?` | Classes for the sheet that lists the row actions on a phone. |
+| `Sort` (init) | `DataListSortUi?` | Classes for `KlyDataListSortMenu`, with the order of several sorted fields. |
+| `Table` (init) | `DataListTableUi?` | Classes for the table, its body rows and cells, and what it shows in place of rows. |
+| `Toolbar` (init) | `DataListToolbarUi?` | Classes for the toolbar items above the rows: search, result count, refresh, export, layout switch, view toggle and bulk actions menu. |
+| `Tree` (init) | `DataListTreeUi?` | Classes for the tree cells of a table with a `KlyDataListTable.Tree`. |
 
 ### Structs
 
@@ -2240,6 +2611,6 @@ Which set of rows a summary footer row aggregates.
 
 | Value | Description |
 | :--- | :--- |
-| `Filtered` | Every row matching the active search and filters (or the loaded rows on screen for remote sources without `DataListSummaries.ResolveAsync`). |
+| `Filtered` | Every row matching the active search and filters. The list adds up rows in memory itself; a list over a provider or a queryable shows what the source returned (`DataListResult.Summaries`) or `DataListSummaries.ResolveAsync` gave, and nothing without either: the rows of a page are not the total. |
 | `Page` | The rows currently loaded on screen (`DataListContext.Rows`). |
 | `Selection` | The currently selected rows (`DataListContext.SelectedItems`). |
