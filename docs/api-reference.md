@@ -1328,7 +1328,7 @@ An action of a data list: a button of the `KlyDataListSelectionActions` bar (it 
 | `Label` (required init) | `string` | The text of the button. |
 | `OnExecute` (init) | `Func<DataListActionContext<TItem>, Task>?` | What the action does. An exception marks the run as failed: the selection stays, the list is not refreshed, `OnError` of the part is raised and nothing is thrown to the page. |
 | `RefreshOnSuccess` (init) | `bool` | Loads the list again once the action succeeded (the rows it changed or removed). Off by default; an action can also call `DataListContext.RefreshAsync` itself. |
-| `Variant` (init) | `ButtonVariant` | The variant of the button in the selection bar. |
+| `Variant` (init) | `KlyButtonVariant` | The variant of the button in the selection bar. |
 | `Visible` (init) | `Func<DataListActionContext<TItem>, bool>?` | Hides the action when it returns `false` (an action that does not apply to the selected rows). It runs on every render: keep it cheap. |
 
 #### `DataListActionConfirm<TItem>`
@@ -1551,7 +1551,7 @@ First-use action button or link displayed inside the unfiltered empty state of `
 | `Icon` (init) | `string?` | Optional leading icon name. |
 | `Label` (required init) | `string` | Label of the action button or link. |
 | `OnClick` (init) | `EventCallback` | Callback invoked when the button is clicked in an interactive render. |
-| `Variant` (init) | `ButtonVariant` | Button visual variant (`ButtonVariant.Solid` by default). |
+| `Variant` (init) | `KlyButtonVariant` | Button visual variant (`KlyButtonVariant.Solid` by default). |
 
 #### `DataListEmptyState`
 
