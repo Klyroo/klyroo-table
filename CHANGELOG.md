@@ -37,6 +37,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- An app that gets Klyroo.Table through another package, such as Klyroo.Stack, serves its JavaScript and CSS files. They were missing in every earlier preview, so nothing in the list that needs the browser module worked there.
+- An app that compiles Tailwind gets every class of the list. The theme had only the classes of the theme slots, so the turned chevron of a tree, the widths of the loading rows and a few others were missing.
 - A `DataListSummaries<T>.ResolveAsync` that throws is logged instead of being lost, and the footer keeps the totals it can show without it.
 - A `KlyDataList` that gets a new `@key` while its page is showing no longer throws that its `UrlKey`, `PreferencesKey` or persisted result is already claimed: it takes the keys over from the list it replaces. Two lists that share a key still throw, when they are created or right after the render of the second one.
 
