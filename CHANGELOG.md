@@ -9,9 +9,11 @@ All notable changes to this project are documented in this file. The format foll
 ### Breaking
 
 - Action variants use `KlyButtonVariant`. Numeric, date and timestamp filters use the corresponding typed Query range. Remote option providers specify their value type.
+- `KlyDataListColumn.Property` is nullable and no longer marked as required in the editor: a column takes a `Property` or a `Value`, and throws when it has none or both.
 
 ### Added
 
+- `KlyDataListColumn` takes a `Value` (a function of the row) in place of `Property`, with no expression tree to build or compile, and a `SetValue` that writes an edited value. The column of `Klyroo.Table.Maui` takes a `Value` too.
 - A versioning policy, [Versioning and migration](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md): what the version number promises from `1.0.0`, how an API is removed, and what to change when you upgrade.
 - A place in a guide for every public type.
 - Packing compares the public API with the last release on NuGet and fails when a member is gone or changed.
@@ -20,6 +22,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- A `KlyDataListColumn` reads and writes a single property of the row through its getter and setter instead of a compiled expression, and the column of `Klyroo.Table.Maui` compiles a path once for the app instead of once per column.
 - The inner parts of the list (`DataListSelectAll`, `DataListRowSelect`, `DataListFilterCell`, `DataListActionDialog`, `TableEventHandlers` and its event arguments) no longer appear in editor completion or in the API reference: they are public only because Razor needs them. They still work.
 - `Klyroo.Table.Maui` declares Mac Catalyst 17 as its minimum instead of 15: the current .NET tools refuse to build an app for an older one. iOS stays at 15.
 

@@ -112,7 +112,7 @@ The repository also includes [`Klyroo.Table.Maui`](../src/Klyroo.Table.Maui/READ
 
 **`Klyroo.Table`** sets `IsTrimmable` but not `IsAotCompatible`. What the source shows:
 
-- A `KlyDataListColumn` (the one with a `Property` expression) is compiled to a delegate with `Expression.Compile()` at render time, and the in-memory executor of Klyroo.Query builds and compiles its predicates from expressions. Check an AOT or WebAssembly AOT publish before relying on either.
+- A `KlyDataListColumn` with a `Value` calls your function and compiles nothing. One with a `Property` reads a single property (`o => o.Total`) through its getter, and compiles a longer path once with `Expression.Compile()`. The in-memory executor of Klyroo.Query builds and compiles its predicates from expressions. Check an AOT or WebAssembly AOT publish before relying on either.
 - The prerendered result is serialized with the `JsonTypeInfo` you pass in `ResultJson` and with the source-generated `DataListJsonContext` of Klyroo.Query, so that part needs no reflection. Two internal call sites suppress the trimming warning `IL2026` for the string-only `PersistentComponentState` calls, with a justification in the code.
 - Components reach the browser through a JavaScript initializer (`Klyroo.Table.lib.module.js`) that Blazor loads on its own; nothing to register.
 

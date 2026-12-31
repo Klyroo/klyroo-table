@@ -202,10 +202,48 @@ A column comes in three kinds, and the list supplies the row type, so none of th
 ```
 
 - `KlyDataListColumn` takes a `Property` expression and infers the value type from it. The cell shows the value formatted with `Format`, `SummaryValue` returns the same type, and with no schema on the list these columns describe it (their key is the member path in camel case, and they sort unless you give `Sortable="false"`).
+- `KlyDataListColumn` also takes a `Value`, a plain function, in place of `Property` (see [Read a value with a function](#read-a-value-with-a-function)).
 - `KlyDataListFieldColumn` names a field of the schema by `Field`. It needs a schema and reads the text of the field through the schema, so the sort, the filter and the cell agree.
 - `KlyDataListTemplateColumn` renders a `Template`. Give it a `Key` that names a schema field and its header sorts by that field, and a CSV export and a summary read the field as well.
 
 All three share the parameters for the title, alignment, widths, pinning, visibility, the header menu, summaries and the CSS class. A custom `SummaryValue` that returns a number stays a number for the footer to format; any other type is shown as text with `SummaryFormat` or `Format`. A `Sum` or `Average` over text or dates is 0 or empty, because only numeric values add up. A `Count` is a number of rows and ignores the column `Format`; give `SummaryFormat` to format it.
+
+### Read a value with a function
+
+Goal: a column whose value is computed, or a page published ahead of time where expressions are better avoided.
+
+`Property` is an expression: it names the column, and a path longer than one property is compiled the first time a page shows it. `Value` is a function that the column calls as it is. A function has no name, so give the column a `Key` when it should sort, and a `SetValue` when it should be edited:
+
+```razor
+<KlyDataList Items="Lines" UrlSync="false" Label="Lines">
+    <KlyDataListTable EditMode="DataListEditMode.Cell">
+        <KlyDataListColumn Property="@(l => l.Product)" Title="Product" />
+        <KlyDataListColumn Key="total" Value="@(l => l.Quantity * l.Price)" Title="Total" Format="C2"
+                           Align="DataListAlign.End" Summary="DataListSummaryKind.Sum" />
+        <KlyDataListColumn Key="price" Value="@(l => l.Price)" SetValue="@((l, price) => l.Price = Math.Round(price, 2))"
+                           Title="Price" Format="C2" Editable="true" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    private sealed class Line
+    {
+        public string Product { get; init; } = "";
+        public int Quantity { get; init; }
+        public decimal Price { get; set; }
+    }
+
+    private readonly List<Line> Lines =
+    [
+        new() { Product = "Lamp", Quantity = 2, Price = 45m },
+        new() { Product = "Desk", Quantity = 1, Price = 320m },
+    ];
+}
+```
+
+- A column takes a `Property` or a `Value`, not both, and throws when it has neither.
+- Without a schema on the list, a `Value` column with a `Key` describes a sortable field, like a `Property` column. With a schema, the `Key` names one of its fields, and the header sorts by that field, not by the function.
+- `SetValue` also works beside a `Property`: it replaces the setter of the property, to round a number or to write a member that has no public setter.
 
 ## Filter rows and show counts
 
@@ -603,7 +641,7 @@ In both, `DataListContext<T>.UpdateRow` replaces the row in the loaded result by
 
 Goal: change a value where it is shown, as in a spreadsheet.
 
-Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyDataListColumn`) that can change. The value is written to the row when the `Property` of the column is a member with a setter; `OnCellCommit` is where you save it.
+Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyDataListColumn`) that can change. The value is written to the row when the `Property` of the column is a member with a setter, or with the `SetValue` of the column; `OnCellCommit` is where you save it.
 
 ```razor
 @page "/orders/edit-cells"
@@ -648,7 +686,7 @@ Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyData
 - **Keys.** The table becomes an ARIA grid (the keys of `KeyboardNavigation="Grid"`). On an editable cell Enter, F2 or a double click opens the editor and puts the focus in it. Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus elsewhere on the page commits. The focus comes back to the cell when the editor closes.
 - **Editors by type.** A string gets a text field, a number a field read in the culture of the page, a `bool` a check box, a `DateOnly` or a `DateTime` a date picker, an enum a select of its names. Any other type, or another look, takes an `EditTemplate`: its context has `Value`, `ValueChanged`, `Error`, `CommitAsync()`, `Cancel()` and `Attributes` (id, accessible name, invalid state) to spread on your field.
 - **Checks.** `ValidateEdit` (synchronous) and `ValidateEditAsync` (a call to the server) return a message to refuse a value. A text a number field cannot read is refused with "Enter a valid value". `OnCellCommit` runs next and can refuse (`Error`) or drop (`Cancel`) the change. A refused value keeps the editor open, with the message under the field in a live region, tied to it by `aria-invalid` and `aria-describedby`.
-- **Rows that cannot be written.** A record, or a member with `init`, is not written: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
+- **Rows that cannot be written.** A record, or a member with `init`, is not written unless the column has a `SetValue`: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
 - **A whole row at once.** `EditMode="DataListEditMode.Row"` opens every editable cell of the row, with Save and Cancel buttons after the last one. Enter commits the row, Escape cancels it, Tab moves between its fields, and `OnRowCommit` receives the old and new values (`ChangedKeys` lists what changed) before they are written.
 
 Editing is interactive only: a static render shows the values. The `cellEditor`, `cellEditError` and `rowEditActions` slots of `DataListUi` style the editors.

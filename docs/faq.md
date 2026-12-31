@@ -140,7 +140,7 @@ replaces another one, for example with a new `@key`, takes its keys over: that i
 - **Selection across pages needs rows in memory.** Over a provider or a queryable the selection holds the rows of the page on screen; "Select all N results" hands your server the request instead of the rows.
 - **The filtered summary needs a resolver over a provider.** For a provider or a queryable, `DataListSummaries.ResolveAsync` must give the filtered totals, otherwise the list totals the rows it loaded.
 - **State is limited to the address.** Search, filters, sort, page and layout travel in the query string, so a very long filter is a very long URL. The one exception is a filter marked `WithPersist()`, whose last value the browser also keeps in `localStorage`; it comes back only once the page is interactive, never in a static render or a prerender.
-- **A column compiled from `Property` and the in-memory executor use expression trees.** `Klyroo.Table` does not declare `IsAotCompatible`; see [Platforms](platforms.md#nativeaot-and-trimming).
+- **A column over a path of its `Property` and the in-memory executor use expression trees.** `Klyroo.Table` does not declare `IsAotCompatible`; see [Platforms](platforms.md#nativeaot-and-trimming).
 - **Ten of the twelve message tables are unreviewed drafts.**
 - **No MAUI app or test in this repository runs the list.** The platforms are declared, not exercised here.
 

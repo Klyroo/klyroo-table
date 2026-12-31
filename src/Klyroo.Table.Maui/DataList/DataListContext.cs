@@ -267,7 +267,7 @@ public sealed partial class DataListContext<TItem>
         var describing = _columns.Where(c => c.DescribesField).ToList();
         if (describing.Count == 0)
         {
-            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a Schema, or columns that name a Property: the schema says which fields sort and filter.");
+            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a Schema, or columns that name a Property (or a Value and a Key): the schema says which fields sort and filter.");
         }
         return DataListSchema.For<TItem>(schema =>
         {

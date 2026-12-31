@@ -182,6 +182,44 @@ public class DataListSupportTests
         Assert.Equal("lead.name", column.EffectiveKey);
     }
 
+    [Fact]
+    public void Two_columns_of_the_same_path_share_one_reader()
+    {
+        // A page that builds its columns again does not compile the same path again.
+        var first = ColumnReaders<Dept, string?>.For(d => d.Lead!.Name, ColumnReaders<Dept, string?>.NullCheck);
+        var second = ColumnReaders<Dept, string?>.For(d => d.Lead!.Name, ColumnReaders<Dept, string?>.NullCheck);
+        Assert.Same(first.Read, second.Read);
+        Assert.True(second.HasNull!(new Dept(null)));
+    }
+
+    [Fact]
+    public void A_column_reads_a_function_of_the_row()
+    {
+        var column = new KlyDataListColumn<Dept, int> { Value = d => d.Lead!.Name.Length, Key = "length", Format = "D2" };
+        Assert.Equal("03", column.ReadText(new Dept(new Lead("Ann")), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(column.ReadText(new Dept(null), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.True(column.CanExport(null));
+        Assert.True(column.DescribesField);
+        Assert.False(new KlyDataListColumn<Dept, int> { Value = _ => 1 }.DescribesField);
+        Assert.Contains("needs a Property or a Value", Assert.Throws<InvalidOperationException>(() => new KlyDataListColumn<Dept, int>().Validate()).Message);
+        Assert.Contains("not both", Assert.Throws<InvalidOperationException>(() => new KlyDataListColumn<Dept, string> { Value = _ => "", Property = d => d.Lead!.Name }.Validate()).Message);
+        Assert.Contains("has no Key", Assert.Throws<InvalidOperationException>(() => new KlyDataListColumn<Dept, int> { Value = _ => 1, Sortable = true }.Validate()).Message);
+    }
+
+    [Fact]
+    public async Task A_function_with_a_key_describes_a_sortable_field_of_a_list_without_a_schema()
+    {
+        var list = new KlyDataList<Person>
+        {
+            Items = TableHarness.People(),
+            Content = new KlyDataListTable<Person> { Columns = { new KlyDataListColumn<Person, decimal> { Key = "cost", Value = p => -p.Salary } } },
+        };
+        await list.LoadAsync();
+        list.Context.SetState(s => s with { Sort = [new DataListSort("cost", false)] });
+        await list.Context.WhenLoaded();
+        Assert.Equal("Alice Martin", list.Context.Rows[0].Name);
+    }
+
     private sealed record Lead(string Name);
 
     private sealed record Dept(Lead? Lead);
