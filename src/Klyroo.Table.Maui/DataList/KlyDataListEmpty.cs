@@ -14,7 +14,7 @@ public class KlyDataListEmpty : ContentView
     /// <summary>Identifies <see cref="Actions"/>.</summary>
     public static readonly BindableProperty ActionsProperty = BindableProperty.Create(nameof(Actions), typeof(View), typeof(KlyDataListEmpty), null, propertyChanged: (b, _, v) => ((KlyDataListEmpty)b)._empty.Actions = (View?)v);
 
-    private readonly KlyEmpty _empty = new() { Variant = EmptyVariant.Outline };
+    private readonly KlyEmpty _empty = new() { Variant = KlyEmptyVariant.Outline };
 
     /// <summary>Creates an empty state.</summary>
     public KlyDataListEmpty()
@@ -45,6 +45,6 @@ public class KlyDataListEmpty : ContentView
         _empty.Title = Title ?? messages.NoResults;
         _empty.Description = Description ?? messages.NoResultsDescription;
         var icon = Icon ?? TableIcons.SearchX;
-        _empty.Icon = icon.Length == 0 ? null : new KlyIcon { Name = icon, Size = KlySize.Xl, IconColor = KlyTheme.TextMuted };
+        _empty.Icon = icon.Length == 0 ? null : new KlyIcon { Name = icon, Size = KlySize.Xl, IconColor = KlyMauiTheme.TextMuted };
     }
 }

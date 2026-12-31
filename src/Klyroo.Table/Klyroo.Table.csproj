@@ -8,8 +8,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);BL0007</NoWarn>
     <IsTrimmable>true</IsTrimmable>
-    <!-- .NET 11 StaticWebAssets generates buildTransitive/$(PackageId).targets; we ship our own that imports ../build/Klyroo.Table.targets. -->
-    <StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>true</StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>
+    <!-- buildTransitive/Klyroo.Table.targets is ours. The generated buildTransitive/Klyroo.Table.props must stay: it gives the static web assets to an app that reaches the package through another one (Klyroo.Stack). -->
+    <StaticWebAssetsDisableProjectBuildTransitiveTargetsFileGeneration>true</StaticWebAssetsDisableProjectBuildTransitiveTargetsFileGeneration>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Klyroo.Table.Core\Klyroo.Table.Core.csproj" />

@@ -54,8 +54,13 @@ public sealed class DataListTreeNode<TItem>
     /// <summary>Child tree nodes.</summary>
     public IReadOnlyList<DataListTreeNode<TItem>> Children { get; internal set; } = [];
 
-    /// <summary>Whether this node has at least one child node.</summary>
-    public bool HasChildren => Children.Count > 0;
+    /// <summary>
+    /// Whether the children of this node are known. <see langword="false"/> for a node whose children <c>DataListTree{TItem}.LoadChildrenAsync</c> has still to load: <see cref="Children"/> is empty until then.
+    /// </summary>
+    public bool ChildrenLoaded { get; internal set; } = true;
+
+    /// <summary>Whether this node can be expanded: it has at least one child node, or its children are not loaded yet (<see cref="ChildrenLoaded"/>).</summary>
+    public bool HasChildren => Children.Count > 0 || !ChildrenLoaded;
 
     /// <summary>Whether this node is the last sibling of its parent.</summary>
     public bool IsLast { get; }
@@ -69,30 +74,43 @@ public sealed class DataListTreeNode<TItem>
 
 /// <summary>
 /// Hierarchical tree configuration for <c>KlyDataListTable{TItem}</c>.
-/// Child rows travel with their parent item (<c>Children</c>), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft)
+/// Child rows travel with their parent item (<c>Children</c>) or load when their parent is expanded (<c>LoadChildrenAsync</c>), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft)
 /// and visual rail connectors, and participate in row selection according to <c>Selectable</c>.
 /// When a tree is configured on <c>KlyDataListTable{TItem}</c>, summary rows and visual groups are disabled on the table.
 /// </summary>
 /// <typeparam name="TItem">The row type.</typeparam>
 public sealed class DataListTree<TItem>
 {
-    /// <summary>Creates a tree configuration. <see cref="Children"/> is required.</summary>
+    /// <summary>Creates a tree configuration. <see cref="Children"/>, <see cref="LoadChildrenAsync"/> or both are needed.</summary>
     public DataListTree() { }
 
     /// <summary>
     /// Extracts the child items of a row. Null items, nodes whose key duplicates an earlier node in the tree and rows that are one of their own ancestors (a cycle in the data) are skipped.
+    /// With <see cref="LoadChildrenAsync"/> it is optional: give it when some rows arrive with their children, and return <see langword="null"/> for a row whose children are still to load.
     /// </summary>
-    public required Func<TItem, IEnumerable<TItem>?> Children { get; init; }
+    public Func<TItem, IEnumerable<TItem>?>? Children { get; init; }
+
+    /// <summary>
+    /// Loads the children of a row the first time the user expands it. The table shows a loading line under the row, keeps the children for the next time, and on a failure shows a message with a button to try again.
+    /// The token is cancelled when the list goes away or gets other rows. Needs a <c>RowKey</c> in the schema of the list: the loaded children are kept by it. Only an interactive page loads children.
+    /// </summary>
+    public Func<TItem, CancellationToken, ValueTask<IReadOnlyList<TItem>>>? LoadChildrenAsync { get; init; }
+
+    /// <summary>
+    /// With <see cref="LoadChildrenAsync"/>, whether a row whose children are not loaded has any, so that a leaf shows no chevron (<c>e =&gt; e.ReportCount &gt; 0</c>). Without it every such row can be expanded, and one
+    /// that turns out to have no children says so. Ignored without <see cref="LoadChildrenAsync"/>.
+    /// </summary>
+    public Func<TItem, bool>? HasChildren { get; init; }
 
     /// <summary>
     /// Whether all branch nodes start expanded by default (<see langword="false"/> by default).
-    /// When <c>DefaultExpandedDepth</c> is set, it takes precedence over this flag.
+    /// When <c>DefaultExpandedDepth</c> is set, it takes precedence over this flag. It never loads anything: a node whose children are not loaded (<see cref="LoadChildrenAsync"/>) starts collapsed.
     /// </summary>
     public bool DefaultExpanded { get; init; }
 
     /// <summary>
     /// Optional number of nesting levels expanded by default (<c>0</c> = none, <c>1</c> = root branches expanded, <c>2</c> = roots and their children expanded, etc.).
-    /// Overrides <c>DefaultExpanded</c> when not <see langword="null"/>.
+    /// Overrides <c>DefaultExpanded</c> when not <see langword="null"/>. Like it, it only expands nodes whose children are loaded.
     /// </summary>
     public int? DefaultExpandedDepth { get; init; }
 
@@ -108,15 +126,27 @@ public sealed class DataListTree<TItem>
     /// <summary>
     /// Builds the tree of nodes for the given top-level rows, reading each row's children with <see cref="Children"/>. Each node is keyed by the row key of
     /// <paramref name="schema"/> when it has one (and the key is not empty), else by its position in the walk; a row whose key was already seen is skipped, with its children, and so is
-    /// a row listed among the children of one of its descendants (the same instance), so data with a cycle ends.
+    /// a row listed among the children of one of its descendants (the same instance), so data with a cycle ends. It loads nothing: a row whose children are still to load by
+    /// <see cref="LoadChildrenAsync"/> gives a node with <see cref="DataListTreeNode{TItem}.ChildrenLoaded"/> <see langword="false"/>.
     /// </summary>
     /// <param name="rootItems">The top-level rows.</param>
     /// <param name="schema">The schema that gives each row its key. Optional; without a row key every row gets a key from its position.</param>
     /// <returns>The top-level nodes, and every node in depth-first order.</returns>
+    /// <exception cref="InvalidOperationException">The tree has neither <see cref="Children"/> nor <see cref="LoadChildrenAsync"/>.</exception>
     public (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) BuildTree(
         IReadOnlyList<TItem> rootItems,
-        DataListSchema<TItem>? schema = null)
+        DataListSchema<TItem>? schema = null) => BuildTree(rootItems, schema, null);
+
+    /// <summary>The tree with the children a list has loaded so far: <paramref name="loadedChildren"/> gives those of the row with a key, or <see langword="null"/> when they were not loaded.</summary>
+    internal (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) BuildTree(
+        IReadOnlyList<TItem> rootItems,
+        DataListSchema<TItem>? schema,
+        Func<string, IReadOnlyList<TItem>?>? loadedChildren)
     {
+        if (Children is null && LoadChildrenAsync is null)
+        {
+            throw new InvalidOperationException($"{nameof(DataListTree<TItem>)} has no children: give it {nameof(Children)} (the rows a row carries), {nameof(LoadChildrenAsync)} (what loads them when the row is expanded), or both.");
+        }
         if (rootItems.Count == 0) return ([], []);
 
         var seenKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -163,7 +193,12 @@ public sealed class DataListTree<TItem>
                 var node = new DataListTreeNode<TItem>(key, item, depth, parent, currentRootIndex, isLast, continuations);
                 allNodes.Add(node);
 
-                var rawChildren = Children(item)?.Where(c => c is not null).ToList();
+                var rawChildren = (loadedChildren?.Invoke(key) ?? Children?.Invoke(item))?.Where(c => c is not null).ToList();
+                // Not loaded: nothing was loaded for it, and it did not come with children. An empty list counts as "none" unless HasChildren says there are some.
+                if (LoadChildrenAsync is not null && rawChildren is not { Count: > 0 } && loadedChildren?.Invoke(key) is null)
+                {
+                    node.ChildrenLoaded = HasChildren is { } hasChildren ? !hasChildren(item) : rawChildren is not null;
+                }
                 if (rawChildren is { Count: > 0 })
                 {
                     IReadOnlyList<bool> childContinuations = depth == 0

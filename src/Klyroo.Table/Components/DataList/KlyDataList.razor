@@ -92,7 +92,7 @@
     /// <summary>
     /// What a request may ask for: which fields sort, which filter, the default sort and page size. The schema is fixed for the life of the list: a new instance given after the first render is ignored
     /// (build it once, in a static field or a cached service; an inline <c>DataListSchema.For&lt;T&gt;(...)</c> in markup would create a new one on every render), and giving another schema means re-keying the list with <c>@key</c>. Optional for a list of rows in memory whose
-    /// <see cref="KlyDataListColumnBase{TItem}"/>s name a <c>Property</c>: those columns then describe the schema (every one sortable unless it says otherwise).
+    /// <see cref="KlyDataListColumnBase{TItem}"/>s name a <c>Property</c> (or a <c>Value</c> and a <c>Key</c>): those columns then describe the schema (every one sortable unless it says otherwise).
     /// A provider or a queryable needs a schema, because it is the schema that drops what a request must not ask for.
     /// </summary>
     [Parameter] public DataListSchema<TItem>? Schema { get; set; }
@@ -236,8 +236,15 @@
     public int UpdateRows(IEnumerable<TItem> items)
     {
         if (Controller is null) return 0;
+        ArgumentNullException.ThrowIfNull(items);
         MarkSelectionStale();
-        return Controller.UpdateRows(items);
+        var rows = items as IReadOnlyCollection<TItem> ?? [.. items];
+        // The children first: the controller announces the change of its rows, and the table then reads both.
+        var children = UpdateTreeChildren(rows);
+        if (children > 0) TreeChildrenChanged();
+        var updated = Controller.UpdateRows(rows) + children;
+        if (children > 0) ReconcileSelection();
+        return updated;
     }
 
     /// <summary>
@@ -292,7 +299,7 @@
     protected override async Task OnInitializedAsync()
     {
         // The columns the user chose are known before the rows: an interactive render that no prerender handed them to asks the browser first, so the rows never show up in other columns.
-        await LoadBrowserColumnPreferencesAsync();
+        await LoadColumnPreferencesAsync();
         // A list without a schema waits for its table: the columns describe the schema, and they exist once the table rendered.
         if (Schema is not null) await EnsureLoadedAsync();
     }
@@ -383,6 +390,9 @@
                 {
                     controller.DropFacets();
                     MarkSelectionStale();
+                    _selectionSourceChanged = true;
+                    _lazyDropNext = true;
+                    foreach (var entry in _lazyChildren.Values) CancelRunning(entry);
                 }
             }
         }
@@ -495,7 +505,7 @@
         var columns = _context.Columns.Where(c => c.DescribesField).ToList();
         if (columns.Count == 0)
         {
-            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} has no Schema and its table has no column with a Property: give it a Schema, or name a Property on its columns.");
+            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} has no Schema and its table has no column with a Property (or a Value and a Key): give it a Schema, or name a Property on its columns.");
         }
         return DataListSchema.For<TItem>(s =>
         {
@@ -623,6 +633,7 @@
     internal Task RefreshAsync() => Controller is null ? Task.CompletedTask : InvokeAsync(async () =>
     {
         MarkSelectionStale();
+        _lazyStaleNext = true;
         await Controller.RefreshAsync();
         if (!_disposed) AfterLoad(force: false);
     });
@@ -815,7 +826,7 @@
     private static bool HasDate(FilterValue? value) => value switch
     {
         FilterValue.Date or FilterValue.Moment => true,
-        FilterValue.Range range => HasDate(range.From) || HasDate(range.To),
+        FilterValue.DateRange or FilterValue.MomentRange => true,
         _ => false,
     };
 
@@ -835,6 +846,7 @@
     public void Dispose()
     {
         _disposed = true;
+        // Also stops the loads of the children of a tree.
         _lifetime.Cancel();
         _lifetime.Dispose();
         _subscription?.Dispose();

@@ -6,8 +6,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Breaking
+
+- Action variants use `KlyButtonVariant`. Numeric, date and timestamp filters use the corresponding typed Query range. Remote option providers specify their value type.
+- `KlyDataListColumn.Property` is nullable and no longer marked as required in the editor: a column takes a `Property` or a `Value`, and throws when it has none or both.
+- `DataListTree<T>.Children` is nullable and no longer `required`: a tree takes `Children`, `LoadChildrenAsync` or both, and throws when it has neither. `DataListTreeNode<T>.HasChildren` is also true for a node whose children are not loaded yet; `DataListContext<T>.TreeBranchCount` counts the nodes with loaded children.
+- `DataListUi` groups its slots by area instead of a flat list of about 200 properties: `new DataListUi { ResultCount = "..." }` is now `new DataListUi { Toolbar = new() { ResultCount = "..." } }`. `Root` stays at the top; the areas are `Toolbar`, `Table`, `Header`, `FilterRow`, `Footer`, `Groups`, `Tree`, `Detail`, `Editing`, `Grid`, `RowSummary`, `Pagination`, `InfiniteLoader`, `Filters`, `FilterEditor`, `FilterPanel`, `Selection`, `RowActions`, `Sheet`, `Columns` and `Sort`. The slot names of a theme (`table.DataList.Slot("resultCount", ...)`) do not change.
+- `DataListSelectionScope.All` is now `DataListSelectionScope.AcrossPages`, and a list over a provider or a queryable honors it.
+- The `Filtered` footer row of a list over a provider or a queryable no longer shows the total of the loaded page when nobody gave the total of every matching row: the cell is empty, and a server in Development logs a warning once with the columns. Return the totals in `DataListResult<T>.Summaries` or give `DataListSummaries<T>.ResolveAsync`; `DataListSummaryScope.Page` still totals the page. A list with `PagingMode="DataListPagingMode.None"` holds every row and still adds them up.
+
 ### Added
 
+- `SelectionScope="DataListSelectionScope.AcrossPages"` keeps the ticked rows of the other pages of a list over a provider or a queryable, through pages, sorts and refreshes, in Blazor and in `Klyroo.Table.Maui`. Another search or filter keeps only those it shows.
+- The footer shows the totals a source returns with its page (`DataListResult<T>.Summaries`, by column key), in one round trip and without a `Summary` on the column. `ResolveAsync` wins where it gives a value.
+- Tree rows can load their children when they are expanded: `DataListTree<T>.LoadChildrenAsync`, with `HasChildren` to leave the chevron out of the leaves. The table shows a loading line under the row, a message with a button to try again on a failure, and keeps the children for the next time. `ReloadChildrenAsync(key)` on `KlyDataList<T>` and `DataListContext<T>` loads them again; `IsLoadingChildren(key)`, `ChildrenError(key)` and `DataListTreeNode<T>.ChildrenLoaded` tell the state. "Expand all" and the default expansion never load anything. New messages `TreeLoading`, `TreeLoadError`, `TreeRetry` and `TreeEmpty` in the 12 locales.
+- `IDataListPreferencesStore` keeps the column preferences of a list where the app wants, for example with the account of the user: register one, or give it to a list with `KlyDataList.PreferencesStore`. `DataListPreferences` is what it loads and saves. The list saves half a second after the last change, one save at a time with the latest state, logs a store that fails and goes on. Without a store the preferences stay in the browser as before.
+- `DataListUi` reaches every slot of the theme: the 23 slots that only a theme could change (the detail rows, the export button, the order of the sort menu, the aligned cells, the linked rows) have a property too.
+- `KlyDataListColumn` takes a `Value` (a function of the row) in place of `Property`, with no expression tree to build or compile, and a `SetValue` that writes an edited value. The column of `Klyroo.Table.Maui` takes a `Value` too.
 - A versioning policy, [Versioning and migration](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md): what the version number promises from `1.0.0`, how an API is removed, and what to change when you upgrade.
 - A place in a guide for every public type.
 - Packing compares the public API with the last release on NuGet and fails when a member is gone or changed.
@@ -16,11 +31,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- A `KlyDataListColumn` reads and writes a single property of the row through its getter and setter instead of a compiled expression, and the column of `Klyroo.Table.Maui` compiles a path once for the app instead of once per column.
 - The inner parts of the list (`DataListSelectAll`, `DataListRowSelect`, `DataListFilterCell`, `DataListActionDialog`, `TableEventHandlers` and its event arguments) no longer appear in editor completion or in the API reference: they are public only because Razor needs them. They still work.
 - `Klyroo.Table.Maui` declares Mac Catalyst 17 as its minimum instead of 15: the current .NET tools refuse to build an app for an older one. iOS stays at 15.
 
 ### Fixed
 
+- In a published WebAssembly app, a click on a row reaches `OnRowClick` and `RowHref`: trimming removed the arguments of the event.
+- An app that gets Klyroo.Table through another package, such as Klyroo.Stack, serves its JavaScript and CSS files. They were missing in every earlier preview, so nothing in the list that needs the browser module worked there.
+- An app that compiles Tailwind gets every class of the list. The theme had only the classes of the theme slots, so the turned chevron of a tree, the widths of the loading rows and a few others were missing.
+- A `DataListSummaries<T>.ResolveAsync` that throws is logged instead of being lost, and the footer keeps the totals it can show without it.
 - A `KlyDataList` that gets a new `@key` while its page is showing no longer throws that its `UrlKey`, `PreferencesKey` or persisted result is already claimed: it takes the keys over from the list it replaces. Two lists that share a key still throw, when they are created or right after the render of the second one.
 
 ## [0.1.0-preview.4]

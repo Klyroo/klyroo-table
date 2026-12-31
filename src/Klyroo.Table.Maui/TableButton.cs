@@ -9,13 +9,13 @@ internal sealed class TableButton : Border
     private readonly Label _label = new() { LineBreakMode = LineBreakMode.TailTruncation, VerticalTextAlignment = TextAlignment.Center };
     private readonly KlyIcon _icon = new() { Size = KlySize.Sm };
     private readonly HorizontalStackLayout _row = new() { Spacing = 6, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-    private readonly ButtonVariant _variant;
+    private readonly KlyButtonVariant _variant;
     private readonly KlyColor _color;
     private readonly KlySize _size;
     private string? _text;
     private bool _busy;
 
-    public TableButton(string? text, string? icon = null, ButtonVariant variant = ButtonVariant.Outline, KlyColor? color = null, KlySize size = KlySize.Sm)
+    public TableButton(string? text, string? icon = null, KlyButtonVariant variant = KlyButtonVariant.Outline, KlyColor? color = null, KlySize size = KlySize.Sm)
     {
         TableIcons.Ensure();
         _variant = variant;
@@ -107,11 +107,11 @@ internal sealed class TableButton : Border
 
     private void ApplyStyle()
     {
-        var surface = TableSurface.For(_variant, KlyTheme.Resolve(_color));
+        var surface = TableSurface.For(_variant, KlyMauiTheme.Resolve(_color));
         this.Apply(surface);
         _label.SetThemeColor(Label.TextColorProperty, surface.Text);
         _icon.IconColor = surface.Text;
-        this.SetRadius(KlyTheme.RadiusOf(1));
+        this.SetRadius(KlyMauiTheme.RadiusOf(1));
         (Padding, _label.FontSize, MinimumHeightRequest) = _size switch
         {
             KlySize.Xs => (new Thickness(8, 4), 12d, 28d),

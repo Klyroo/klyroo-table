@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Components;
 namespace Klyroo.Table;
 
 // Row selection: the ticked rows, which of them survive a new result, and what a bulk action targets. The rules (table.md 2.14) are:
-// a list over a provider or a queryable keeps the ticked rows of the page on screen; a list of rows in memory keeps them across pages while the search and the filters still match them.
+// a list over a provider or a queryable keeps the ticked rows of the page on screen, or, with SelectionScope AcrossPages, those of every page of the same search and filters;
+// a list of rows in memory keeps them across pages while the search and the filters still match them.
 public partial class KlyDataList<TItem>
 {
     private readonly DataListSelection<TItem> _selection = new();
@@ -14,6 +15,8 @@ public partial class KlyDataList<TItem>
     private DataListRequest? _bulkRequest;
     private DataListRequest? _reconciledRequest;
     private bool _selectionDirty;
+    // Other rows than the ones the selection was made in (new Items, a new Queryable): what is not among them on screen is gone.
+    private bool _selectionSourceChanged;
     private int _reconciledVersion = -1;
     private int _selectionParts;
 
@@ -29,7 +32,7 @@ public partial class KlyDataList<TItem>
 
     /// <summary>
     /// The keys (<c>RowKey</c> of the schema, as text) of the ticked rows. Bind it with <c>@bind-SelectedKeys</c> to read or set the selection; give a new set when you change it (the list compares references).
-    /// Keys the list cannot keep (rows that are not on the page of a list over a provider, rows the search no longer matches) are dropped and reported through <see cref="SelectedKeysChanged"/>.
+    /// Keys the list cannot keep (rows that are not on the page of a list over a provider, unless <see cref="SelectionScope"/> is <see cref="DataListSelectionScope.AcrossPages"/>, and rows the search no longer matches) are dropped and reported through <see cref="SelectedKeysChanged"/>.
     /// </summary>
     [Parameter] public IReadOnlySet<string>? SelectedKeys { get; set; }
 
@@ -48,7 +51,7 @@ public partial class KlyDataList<TItem>
 
     internal bool HoldsAllRows => Items is not null;
 
-    internal bool SelectionAcrossPages => Items is not null && SelectionScope != DataListSelectionScope.Page;
+    internal bool SelectionAcrossPages => SelectionScope == DataListSelectionScope.AcrossPages || (Items is not null && SelectionScope != DataListSelectionScope.Page);
 
     internal int SelectedCount => _selection.Count;
 
@@ -237,6 +240,8 @@ public partial class KlyDataList<TItem>
         if (version == _reconciledVersion && !_selectionDirty) return;
         var request = controller.LoadedRequest;
         _reconciledVersion = version;
+        var sourceChanged = _selectionSourceChanged;
+        _selectionSourceChanged = false;
         if (_selection.Count == 0)
         {
             _selectionDirty = false;
@@ -256,7 +261,15 @@ public partial class KlyDataList<TItem>
         }
 
         bool removed;
-        if (SelectionAcrossPages && request is not null)
+        if (SelectionAcrossPages && request is not null && Items is null)
+        {
+            // The rows of the other pages are on the server. Those of the same search and filters still match; under another query nobody here can tell, so only the ones on screen stay.
+            var loaded = new Dictionary<string, TItem>(StringComparer.Ordinal);
+            AddSelectableRowsToMap(result.Items, loaded);
+            removed = (sourceChanged || (_reconciledRequest is not null && !SameQuery(request, _reconciledRequest))) && _selection.Retain(loaded);
+            _selection.Refresh(loaded);
+        }
+        else if (SelectionAcrossPages && request is not null)
         {
             if (!_selectionDirty && SameQuery(request, _reconciledRequest))
             {
@@ -308,7 +321,7 @@ public partial class KlyDataList<TItem>
     {
         if (_tableTree is not null)
         {
-            var (_, allNodes) = _tableTree.BuildTree(rootRows, _schema);
+            var (_, allNodes) = _tableTree.BuildTree(rootRows, _schema, LoadedChildren);
             foreach (var node in allNodes)
             {
                 if (_tableTree.Selectable == DataListTreeSelectionMode.Roots && node.Depth > 0) continue;
@@ -381,7 +394,9 @@ public partial class KlyDataList<TItem>
     private void OnControllerChanged()
     {
         PrunePositionKeys();
+        ApplyResultToTreeChildren();
         ReconcileSelection();
         _context.NotifyChanged();
+        LoadExpandedTreeChildren();
     }
 }

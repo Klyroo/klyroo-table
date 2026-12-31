@@ -14,13 +14,13 @@
         @if (scopes.Count > 1)
         {
             <KlyDropdownMenu Items="MenuItems(scopes)" OnSelect="OnSelect" Placement="KlyPlacement.BottomEnd">
-                <KlyButton Label="@(Label ?? ToolsMessages.ExportLabel)" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                <KlyButton Label="@(Label ?? ToolsMessages.ExportLabel)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                           Loading="_busy" LeadingIcon="@RenderIcon(Icon, "size-4")" data-slot="export-trigger" />
             </KlyDropdownMenu>
         }
         else
         {
-            <KlyButton Label="@(Label ?? ToolsMessages.ExportLabel)" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+            <KlyButton Label="@(Label ?? ToolsMessages.ExportLabel)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                       Loading="_busy" Disabled="@(scopes.Count == 0)" LeadingIcon="@RenderIcon(Icon, "size-4")" data-slot="export-trigger"
                       OnClick="@(() => RunAsync(scopes[0]))" />
         }

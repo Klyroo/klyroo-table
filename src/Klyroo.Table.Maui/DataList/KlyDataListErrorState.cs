@@ -10,7 +10,7 @@ public class KlyDataListErrorState<TItem> : DataListPartBase<TItem>
     public static readonly BindableProperty DescriptionProperty = BindableProperty.Create(nameof(Description), typeof(string), typeof(KlyDataListErrorState<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataListErrorState<TItem>)b).Redraw());
 
     private readonly KlyAlert _alert = new() { Color = KlyColor.Error, Variant = KlyVariant.Soft };
-    private readonly TableButton _retry = new(null, null, ButtonVariant.Outline, KlyColor.Error, KlySize.Sm);
+    private readonly TableButton _retry = new(null, null, KlyButtonVariant.Outline, KlyColor.Error, KlySize.Sm);
     private readonly VerticalStackLayout _stack = new() { Spacing = 8 };
 
     /// <summary>Creates an error state.</summary>

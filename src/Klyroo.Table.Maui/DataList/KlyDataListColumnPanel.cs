@@ -93,7 +93,7 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
         IsVisible = true;
         var messages = Messages;
         var label = Text ?? messages.Columns;
-        _trigger ??= new TableButton(null, TableIcons.Columns, ButtonVariant.Outline, KlyColor.Neutral, Size);
+        _trigger ??= new TableButton(null, TableIcons.Columns, KlyButtonVariant.Outline, KlyColor.Neutral, Size);
         _trigger.Text = label;
         _popover.Content = _trigger;
         _popover.AccessibleName = label;
@@ -104,11 +104,11 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
     {
         var states = context.ColumnStates;
         var panel = new VerticalStackLayout { Spacing = 6, Padding = new Thickness(12), MinimumWidthRequest = 260 };
-        var title = TableSupport.NewLabel(14, KlyTheme.TextHighlighted, FontAttributes.Bold);
+        var title = TableSupport.NewLabel(14, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
         title.Text = label;
         SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level3);
         var visibleCount = states.Count(s => s.Visible);
-        var count = TableSupport.NewLabel(12, KlyTheme.TextMuted);
+        var count = TableSupport.NewLabel(12, KlyMauiTheme.TextMuted);
         count.Text = TableSupport.Format(messages.ColumnsVisible, visibleCount, states.Count);
         panel.Children.Add(title);
         panel.Children.Add(count);
@@ -125,19 +125,19 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
         }
 
         var tools = new HorizontalStackLayout { Spacing = 6 };
-        var showAll = new TableButton(messages.ColumnsShowAll, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
+        var showAll = new TableButton(messages.ColumnsShowAll, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
         showAll.Clicked += (_, _) =>
         {
             context.SetAllColumnsVisible(true);
             Say(messages.ColumnsAllShown);
         };
-        var hideAll = new TableButton(messages.ColumnsHideAll, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
+        var hideAll = new TableButton(messages.ColumnsHideAll, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
         hideAll.Clicked += (_, _) =>
         {
             context.SetAllColumnsVisible(false);
             Say(messages.ColumnsAllHidden);
         };
-        var reset = new TableButton(messages.ColumnsReset, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { IsEnabled = context.HasCustomColumnPreferences };
+        var reset = new TableButton(messages.ColumnsReset, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { IsEnabled = context.HasCustomColumnPreferences };
         reset.Clicked += (_, _) =>
         {
             context.ResetColumns();
@@ -171,8 +171,8 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
             if (AllowReorder)
             {
                 var index = states.ToList().FindIndex(s => s.Key == key);
-                up = new TableButton(null, KlyIconNames.ArrowUp, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { AccessibleName = TableSupport.Format(messages.ColumnMoveUp, state.Title), IsEnabled = index > 0 };
-                down = new TableButton(null, KlyIconNames.ArrowDown, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { AccessibleName = TableSupport.Format(messages.ColumnMoveDown, state.Title), IsEnabled = index < states.Count - 1 };
+                up = new TableButton(null, KlyIconNames.ArrowUp, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { AccessibleName = TableSupport.Format(messages.ColumnMoveUp, state.Title), IsEnabled = index > 0 };
+                down = new TableButton(null, KlyIconNames.ArrowDown, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { AccessibleName = TableSupport.Format(messages.ColumnMoveDown, state.Title), IsEnabled = index < states.Count - 1 };
                 up.Clicked += (_, _) => Move(context, key, state.Title, -1, messages);
                 down.Clicked += (_, _) => Move(context, key, state.Title, 1, messages);
                 row.Add(up, 1);
@@ -187,7 +187,7 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
                     DataListPin.End => TableSupport.Format(messages.ColumnPinEnd, state.Title),
                     _ => TableSupport.Format(messages.ColumnUnpin, state.Title),
                 };
-                pin = new TableButton(null, state.Pinned == DataListPin.None ? TableIcons.Pin : TableIcons.PinOff, state.Pinned == DataListPin.None ? ButtonVariant.Ghost : ButtonVariant.Soft, KlyColor.Neutral, KlySize.Xs) { AccessibleName = name };
+                pin = new TableButton(null, state.Pinned == DataListPin.None ? TableIcons.Pin : TableIcons.PinOff, state.Pinned == DataListPin.None ? KlyButtonVariant.Ghost : KlyButtonVariant.Soft, KlyColor.Neutral, KlySize.Xs) { AccessibleName = name };
                 pin.Clicked += (_, _) =>
                 {
                     context.SetColumnPinned(key, next);

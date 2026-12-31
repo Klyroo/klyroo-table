@@ -19,12 +19,12 @@ public sealed class KlyDataListFieldColumn<TItem> : KlyDataListColumnBase<TItem>
     internal override RenderFragment<TItem>? CellTemplate => null;
 
     internal override string? ReadText(TItem item, DataListSchema<TItem>? schema, CultureInfo culture) =>
-        schema?.FormatField(item, Field, Format, culture);
+        schema?.Rows.FormatField(item, Field, Format, culture);
 
     internal override bool CanExport(DataListSchema<TItem>? schema) => true;
 
     internal override DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture) =>
-        new(ReadText(item, schema, culture), schema?.HasStructuredValueFor(item, Field) == true);
+        new(ReadText(item, schema, culture), schema?.Rows.HasStructuredValueFor(item, Field) == true);
 
     internal override Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema)
     {

@@ -6,6 +6,7 @@ public sealed partial class DataListContext<TItem>
     private string? _anchorKey;
     private DataListActionScope _bulkScope;
     private int _selectionParts;
+    private DataListRequest? _reconciledRequest;
 
     /// <summary>Raised on the UI thread when the ticked rows, or what a bulk action targets, change. Cheaper than <see cref="Changed"/> for a part that only draws a checkbox.</summary>
     public event Action? SelectionChanged;
@@ -13,8 +14,9 @@ public sealed partial class DataListContext<TItem>
     /// <summary>The list has a selection: <c>Selectable</c> is on, or it has a <see cref="KlyDataListSelectionActions{TItem}"/> bar, or <c>SelectedKeys</c> was set.</summary>
     public bool SelectionEnabled => _owner.Selectable ?? (_selectionParts > 0 || _owner.SelectedKeyHint);
 
-    /// <summary>Whether the rows of a list in memory stay ticked across pages (see <see cref="DataListSelectionScope"/>).</summary>
-    internal bool SelectionAcrossPages => _owner.Items is not null && _owner.SelectionScope != DataListSelectionScope.Page;
+    /// <summary>Whether the rows stay ticked across pages (see <see cref="DataListSelectionScope"/>).</summary>
+    internal bool SelectionAcrossPages =>
+        _owner.SelectionScope == DataListSelectionScope.AcrossPages || (_owner.Items is not null && _owner.SelectionScope != DataListSelectionScope.Page);
 
     /// <summary>The keys of the ticked rows (<c>RowKey</c> of the schema). A set that later changes do not touch.</summary>
     public IReadOnlySet<string> SelectedKeys => _selection.Snapshot();
@@ -22,7 +24,7 @@ public sealed partial class DataListContext<TItem>
     /// <summary>How many rows are ticked.</summary>
     public int SelectedCount => _selection.Count;
 
-    /// <summary>The ticked rows that the list holds, in the order they were ticked: those on screen and, for a list of rows in memory, those ticked on other pages.</summary>
+    /// <summary>The ticked rows that the list holds, in the order they were ticked: those on screen and, when the selection is kept across pages (<see cref="DataListSelectionScope"/>), those ticked on other pages.</summary>
     public IReadOnlyList<TItem> SelectedItems => _selection.Items();
 
     /// <summary>Whether a row is ticked.</summary>
@@ -190,16 +192,18 @@ public sealed partial class DataListContext<TItem>
     // A new result: rows that are no longer on screen leave the selection of a list that keeps one page, and the rows on screen refresh what a bulk action sees.
     private void ReconcileSelection()
     {
+        var request = Controller?.LoadedRequest;
+        // A list over a provider cannot tell which rows of the other pages another search or filter matches: only the ones on screen stay.
+        var otherQuery = _owner.Items is null && request is not null && _reconciledRequest is { } last
+            && !(request.Filter == last.Filter && request.Search == last.Search && request.TimeZone == last.TimeZone);
+        _reconciledRequest = request;
         if (_selection.Count == 0 || _schema is not { HasRowKey: true }) return;
         var onScreen = new Dictionary<string, TItem>(StringComparer.Ordinal);
         foreach (var row in Rows) onScreen[_schema.GetRowKey(row)] = row;
         bool changed;
-        if (SelectionAcrossPages)
+        if (SelectionAcrossPages && !otherQuery)
         {
-            foreach (var key in _selection.Keys.ToList())
-            {
-                if (onScreen.TryGetValue(key, out var item)) _selection.Set(key, item, true);
-            }
+            _selection.Refresh(onScreen);
             changed = false;
         }
         else

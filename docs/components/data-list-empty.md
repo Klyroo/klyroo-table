@@ -22,7 +22,7 @@ Actions sit under the text; an empty Description or Icon hides that part.
 <div class="w-full max-w-lg rounded-xl border border-dashed border-(--klyroo-border-accented)">
     <KlyDataListEmpty Title="No invoices match" Description="Nothing matches &quot;overdue&quot; in 2026." data-testid="empty-actions">
         <Actions>
-            <KlyButton Label="Clear filters" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" />
+            <KlyButton Label="Clear filters" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" />
         </Actions>
     </KlyDataListEmpty>
 </div>

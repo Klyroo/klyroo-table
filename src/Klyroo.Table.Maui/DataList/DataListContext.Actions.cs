@@ -143,7 +143,7 @@ public sealed partial class DataListContext<TItem>
         }
         if (schema is null) return [];
         return [.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => new ExportColumn(TableValues.Humanize(f.Key), (item, culture) =>
-            new DataListCsvCell(schema.FormatField(item, f.Key, null, culture), schema.HasStructuredValueFor(item, f.Key)),
+            new DataListCsvCell(schema.Rows.FormatField(item, f.Key, null, culture), schema.Rows.HasStructuredValueFor(item, f.Key)),
             () => new DataListFieldValueReader<TItem>(schema, f.Key, null).Read, new DataListXlsxColumn(TableValues.Humanize(f.Key))))];
     }
 }

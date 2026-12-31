@@ -132,12 +132,12 @@
         @<text>
             @if (Context.IsInteractive)
             {
-                <KlyButton Variant="@(outline ? ButtonVariant.Outline : ButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@Messages.PreviousPage"
+                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@Messages.PreviousPage"
                           OnClick="OnPreviousAsync" Class="@_slots["cursorPrevious"]" data-slot="cursor-previous" />
             }
             else if (Context.CanLink && Context.PreviousHref is { } href)
             {
-                <KlyButton Variant="@(outline ? ButtonVariant.Outline : ButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@Messages.PreviousPage"
+                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@Messages.PreviousPage"
                           Href="@href" Class="@_slots["cursorPrevious"]" data-slot="cursor-previous" />
             }
         </text>;
@@ -146,12 +146,12 @@
         @<text>
             @if (Context.IsInteractive)
             {
-                <KlyButton Variant="@(outline ? ButtonVariant.Outline : ButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@ToolsMessages.BackToStart"
+                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@ToolsMessages.BackToStart"
                           OnClick="OnBackToStartAsync" Class="@_slots["cursorReset"]" data-slot="cursor-reset" />
             }
             else if (Context.CanLink && ResetHref is { } reset)
             {
-                <KlyButton Variant="@(outline ? ButtonVariant.Outline : ButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@ToolsMessages.BackToStart"
+                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@ToolsMessages.BackToStart"
                           Href="@reset" Class="@_slots["cursorReset"]" data-slot="cursor-reset" />
             }
         </text>;
@@ -173,7 +173,7 @@
                             else
                             {
                                 <span class="@_slots["loadMoreErrorText"]">@ToolsMessages.LoadMoreError</span>
-                                <KlyButton Label="@ToolsMessages.Retry" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                                <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                                           OnClick="OnLoadMoreAsync" data-slot="load-more-retry" />
                             }
                         </div>
@@ -195,7 +195,7 @@
                         {
                             @if (Context.HasMore)
                             {
-                                <KlyButton Variant="ButtonVariant.Outline" Label="@(Label ?? Messages.LoadMore)" Href="@(Context.IsInteractive ? null : NextHref)"
+                                <KlyButton Variant="KlyButtonVariant.Outline" Label="@(Label ?? Messages.LoadMore)" Href="@(Context.IsInteractive ? null : NextHref)"
                                           Disabled="@(!Context.IsInteractive && NextHref is null)" Loading="Context.IsLoadingMore"
                                           OnClick="@(Context.IsInteractive ? EventCallback.Factory.Create(this, OnLoadMoreAsync) : default)"
                                           data-slot="load-more-trigger" />

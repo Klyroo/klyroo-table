@@ -40,7 +40,7 @@ In `_Imports.razor`:
 
 ## 4. Style the list
 
-Klyroo.Table has no stylesheet that you can load next to the Klyroo.UI one. A second precompiled Tailwind file loaded after `klyroo.css` would repeat the base utilities in the same layer and override the responsive and dark variants of Klyroo.UI. The app compiles Tailwind itself, with the classes of the table components included.
+The package includes a standalone utility sheet, `klyroo-table.css`. When using Klyroo.UI, compile both sets of utilities together. A second precompiled Tailwind file loaded after `klyroo.css` would repeat the base utilities in the same layer and override the responsive and dark variants of Klyroo.UI. The app compiles Tailwind itself, with the classes of the table components included.
 
 Klyroo.UI compiles it during the build, without Node. Turn it on in the project file of the web app:
 

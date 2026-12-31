@@ -25,7 +25,7 @@ public sealed class DataListActionContext<TItem>
     public DataListActionScope Scope { get; }
 
     /// <summary>
-    /// The rows the action targets. With <see cref="DataListActionScope.Selection"/>: the ticked rows (those that are on screen or were ticked on another page of a list in memory). With
+    /// The rows the action targets. With <see cref="DataListActionScope.Selection"/>: the ticked rows (those that are on screen or, when the selection is kept across pages, were ticked on another page). With
     /// <see cref="DataListActionScope.All"/> on a list of rows in memory, when the action runs: every row the search and the filters match. With <see cref="DataListActionScope.All"/> over a provider or a
     /// queryable: empty, because the list never holds those rows; apply <see cref="Request"/> instead.
     /// </summary>
@@ -38,7 +38,10 @@ public sealed class DataListActionContext<TItem>
     /// </summary>
     public long TargetCount { get; }
 
-    /// <summary>The row keys (<c>RowKey</c> of the schema) of <see cref="SelectedItems"/>; empty where those are empty too.</summary>
+    /// <summary>
+    /// The row keys (<c>RowKey</c> of the schema) of <see cref="SelectedItems"/>; empty where those are empty too. A list over a provider that keeps its selection across pages also has the keys given through
+    /// <c>SelectedKeys</c> whose rows it has not loaded: send the keys to your server, not the rows.
+    /// </summary>
     public IReadOnlyList<string> SelectedKeys { get; }
 
     /// <summary>How many rows the search and the filters match, when the source says (<see cref="DataListResult{T}.TotalCount"/>); <see langword="null"/> when it does not.</summary>
@@ -97,7 +100,7 @@ public sealed class DataListAction<TItem>
     public KlyColor Color { get; init; } = KlyColor.Neutral;
 
     /// <summary>The variant of the button in the selection bar.</summary>
-    public ButtonVariant Variant { get; init; } = ButtonVariant.Soft;
+    public KlyButtonVariant Variant { get; init; } = KlyButtonVariant.Soft;
 
     /// <summary>Hides the action when it returns <see langword="false"/> (an action that does not apply to the selected rows). It runs on every render: keep it cheap.</summary>
     public Func<DataListActionContext<TItem>, bool>? Visible { get; init; }

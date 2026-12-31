@@ -9,8 +9,10 @@ namespace Klyroo.Table;
 /// bundle find them. Configure it with <c>services.AddKlyrooTable(t =&gt; ...)</c>, in code shared by the server and the WebAssembly client.
 /// </summary>
 /// <remarks>Partial: each family of components declares its themes in its own file.</remarks>
-public sealed partial class KlyrooTableOptions
+public sealed partial class KlyrooTableOptions : Klyroo.UI.Theming.IKlyThemeExtension
 {
+    IEnumerable<Klyroo.UI.Theming.ComponentTheme> Klyroo.UI.Theming.IKlyThemeExtension.AllThemes => [DataList, DataListEmpty];
+
     /// <summary>Creates the options with the default themes and message tables, a search delay of 300 ms and the default prerender persistence limits.</summary>
     public KlyrooTableOptions() { }
 

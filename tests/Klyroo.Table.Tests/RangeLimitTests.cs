@@ -22,7 +22,7 @@ public sealed class RangeLimitTests : TableHarness
             .Add(x => x.Schema, schema)
             .Add(x => x.Items, People())
             .Add(x => x.UrlSync, false)
-            .Add(x => x.State, new DataListState("", [new FilterRule("hired", FilterOperator.Between, new FilterValue.Range(day, day))], [], 1, 25, DataListLayout.Table))
+            .Add(x => x.State, new DataListState("", [new FilterRule("hired", FilterOperator.Between, new FilterValue.DateRange(day.Value, day.Value))], [], 1, 25, DataListLayout.Table))
             .AddChildContent(b =>
             {
                 b.OpenComponent<KlyDataListFilterEditor<Person>>(0);

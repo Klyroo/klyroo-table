@@ -12,7 +12,7 @@ public class KlyDataListClearFilters<TItem> : DataListPartBase<TItem>
     /// <summary>Creates a clear filters button.</summary>
     public KlyDataListClearFilters()
     {
-        _button = new TableButton(null, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm);
+        _button = new TableButton(null, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm);
         _button.Clicked += (_, _) => Context?.SetState(DataListContext<TItem>.WithoutFilters);
         Refresh();
     }

@@ -59,6 +59,18 @@ public sealed partial record KlyToolsMessages
     /// <summary>Accessible name of the chevron button that collapses an expanded tree row. {0} is the row label or position.</summary>
     public string TreeCollapse { get; init; } = "Collapse {0}";
 
+    /// <summary>Text under a tree row while its children load. {0} is the row label or position.</summary>
+    public string TreeLoading { get; init; } = "Loading the rows under {0}…";
+
+    /// <summary>Text under a tree row whose children could not be loaded. {0} is the row label or position.</summary>
+    public string TreeLoadError { get; init; } = "Could not load the rows under {0}.";
+
+    /// <summary>Accessible name of the button that loads the children of a tree row again after a failure. {0} is the row label or position. It starts with the text the button shows (<see cref="Retry"/>).</summary>
+    public string TreeRetry { get; init; } = "Try again: {0}";
+
+    /// <summary>Text under an expanded tree row that turned out to have no children. {0} is the row label or position.</summary>
+    public string TreeEmpty { get; init; } = "No rows under {0}.";
+
     /// <summary>Label of an action that expands every branch row of a tree table.</summary>
     public string TreeExpandAll { get; init; } = "Expand all";
 

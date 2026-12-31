@@ -68,8 +68,11 @@ public enum DataListSelectionScope
     /// <summary>Rows that leave the page (a new page, a new search or filter, another sort) are no longer selected.</summary>
     Page,
 
-    /// <summary>Selected rows stay selected on other pages while the search and the filters still match them. Only a list of rows in memory (<c>Items</c>) can do it: the others behave as <see cref="Page"/>.</summary>
-    All,
+    /// <summary>
+    /// Selected rows stay selected on other pages. A list of rows in memory (<c>Items</c>) keeps the ones the search and the filters still match. A list over a provider or a queryable keeps them through pages, sorts and
+    /// refreshes of the same search and filters; another search or filter keeps only those among its first rows, because the list cannot know which of the others match. A row deleted on the server meanwhile stays selected until it is unticked.
+    /// </summary>
+    AcrossPages,
 }
 
 /// <summary>When running an action unticks the rows.</summary>

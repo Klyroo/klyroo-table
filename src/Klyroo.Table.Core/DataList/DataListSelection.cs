@@ -114,6 +114,15 @@ internal sealed class DataListSelection<TItem>
         return removed;
     }
 
+    /// <summary>Gives the ticked rows their current data where <paramref name="loaded"/> has them, and keeps the others as they are.</summary>
+    public void Refresh(IReadOnlyDictionary<string, TItem> loaded)
+    {
+        foreach (var key in _entries.Keys.ToList())
+        {
+            if (loaded.TryGetValue(key, out var item)) Put(key, new Entry(item, true));
+        }
+    }
+
     /// <summary>The keys as a set that no later change touches.</summary>
     public IReadOnlySet<string> Snapshot() => new HashSet<string>(_entries.Keys, StringComparer.Ordinal);
 }

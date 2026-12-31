@@ -1,0 +1,14 @@
+@* Columns that read a function of the row, with and without a schema: the value type is inferred from the function. *@
+<KlyDataList Items="Rows" Schema="Schema" UrlSync="false">
+    <KlyDataListTable EditMode="Mode">
+        <KlyDataListColumn Property="@(e => e.Name)" Title="Name" />
+        <KlyDataListColumn Key="yearly" Value="@(e => e.Salary * 12)" SetValue="@((e, yearly) => e.Salary = yearly / 12)" Title="Yearly" Format="N0" Editable="true" Summary="DataListSummaryKind.Sum" />
+        <KlyDataListColumn Value="@(e => $"{e.Code}-{e.Id}")" Title="Reference" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    [Parameter] public IReadOnlyList<Employee> Rows { get; set; } = [];
+    [Parameter] public DataListSchema<Employee>? Schema { get; set; }
+    [Parameter] public DataListEditMode Mode { get; set; }
+}

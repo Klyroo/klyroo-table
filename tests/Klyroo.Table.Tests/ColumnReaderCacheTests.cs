@@ -76,4 +76,46 @@ public sealed class ColumnReaderCacheTests
         Assert.Same(first.HasNull, second.HasNull);
         Assert.True(second.HasNull!(new Person("Ann", null, 30, null)));
     }
+
+    private struct Point
+    {
+        public int X { get; set; }
+    }
+
+    private class Animal
+    {
+        public virtual string Sound => "...";
+        public string? Tag = "t";
+    }
+
+    private sealed class Dog : Animal
+    {
+        public override string Sound => "Woof";
+    }
+
+    [Fact]
+    public void A_property_of_the_row_is_read_through_its_getter_without_compiling()
+    {
+        var getter = ColumnReaders<Person, string>.Getter(p => p.Name);
+        Assert.NotNull(getter);
+        Assert.Equal(typeof(Person).GetProperty(nameof(Person.Name))!.GetMethod, getter.Method);
+        Assert.Equal(getter.Method, ColumnReaders<Person, string>.For(p => p.Name, ColumnReaders<Person, string>.NullCheck).Read.Method);
+        // An overridden property answers for the type of the row, as the expression does.
+        Assert.Equal("Woof", ColumnReaders<Animal, string>.Getter(a => a.Sound)!(new Dog()));
+
+        // A path, a conversion, a field and a struct are compiled.
+        Assert.Null(ColumnReaders<Person, string>.Getter(p => p.Department!.Name));
+        Assert.Null(ColumnReaders<Person, object>.Getter(p => p.Age));
+        Assert.Null(ColumnReaders<Animal, string?>.Getter(a => a.Tag));
+        Assert.Null(ColumnReaders<Point, int>.Getter(p => p.X));
+        Assert.Equal(3, ColumnReaders<Point, int>.For(p => p.X, ColumnReaders<Point, int>.NullCheck).Read(new Point { X = 3 }));
+    }
+
+    [Fact]
+    public void A_null_row_has_no_value_for_a_property_of_the_row()
+    {
+        Assert.True(ColumnReaders<Person, string>.NullCheck(p => p.Name)!(null!));
+        Assert.False(ColumnReaders<Person, string>.NullCheck(p => p.Name)!(new Person("Ann", null, 30, null)));
+        Assert.Null(ColumnReaders<Point, int>.NullCheck(p => p.X));
+    }
 }

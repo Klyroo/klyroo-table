@@ -79,7 +79,7 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
         var visible = Actions.Where(a => IsShown(a, describe)).ToList();
 
         var count = new Label { FontSize = 14, FontAttributes = FontAttributes.Bold, VerticalTextAlignment = TextAlignment.Center };
-        count.SetThemeColor(Label.TextColorProperty, KlyTheme.TextHighlighted);
+        count.SetThemeColor(Label.TextColorProperty, KlyMauiTheme.TextHighlighted);
         count.Text = scopeAll && list.MatchingCount is { } total
             ? string.Format(list.Culture, messages.SelectionAllResults, total.ToString("N0", list.Culture))
             : string.Format(list.Culture, messages.SelectionCount, list.SelectedCount.ToString("N0", list.Culture));
@@ -96,7 +96,7 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
             var text = scopeAll
                 ? string.Format(list.Culture, messages.SelectionOnlySelected, list.SelectedCount.ToString("N0", list.Culture))
                 : string.Format(list.Culture, messages.SelectionSelectAllResults, matching.ToString("N0", list.Culture));
-            var scope = new TableButton(text, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { Margin = new Thickness(0, 0, 8, 0) };
+            var scope = new TableButton(text, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { Margin = new Thickness(0, 0, 8, 0) };
             scope.Clicked += (_, _) => list.SetBulkScope(scopeAll ? DataListActionScope.Selection : DataListActionScope.All);
             ScopeButton = scope;
             row.Children.Add(scope);
@@ -122,7 +122,7 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
         var rest = visible.Skip(Math.Max(0, MaxVisible)).ToList();
         if (rest.Count > 0)
         {
-            var trigger = new TableButton(null, KlyIconNames.Ellipsis, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { AccessibleName = messages.ActionsMore, Margin = new Thickness(0, 0, 8, 0) };
+            var trigger = new TableButton(null, KlyIconNames.Ellipsis, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { AccessibleName = messages.ActionsMore, Margin = new Thickness(0, 0, 8, 0) };
             var menu = new KlyDropdownMenu { Content = trigger, Placement = KlyPlacement.TopStart, AccessibleName = messages.ActionsMore };
             menu.Items = (KlyMenuItem[])[.. rest.Select(a => new KlyMenuItem { Label = a.Label, Value = a.Key, Icon = a.Icon, IsEnabled = !IsDisabled(a, describe), Color = a.Color.Equals(KlyColor.Neutral) ? default(KlyColor?) : a.Color })];
             menu.ItemSelected += (_, item) => _ = Choose(item.Value ?? item.Label);
@@ -130,14 +130,14 @@ public class KlyDataListSelectionActions<TItem> : DataListActionPartBase<TItem>
             row.Children.Add(menu);
         }
 
-        var clear = new TableButton(messages.SelectionClear, KlyIconNames.Close, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm);
+        var clear = new TableButton(messages.SelectionClear, KlyIconNames.Close, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm);
         clear.Clicked += (_, _) => list.ClearSelection();
         ClearButton = clear;
         row.Children.Add(clear);
 
         var bar = new Border { Padding = new Thickness(12, 8), Content = row, HorizontalOptions = LayoutOptions.Fill };
-        bar.Apply(new TableSurface(KlyTheme.BackgroundElevated, KlyTheme.Border, 1, KlyTheme.Text));
-        bar.SetRadius(KlyTheme.RadiusOf(1.5));
+        bar.Apply(new TableSurface(KlyMauiTheme.BackgroundElevated, KlyMauiTheme.Border, 1, KlyMauiTheme.Text));
+        bar.SetRadius(KlyMauiTheme.RadiusOf(1.5));
         SemanticProperties.SetDescription(bar, messages.SelectionActionsLabel);
         if (Position == DataListSelectionBarPosition.Fixed)
         {

@@ -98,15 +98,15 @@ public class KlyDataListGroupHeader<TItem> : DataListPartBase<TItem>
             Checkbox = box;
             row.Children.Add(box);
         }
-        var chevron = new KlyIcon { Name = collapsed ? KlyIconNames.ChevronRight : KlyIconNames.ChevronDown, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted };
-        var label = TableSupport.NewLabel(14, KlyTheme.TextHighlighted, FontAttributes.Bold);
+        var chevron = new KlyIcon { Name = collapsed ? KlyIconNames.ChevronRight : KlyIconNames.ChevronDown, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted };
+        var label = TableSupport.NewLabel(14, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
         label.Text = group.Label;
         LabelView = label;
         var inner = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { chevron, label } };
         SummaryView = null;
         if (!string.IsNullOrEmpty(group.Summary))
         {
-            var summary = TableSupport.NewLabel(12, KlyTheme.TextMuted);
+            var summary = TableSupport.NewLabel(12, KlyMauiTheme.TextMuted);
             summary.Text = group.Summary;
             SummaryView = summary;
             inner.Children.Add(summary);
@@ -117,8 +117,8 @@ public class KlyDataListGroupHeader<TItem> : DataListPartBase<TItem>
         Toggle = toggle;
         row.Children.Add(toggle);
         var bar = new Border { Content = row, Padding = new Thickness(8, 2), HorizontalOptions = LayoutOptions.Fill };
-        bar.Apply(new TableSurface(KlyTheme.BackgroundMuted, KlyThemeColor.Transparent, 0, KlyTheme.Text));
-        bar.SetRadius(KlyTheme.RadiusOf(0.5));
+        bar.Apply(new TableSurface(KlyMauiTheme.BackgroundMuted, KlyThemeColor.Transparent, 0, KlyMauiTheme.Text));
+        bar.SetRadius(KlyMauiTheme.RadiusOf(0.5));
         SemanticProperties.SetHeadingLevel(bar, SemanticHeadingLevel.Level3);
         Content = bar;
     }

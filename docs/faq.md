@@ -136,11 +136,11 @@ replaces another one, for example with a new `@key`, takes its keys over: that i
 - **Selection, bulk actions and most row actions need an interactive render.** A statically rendered list has no checkbox column, no selection bar, no toolbar actions menu, and only the row actions that are links.
 - **Export, detail rows and the row click need an interactive render.** A static render draws no export button, disabled detail toggles and no row click (a `RowHref` link still works). Exporting every result of a provider or a queryable needs a `LoadAll` function: the list never holds those rows.
 - **Groups are visual.** They partition the rows on screen. They do not change a query, a count or a page, and a table with a tree ignores `GroupBy`.
-- **A tree works on loaded top-level rows.** Children come with their parent item. Search, filters, sort and paging act on the rows the source returns, not inside the hierarchy, and nothing loads children on demand.
-- **Selection across pages needs rows in memory.** Over a provider or a queryable the selection holds the rows of the page on screen; "Select all N results" hands your server the request instead of the rows.
-- **The filtered summary needs a resolver over a provider.** For a provider or a queryable, `DataListSummaries.ResolveAsync` must give the filtered totals, otherwise the list totals the rows it loaded.
+- **A tree works on loaded top-level rows.** Children come with their parent item or load when it is expanded. Search, filters, sort and paging act on the rows the source returns, not inside the hierarchy.
+- **Selection across pages is an option over a provider.** Over a provider or a queryable the selection holds the rows of the page on screen, unless `SelectionScope` is `DataListSelectionScope.AcrossPages`; another search or filter then still unticks the rows it does not show. "Select all N results" hands your server the request instead of the rows.
+- **The filtered summary comes from your source over a provider.** For a provider or a queryable, `DataListResult.Summaries` or `DataListSummaries.ResolveAsync` must give the filtered totals, otherwise the cells stay empty (with a warning in Development).
 - **State is limited to the address.** Search, filters, sort, page and layout travel in the query string, so a very long filter is a very long URL. The one exception is a filter marked `WithPersist()`, whose last value the browser also keeps in `localStorage`; it comes back only once the page is interactive, never in a static render or a prerender.
-- **A column compiled from `Property` and the in-memory executor use expression trees.** `Klyroo.Table` does not declare `IsAotCompatible`; see [Platforms](platforms.md#nativeaot-and-trimming).
+- **A column over a path of its `Property` and the in-memory executor use expression trees.** `Klyroo.Table` does not declare `IsAotCompatible`; see [Platforms](platforms.md#nativeaot-and-trimming).
 - **Ten of the twelve message tables are unreviewed drafts.**
 - **No MAUI app or test in this repository runs the list.** The platforms are declared, not exercised here.
 
@@ -152,7 +152,7 @@ replaces another one, for example with a new `@key`, takes its keys over: that i
 
 **Where do filters come from?** From the schema. A field with a `Filter(...)` gets an editor of the kind you chose in the filter tags, the add filter menu and the filter panel; there is nothing else to declare.
 
-**How do I load the children of a tree row on demand?** You do not: `DataListTree<T>` takes the children from the rows you loaded.
+**How do I load the children of a tree row on demand?** Give the tree a `LoadChildrenAsync`: see [Load the children of a tree row when it is expanded](guides.md#load-the-children-of-a-tree-row-when-it-is-expanded).
 
 **Can the list sync with something other than the URL?** Turn `UrlSync` off and bind `State`: the list keeps the state itself and reports every change through `StateChanged`.
 

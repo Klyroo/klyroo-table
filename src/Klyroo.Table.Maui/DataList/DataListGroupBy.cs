@@ -108,7 +108,7 @@ public sealed class DataListGroupBy<TItem>
     // A null or blank value is the empty group; a string is trimmed.
     private object? ReadValue(TItem row, DataListSchema<TItem>? schema)
     {
-        object? value = _key is null ? schema!.FormatField(row, _field!, null, CultureInfo.InvariantCulture) : _key(row);
+        object? value = _key is null ? schema!.Rows.FormatField(row, _field!, null, CultureInfo.InvariantCulture) : _key(row);
         if (value is string s) return string.IsNullOrWhiteSpace(s) ? null : s.Trim();
         return value;
     }

@@ -293,8 +293,8 @@ public class KlyDataListGrid<TItem> : DataListPartBase<TItem>
         {
             View inner = SkeletonTemplate?.Invoke() ?? new VerticalStackLayout { Spacing = 6, Children = { TableBody.Bar(140, 20), TableBody.Bar(200), TableBody.Bar(160) } };
             var card = new Border { Content = inner, Padding = new Thickness(12) };
-            card.Apply(new TableSurface(KlyThemeColor.Transparent, KlyTheme.Border, 1, KlyTheme.Text));
-            card.SetRadius(KlyTheme.RadiusOf(1.5));
+            card.Apply(new TableSurface(KlyThemeColor.Transparent, KlyMauiTheme.Border, 1, KlyMauiTheme.Text));
+            card.SetRadius(KlyMauiTheme.RadiusOf(1.5));
             return (View)card;
         });
         var grid = Flow(cards, span);
@@ -336,9 +336,9 @@ public class KlyDataListGrid<TItem> : DataListPartBase<TItem>
             foreach (var (label, text) in fields)
             {
                 var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 8 };
-                var name = TableSupport.NewLabel(12, KlyTheme.TextMuted);
+                var name = TableSupport.NewLabel(12, KlyMauiTheme.TextMuted);
                 name.Text = label;
-                var value = TableSupport.NewLabel(14, KlyTheme.Text);
+                var value = TableSupport.NewLabel(14, KlyMauiTheme.Text);
                 value.Text = text;
                 value.HorizontalTextAlignment = TextAlignment.End;
                 value.LineBreakMode = LineBreakMode.TailTruncation;
@@ -349,8 +349,8 @@ public class KlyDataListGrid<TItem> : DataListPartBase<TItem>
             stack.Children.Add(list);
         }
         var card = new Border { Content = stack, Padding = new Thickness(12) };
-        card.Apply(new TableSurface(KlyThemeColor.Transparent, KlyTheme.Border, 1, KlyTheme.Text));
-        card.SetRadius(KlyTheme.RadiusOf(1.5));
+        card.Apply(new TableSurface(KlyThemeColor.Transparent, KlyMauiTheme.Border, 1, KlyMauiTheme.Text));
+        card.SetRadius(KlyMauiTheme.RadiusOf(1.5));
         return card;
     }
 

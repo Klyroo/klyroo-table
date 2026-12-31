@@ -24,14 +24,14 @@
         <div @ref="_root" class="@_slots["columnsPanel"]" data-slot="columns-panel" @attributes="AdditionalAttributes">
             @if (!Context.IsInteractive)
             {
-                <KlyButton Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size" Disabled="true"
+                <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size" Disabled="true"
                           Label="@(Label ?? ToolsMessages.Columns)" LeadingIcon="@RenderIcon("columns-3", "size-4")" data-slot="columns-trigger" />
             }
             else
             {
                 <KlyPopover Placement="KlyPlacement.BottomEnd" Ui="_popoverUi">
                     <ChildContent>
-                        <KlyButton Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size"
+                        <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size"
                                   Label="@(Label ?? ToolsMessages.Columns)" LeadingIcon="@RenderIcon("columns-3", "size-4")" data-slot="columns-trigger" />
                     </ChildContent>
                     <Content>
@@ -41,15 +41,15 @@
                                     <p class="@_slots["columnsTitle"]">@(Label ?? ToolsMessages.Columns)</p>
                                     <p class="@_slots["columnsCount"]" data-slot="columns-count">@string.Format(FormatCulture, ToolsMessages.ColumnsVisible, visibleCount, all.Count)</p>
                                 </div>
-                                <KlyButton Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs"
+                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs"
                                           Label="@ToolsMessages.ColumnsReset" Disabled="@(!Context.HasCustomColumnPreferences)"
                                           OnClick="@(() => Run(() => Context.ResetColumns(), "[data-slot=columns-reset]", "input[data-col-toggle]"))" data-slot="columns-reset" />
                             </div>
                             <div class="@_slots["columnsAll"]">
-                                <KlyButton Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@ToolsMessages.ColumnsShowAll"
+                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@ToolsMessages.ColumnsShowAll"
                                           Disabled="@(configurable.All(c => c.Visible))"
                                           OnClick="@(() => Run(() => Context.SetAllColumnsVisible(true), "[data-slot=columns-hide-all]", "input[data-col-toggle]"))" data-slot="columns-show-all" />
-                                <KlyButton Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@ToolsMessages.ColumnsHideAll"
+                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@ToolsMessages.ColumnsHideAll"
                                           Disabled="@(configurable.All(c => !c.Visible || lastVisible))"
                                           OnClick="@(() => Run(() => Context.SetAllColumnsVisible(false), "[data-slot=columns-show-all]", "input[data-col-toggle]"))" data-slot="columns-hide-all" />
                             </div>

@@ -117,6 +117,9 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     /// <summary>Replaces the field of this column in the filter row of the table. It gets the rule of the filter and the way to change it (<see cref="DataListFilterCellContext{TItem}.Apply"/>).</summary>
     [Parameter] public RenderFragment<DataListFilterCellContext<TItem>>? FilterTemplate { get; set; }
 
+    /// <summary>The list computes a value for this column (a <see cref="SummaryTemplate"/> alone draws its own).</summary>
+    internal bool ComputesSummary => Summary != DataListSummaryKind.None || HasCustomSummary;
+
     internal bool HasSummary => Summary != DataListSummaryKind.None || HasCustomSummary || SummaryTemplate is not null;
 
     /// <summary>The key of the column: <see cref="Key"/>, or what its kind derives it from.</summary>

@@ -7,7 +7,7 @@ internal static class TableBody
     public static BoxView ProgressLine()
     {
         var line = new BoxView { HeightRequest = 2, HorizontalOptions = LayoutOptions.Fill, IsVisible = false };
-        line.SetThemeColor(BoxView.ColorProperty, KlyTheme.Resolve(KlyColor.Primary).Text);
+        line.SetThemeColor(BoxView.ColorProperty, KlyMauiTheme.Resolve(KlyColor.Primary).Text);
         AutomationProperties.SetIsInAccessibleTree(line, false);
         return line;
     }
@@ -27,7 +27,7 @@ internal static class TableBody
     public static View Separator()
     {
         var line = new BoxView { HeightRequest = 1, HorizontalOptions = LayoutOptions.Fill };
-        line.SetThemeColor(BoxView.ColorProperty, KlyTheme.Border);
+        line.SetThemeColor(BoxView.ColorProperty, KlyMauiTheme.Border);
         AutomationProperties.SetIsInAccessibleTree(line, false);
         return line;
     }
@@ -42,7 +42,7 @@ internal static class TableBody
         if (context.IsFilteredFor(shown))
         {
             var onlySearch = shown.Filters.SequenceEqual(context.ResetState(shown).Filters);
-            var reset = new TableButton(onlySearch ? messages.ClearSearch : messages.ResetFilters, null, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
+            var reset = new TableButton(onlySearch ? messages.ClearSearch : messages.ResetFilters, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
             reset.Clicked += (_, _) => context.Reset();
             return new KlyDataListEmpty
             {
@@ -77,7 +77,7 @@ internal static class TableBody
             return ((string, string)[])[.. columns.Select(c => (c.ResolvedTitle, c.ReadText(item, schema, culture) ?? "")).Where(f => f.Item2.Length > 0 || true)];
         }
         if (schema is null) return [];
-        return ((string, string)[])[.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => (TableValues.Humanize(f.Key), schema.FormatField(item, f.Key, null, culture) ?? ""))];
+        return ((string, string)[])[.. schema.FieldInfos.Where(f => !f.IsCollection).Select(f => (TableValues.Humanize(f.Key), schema.Rows.FormatField(item, f.Key, null, culture) ?? ""))];
     }
 
     /// <summary>The check box of a row or a group, with its accessible name.</summary>

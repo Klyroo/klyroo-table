@@ -40,11 +40,11 @@ public class DataListSupportTests
     }
 
     [Theory]
-    [InlineData(ButtonVariant.Solid, 1)]
-    [InlineData(ButtonVariant.Outline, 1)]
-    [InlineData(ButtonVariant.Soft, 0)]
-    [InlineData(ButtonVariant.Ghost, 0)]
-    public void A_button_variant_draws_the_border_of_the_web_variant(ButtonVariant variant, double thickness)
+    [InlineData(KlyButtonVariant.Solid, 1)]
+    [InlineData(KlyButtonVariant.Outline, 1)]
+    [InlineData(KlyButtonVariant.Soft, 0)]
+    [InlineData(KlyButtonVariant.Ghost, 0)]
+    public void A_button_variant_draws_the_border_of_the_web_variant(KlyButtonVariant variant, double thickness)
     {
         Assert.Equal(thickness, new TableButton("x", null, variant).StrokeThickness);
     }
@@ -52,10 +52,10 @@ public class DataListSupportTests
     [Fact]
     public void The_theme_tables_match_the_ones_of_the_button()
     {
-        var set = KlyTheme.Resolve(KlyColor.Primary);
-        Assert.Equal(set.Fill, TableSurface.For(ButtonVariant.Solid, set).Background);
-        Assert.Equal(KlyThemeColor.Transparent, TableSurface.For(ButtonVariant.Outline, set).Background);
-        Assert.Equal(set.Fill.WithAlpha(0.10f), TableSurface.For(ButtonVariant.Soft, set).Background);
+        var set = KlyMauiTheme.Resolve(KlyColor.Primary);
+        Assert.Equal(set.Fill, TableSurface.For(KlyButtonVariant.Solid, set).Background);
+        Assert.Equal(KlyThemeColor.Transparent, TableSurface.For(KlyButtonVariant.Outline, set).Background);
+        Assert.Equal(set.Fill.WithAlpha(0.10f), TableSurface.For(KlyButtonVariant.Soft, set).Background);
     }
 
     [Fact]
@@ -180,6 +180,44 @@ public class DataListSupportTests
         Assert.Equal("Ann", column.ReadText(new Dept(new Lead("Ann")), null, System.Globalization.CultureInfo.InvariantCulture));
         Assert.True(column.CanExport(null));
         Assert.Equal("lead.name", column.EffectiveKey);
+    }
+
+    [Fact]
+    public void Two_columns_of_the_same_path_share_one_reader()
+    {
+        // A page that builds its columns again does not compile the same path again.
+        var first = ColumnReaders<Dept, string?>.For(d => d.Lead!.Name, ColumnReaders<Dept, string?>.NullCheck);
+        var second = ColumnReaders<Dept, string?>.For(d => d.Lead!.Name, ColumnReaders<Dept, string?>.NullCheck);
+        Assert.Same(first.Read, second.Read);
+        Assert.True(second.HasNull!(new Dept(null)));
+    }
+
+    [Fact]
+    public void A_column_reads_a_function_of_the_row()
+    {
+        var column = new KlyDataListColumn<Dept, int> { Value = d => d.Lead!.Name.Length, Key = "length", Format = "D2" };
+        Assert.Equal("03", column.ReadText(new Dept(new Lead("Ann")), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(column.ReadText(new Dept(null), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.True(column.CanExport(null));
+        Assert.True(column.DescribesField);
+        Assert.False(new KlyDataListColumn<Dept, int> { Value = _ => 1 }.DescribesField);
+        Assert.Contains("needs a Property or a Value", Assert.Throws<InvalidOperationException>(() => new KlyDataListColumn<Dept, int>().Validate()).Message);
+        Assert.Contains("not both", Assert.Throws<InvalidOperationException>(() => new KlyDataListColumn<Dept, string> { Value = _ => "", Property = d => d.Lead!.Name }.Validate()).Message);
+        Assert.Contains("has no Key", Assert.Throws<InvalidOperationException>(() => new KlyDataListColumn<Dept, int> { Value = _ => 1, Sortable = true }.Validate()).Message);
+    }
+
+    [Fact]
+    public async Task A_function_with_a_key_describes_a_sortable_field_of_a_list_without_a_schema()
+    {
+        var list = new KlyDataList<Person>
+        {
+            Items = TableHarness.People(),
+            Content = new KlyDataListTable<Person> { Columns = { new KlyDataListColumn<Person, decimal> { Key = "cost", Value = p => -p.Salary } } },
+        };
+        await list.LoadAsync();
+        list.Context.SetState(s => s with { Sort = [new DataListSort("cost", false)] });
+        await list.Context.WhenLoaded();
+        Assert.Equal("Alice Martin", list.Context.Rows[0].Name);
     }
 
     private sealed record Lead(string Name);

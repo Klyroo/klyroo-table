@@ -536,6 +536,7 @@ public sealed class DataListController<TItem> : IDisposable
                 NextCursor = page.NextCursor,
                 HasNextPage = page.HasNextPage,
                 Facets = previous.Facets ?? page.Facets,
+                Summaries = previous.Summaries ?? page.Summaries,
             };
             ResultVersion++;
             _pagesLoaded++;

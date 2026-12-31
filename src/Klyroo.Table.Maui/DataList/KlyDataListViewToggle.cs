@@ -41,7 +41,7 @@ public class KlyDataListViewToggle<TItem> : DataListPartBase<TItem>
         }
         var active = context.SummaryViewActive;
         var label = Text ?? Messages.SummaryView;
-        _button = new TableButton(ShowText ? label : null, Icon, active ? ButtonVariant.Soft : ButtonVariant.Outline, active ? KlyColor.Primary : KlyColor.Neutral, KlySize.Sm)
+        _button = new TableButton(ShowText ? label : null, Icon, active ? KlyButtonVariant.Soft : KlyButtonVariant.Outline, active ? KlyColor.Primary : KlyColor.Neutral, KlySize.Sm)
         {
             AccessibleName = label,
             AccessibleHint = active ? "selected" : null,

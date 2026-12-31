@@ -23,6 +23,6 @@ public sealed class DataListEmptyAction
     /// <summary>Button color (<see cref="KlyColor.Primary"/> by default).</summary>
     public KlyColor Color { get; init; } = KlyColor.Primary;
 
-    /// <summary>Button visual variant (<see cref="ButtonVariant.Solid"/> by default).</summary>
-    public ButtonVariant Variant { get; init; } = ButtonVariant.Solid;
+    /// <summary>Button visual variant (<see cref="KlyButtonVariant.Solid"/> by default).</summary>
+    public KlyButtonVariant Variant { get; init; } = KlyButtonVariant.Solid;
 }

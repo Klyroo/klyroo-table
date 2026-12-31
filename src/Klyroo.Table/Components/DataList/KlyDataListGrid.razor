@@ -198,7 +198,7 @@
         {
             builder.OpenComponent<KlyButton>(0);
             builder.AddAttribute(1, nameof(KlyButton.Label), label);
-            builder.AddAttribute(2, nameof(KlyButton.Variant), ButtonVariant.Outline);
+            builder.AddAttribute(2, nameof(KlyButton.Variant), KlyButtonVariant.Outline);
             builder.AddAttribute(3, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddAttribute(4, nameof(KlyButton.OnClick), EventCallback.Factory.Create<MouseEventArgs>(this, () =>
             {
@@ -212,7 +212,7 @@
         {
             builder.OpenComponent<KlyButton>(6);
             builder.AddAttribute(7, nameof(KlyButton.Label), label);
-            builder.AddAttribute(8, nameof(KlyButton.Variant), ButtonVariant.Outline);
+            builder.AddAttribute(8, nameof(KlyButton.Variant), KlyButtonVariant.Outline);
             builder.AddAttribute(9, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddAttribute(10, nameof(KlyButton.Href), href);
             builder.AddAttribute(11, "data-slot", "reset");
@@ -373,7 +373,7 @@
             {
                 @foreach (var field in schema.FieldInfos.Where(f => !f.IsCollection))
                 {
-                    var text = schema.FormatField(item, field.Key, null, FormatCulture);
+                    var text = schema.Rows.FormatField(item, field.Key, null, FormatCulture);
                     <div class="@_slots["gridCardField"]">
                         <dt class="@_slots["gridCardFieldLabel"]">@DataListText.Humanize(field.Key)</dt>
                         <dd class="@_slots["gridCardFieldValue"]">@text</dd>

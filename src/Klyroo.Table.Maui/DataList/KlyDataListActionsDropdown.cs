@@ -48,7 +48,7 @@ public class KlyDataListActionsDropdown<TItem> : DataListActionPartBase<TItem>
             _menu = null;
             return;
         }
-        _trigger = new TableButton(Text ?? Messages.ActionsMenu, Icon, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { IsBusy = visible.Any(IsRunning) };
+        _trigger = new TableButton(Text ?? Messages.ActionsMenu, Icon, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { IsBusy = visible.Any(IsRunning) };
         if (_menu is null)
         {
             _menu = new KlyDropdownMenu { Placement = KlyPlacement.BottomEnd };

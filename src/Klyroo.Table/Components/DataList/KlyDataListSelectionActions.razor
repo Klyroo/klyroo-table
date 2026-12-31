@@ -23,12 +23,12 @@
                 <span class="@_slots["selectionCount"]" aria-hidden="true" data-slot="selection-count">@text</span>
                 @if (Scope && !scopeAll && Context.CanSelectAllResults)
                 {
-                    <KlyButton Label="@string.Format(FormatCulture, ToolsMessages.SelectionSelectAllResults, Number(Context.MatchingCount!.Value))" Variant="ButtonVariant.Link" Size="KlySize.Sm"
+                    <KlyButton Label="@string.Format(FormatCulture, ToolsMessages.SelectionSelectAllResults, Number(Context.MatchingCount!.Value))" Variant="KlyButtonVariant.Link" Size="KlySize.Sm"
                               Class="@_slots["selectionScope"]" OnClick="@(() => Context.SetBulkScope(DataListActionScope.All))" data-slot="select-all-results" />
                 }
                 else if (Scope && scopeAll)
                 {
-                    <KlyButton Label="@string.Format(FormatCulture, ToolsMessages.SelectionOnlySelected, Number(count))" Variant="ButtonVariant.Link" Size="KlySize.Sm"
+                    <KlyButton Label="@string.Format(FormatCulture, ToolsMessages.SelectionOnlySelected, Number(count))" Variant="KlyButtonVariant.Link" Size="KlySize.Sm"
                               Class="@_slots["selectionScope"]" OnClick="@(() => Context.SetBulkScope(DataListActionScope.Selection))" data-slot="select-only-selected" />
                 }
                 <div class="@_slots["selectionGroup"]">
@@ -42,11 +42,11 @@
                     @if (overflow.Count > 0)
                     {
                         <KlyDropdownMenu Items="OverflowItems(overflow, describe)" OnSelect="OnOverflowSelect" Placement="KlyPlacement.TopEnd">
-                            <KlyButton Label="@ToolsMessages.ActionsMore" Variant="ButtonVariant.Soft" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                            <KlyButton Label="@ToolsMessages.ActionsMore" Variant="KlyButtonVariant.Soft" Color="KlyColor.Neutral" Size="KlySize.Sm"
                                       LeadingIcon="@RenderIcon("ellipsis", "size-4")" data-slot="actions-more" />
                         </KlyDropdownMenu>
                     }
-                    <KlyButton Label="@ToolsMessages.SelectionClear" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                    <KlyButton Label="@ToolsMessages.SelectionClear" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm"
                               LeadingIcon="@RenderIcon("x", "size-4")" OnClick="@(() => Context.ClearSelection())" data-slot="clear-selection" />
                 </div>
             </div>

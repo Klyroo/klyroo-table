@@ -202,10 +202,48 @@ A column comes in three kinds, and the list supplies the row type, so none of th
 ```
 
 - `KlyDataListColumn` takes a `Property` expression and infers the value type from it. The cell shows the value formatted with `Format`, `SummaryValue` returns the same type, and with no schema on the list these columns describe it (their key is the member path in camel case, and they sort unless you give `Sortable="false"`).
+- `KlyDataListColumn` also takes a `Value`, a plain function, in place of `Property` (see [Read a value with a function](#read-a-value-with-a-function)).
 - `KlyDataListFieldColumn` names a field of the schema by `Field`. It needs a schema and reads the text of the field through the schema, so the sort, the filter and the cell agree.
 - `KlyDataListTemplateColumn` renders a `Template`. Give it a `Key` that names a schema field and its header sorts by that field, and a CSV export and a summary read the field as well.
 
 All three share the parameters for the title, alignment, widths, pinning, visibility, the header menu, summaries and the CSS class. A custom `SummaryValue` that returns a number stays a number for the footer to format; any other type is shown as text with `SummaryFormat` or `Format`. A `Sum` or `Average` over text or dates is 0 or empty, because only numeric values add up. A `Count` is a number of rows and ignores the column `Format`; give `SummaryFormat` to format it.
+
+### Read a value with a function
+
+Goal: a column whose value is computed, or a page published ahead of time where expressions are better avoided.
+
+`Property` is an expression: it names the column, and a path longer than one property is compiled the first time a page shows it. `Value` is a function that the column calls as it is. A function has no name, so give the column a `Key` when it should sort, and a `SetValue` when it should be edited:
+
+```razor
+<KlyDataList Items="Lines" UrlSync="false" Label="Lines">
+    <KlyDataListTable EditMode="DataListEditMode.Cell">
+        <KlyDataListColumn Property="@(l => l.Product)" Title="Product" />
+        <KlyDataListColumn Key="total" Value="@(l => l.Quantity * l.Price)" Title="Total" Format="C2"
+                           Align="DataListAlign.End" Summary="DataListSummaryKind.Sum" />
+        <KlyDataListColumn Key="price" Value="@(l => l.Price)" SetValue="@((l, price) => l.Price = Math.Round(price, 2))"
+                           Title="Price" Format="C2" Editable="true" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    private sealed class Line
+    {
+        public string Product { get; init; } = "";
+        public int Quantity { get; init; }
+        public decimal Price { get; set; }
+    }
+
+    private readonly List<Line> Lines =
+    [
+        new() { Product = "Lamp", Quantity = 2, Price = 45m },
+        new() { Product = "Desk", Quantity = 1, Price = 320m },
+    ];
+}
+```
+
+- A column takes a `Property` or a `Value`, not both, and throws when it has neither.
+- Without a schema on the list, a `Value` column with a `Key` describes a sortable field, like a `Property` column. With a schema, the `Key` names one of its fields, and the header sorts by that field, not by the function.
+- `SetValue` also works beside a `Property`: it replaces the setter of the property, to round a number or to write a member that has no public setter.
 
 ## Filter rows and show counts
 
@@ -280,7 +318,7 @@ Set `FilterRow="true"` on the table. Each column whose key names a filter of the
 - **Server data.** A change sets the filter rule of the list, so a `Provider` or a `Queryable` receives it in its request like any other filter. A typed value replaces the URL instead of adding a history entry, and the list goes back to its first page.
 - **Columns choose.** `FilterRow="false"` on a column leaves its cell empty, and `FilterTemplate` draws a field of your own: its context has the `Rule` of the filter and `Apply(rule)` to change it.
 
-The row is interactive only (a static render has the filter tags and the panel), and the `filterRow`, `filterRowCell`, `filterRowField` and `filterRowClear` slots of `DataListUi` style it.
+The row is interactive only (a static render has the filter tags and the panel), and `DataListUi.FilterRow` styles it (`Ui="@(new DataListUi { FilterRow = new() { Cell = "py-1" } })"`).
 
 ### Place the filter parts yourself
 
@@ -314,7 +352,7 @@ Bind `State` to read or set the state from your code. A value you set is written
 
 <div class="flex gap-2">
     <KlyButton Label="Biggest first" OnClick="BiggestFirst" />
-    <KlyButton Label="Reset" Variant="ButtonVariant.Outline" OnClick="Reset" />
+    <KlyButton Label="Reset" Variant="KlyButtonVariant.Outline" OnClick="Reset" />
 </div>
 
 <KlyDataList TItem="Order" Schema="Schema" Items="Orders" @bind-State="_state" UrlKey="late" Label="Late orders" />
@@ -448,6 +486,23 @@ Selection needs a `RowKey` in the schema and an interactive render. A `KlyDataLi
 
 Three details are easy to miss. The list here reads its rows through a provider, so `RefreshOnSuccess` loads them again after the delete and the removed orders disappear. `c.TargetCount` is the number to show in a confirmation, because it is right for ticked rows and for every result, while `SelectedItems.Count` is not before the action runs. And when the source knows the total (`DataListResult.TotalCount`), the bar offers "Select all N results": the action then receives `Scope = DataListActionScope.All` and a `Request` that describes the whole query (search, filters, sort, no paging). A list over a provider or a queryable never holds those rows, so send that request to your server and apply it there with `schema.Apply(query, request)`.
 
+A list over a provider or a queryable unticks the rows that leave the page. Set `SelectionScope` to keep them, for example to pick orders on several pages and handle them together:
+
+```razor
+<KlyDataList TItem="Order" Schema="Schema" Provider="LoadAsync" Label="Orders"
+             SelectionScope="DataListSelectionScope.AcrossPages" @bind-SelectedKeys="_picked">
+    <KlyDataListSelectionActions TItem="Order" Actions="_bulk" />
+    <KlyDataListTable TItem="Order" />
+    <KlyDataListPagination TItem="Order" />
+</KlyDataList>
+
+@code {
+    private IReadOnlySet<string> _picked = new HashSet<string>();
+}
+```
+
+The ticked rows then stay through pages, sorts and refreshes of the same search and filters. Another search or filter keeps only the ticked rows among the first rows it returns, because the list cannot know which of the others still match. The list keeps each row as it was when it was last on screen, and it does not learn that a row was deleted on the server while its page was not shown: such a row stays ticked, so check the keys on your server. An action that deletes the ticked rows clears the selection itself (`ClearSelection`, as above). Keys you give in `SelectedKeys` for rows that are not loaded yet count as ticked, but their rows are not in `SelectedItems` before their page is shown.
+
 The two callbacks receive different contexts. A bulk action gets a `DataListActionContext<T>`: the ticked keys and rows, the scope and the request. A row action gets a `DataListRowActionContext<T>`: the row (`Item`), its key and place, and `Fail`, which reports a failure without throwing.
 
 The table places the row actions for you. In a template of your own, a card for example, place `KlyDataListRowActions` with the same actions:
@@ -560,7 +615,7 @@ While the drawer is open the action counts as running: its button shows a spinne
         </KlyFormField>
     </Body>
     <Footer>
-        <KlyButton Label="Cancel" Variant="ButtonVariant.Ghost" data-kly-close />
+        <KlyButton Label="Cancel" Variant="KlyButtonVariant.Ghost" data-kly-close />
         <KlyButton Label="Save" OnClick="SaveAsync" />
     </Footer>
 </KlyModal>
@@ -603,7 +658,7 @@ In both, `DataListContext<T>.UpdateRow` replaces the row in the loaded result by
 
 Goal: change a value where it is shown, as in a spreadsheet.
 
-Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyDataListColumn`) that can change. The value is written to the row when the `Property` of the column is a member with a setter; `OnCellCommit` is where you save it.
+Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyDataListColumn`) that can change. The value is written to the row when the `Property` of the column is a member with a setter, or with the `SetValue` of the column; `OnCellCommit` is where you save it.
 
 ```razor
 @page "/orders/edit-cells"
@@ -648,10 +703,10 @@ Set `EditMode` on the table and `Editable="true"` on the typed columns (`KlyData
 - **Keys.** The table becomes an ARIA grid (the keys of `KeyboardNavigation="Grid"`). On an editable cell Enter, F2 or a double click opens the editor and puts the focus in it. Enter commits and moves down, Tab and Shift+Tab commit and open the next or previous editable cell, Escape cancels, and moving the focus elsewhere on the page commits. The focus comes back to the cell when the editor closes.
 - **Editors by type.** A string gets a text field, a number a field read in the culture of the page, a `bool` a check box, a `DateOnly` or a `DateTime` a date picker, an enum a select of its names. Any other type, or another look, takes an `EditTemplate`: its context has `Value`, `ValueChanged`, `Error`, `CommitAsync()`, `Cancel()` and `Attributes` (id, accessible name, invalid state) to spread on your field.
 - **Checks.** `ValidateEdit` (synchronous) and `ValidateEditAsync` (a call to the server) return a message to refuse a value. A text a number field cannot read is refused with "Enter a valid value". `OnCellCommit` runs next and can refuse (`Error`) or drop (`Cancel`) the change. A refused value keeps the editor open, with the message under the field in a live region, tied to it by `aria-invalid` and `aria-describedby`.
-- **Rows that cannot be written.** A record, or a member with `init`, is not written: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
+- **Rows that cannot be written.** A record, or a member with `init`, is not written unless the column has a `SetValue`: `OnCellCommit` gets the new value and you replace the row, with `change.List.UpdateRow(change.Item with { ... })` for instance. `CanEdit` closes the cell of some rows, and cells that cannot be edited carry `aria-readonly="true"`.
 - **A whole row at once.** `EditMode="DataListEditMode.Row"` opens every editable cell of the row, with Save and Cancel buttons after the last one. Enter commits the row, Escape cancels it, Tab moves between its fields, and `OnRowCommit` receives the old and new values (`ChangedKeys` lists what changed) before they are written.
 
-Editing is interactive only: a static render shows the values. The `cellEditor`, `cellEditError` and `rowEditActions` slots of `DataListUi` style the editors.
+Editing is interactive only: a static render shows the values. `DataListUi.Editing` (`Editor`, `Error`, `RowActions`) styles the editors.
 
 ## Open, style and annotate rows
 
@@ -778,7 +833,7 @@ Goal: a button that downloads the list as a CSV file or an Excel workbook, exact
 
 The file has one column per visible column of the table, in the order the user sees them (pinned columns first and last, hidden ones left out, a column that only has a template skipped because it has no value), with the header of each. Values are formatted like the cells: the `Format` of the column and the culture of the page. A list with no declared columns exports the fields of its schema.
 
-The button offers the rows it can reach, in a menu when there are several: **this page**, the **selection** (offered while a row is ticked, and it includes rows ticked on other pages of a list in memory) and **all results** (every row the search and filters match, the same "all" that bulk actions get). A list over a provider or a queryable never holds those rows, so "all results" is offered only when you give `LoadAll`, a function that receives the request without paging and facets and returns the rows, usually by calling your server:
+The button offers the rows it can reach, in a menu when there are several: **this page**, the **selection** (offered while a row is ticked, and it includes the rows ticked on other pages when the list keeps them: rows in memory, or `SelectionScope="DataListSelectionScope.AcrossPages"`) and **all results** (every row the search and filters match, the same "all" that bulk actions get). A list over a provider or a queryable never holds those rows, so "all results" is offered only when you give `LoadAll`, a function that receives the request without paging and facets and returns the rows, usually by calling your server:
 
 ```razor
 <KlyDataListExport TItem="Order" LoadAll="LoadEveryOrderAsync" />
@@ -903,7 +958,57 @@ Groups are visual: filtering, sorting, paging and actions still work on the flat
 }
 ```
 
-`DataListSummaryScope.Page` totals the rows on screen, `Filtered` every row the search and filters match, and `Selection` the ticked rows. For rows in memory the filtered total is computed by the list; for a provider or a queryable, give `DataListSummaries.ResolveAsync` to ask your server, otherwise the filtered scope falls back to the loaded rows. A `KlyDataListColumn` can also take a `SummaryValue` function (it returns the type of the column), and any column a `SummaryTemplate`. `ResolveAsync` returns a `DataListSummaryValue` per column key, which converts from a number or a text: `new Dictionary<string, DataListSummaryValue> { ["total"] = 1234.5m, ["customer"] = "9 customers" }`. The function receives a `DataListSummaryResolveContext<T>`, whose `Request` describes every row the list matches and whose `CancellationToken` stops a total that a newer one replaces. Without a `Summaries` object, a single filtered row appears as soon as any column declares a summary.
+`DataListSummaryScope.Page` totals the rows on screen, `Filtered` every row the search and filters match, and `Selection` the ticked rows. For rows in memory the filtered total is computed by the list. A list over a provider or a queryable holds only a page, so your source gives the filtered totals, [with the page](#totals-from-your-server) or through `DataListSummaries.ResolveAsync`. Without them the cell stays empty, and a warning in the log of a server in Development names the columns: the total of a page never shows as the total of every row. A `KlyDataListColumn` can also take a `SummaryValue` function (it returns the type of the column), and any column a `SummaryTemplate`. `ResolveAsync` returns a `DataListSummaryValue` per column key, which converts from a number or a text: `new Dictionary<string, DataListSummaryValue> { ["total"] = 1234.5m, ["customer"] = "9 customers" }`. The function receives a `DataListSummaryResolveContext<T>`, whose `Request` describes every row the list matches and whose `CancellationToken` stops a total that a newer one replaces. Without a `Summaries` object, a single filtered row appears as soon as any column declares a summary.
+
+### Totals from your server
+
+Goal: show the total of every matching row under a page of rows, in one round trip.
+
+Return the totals with the page, in `DataListResult<T>.Summaries`: a `DataListSummaryEntry` per column key, made with `FromNumber` (shown with the `Format` of the column), `FromCount` (a number of rows) or `FromText` (shown as it is).
+
+```razor
+@page "/orders/totals"
+@rendermode InteractiveServer
+
+<KlyDataList TItem="Order" Schema="Schema" Provider="LoadAsync" Label="Orders">
+    <KlyDataListTable TItem="Order">
+        <KlyDataListFieldColumn TItem="Order" Field="customer" Title="Customer" />
+        <KlyDataListFieldColumn TItem="Order" Field="total" Title="Total" Format="C0" Align="DataListAlign.End" />
+    </KlyDataListTable>
+    <KlyDataListPagination TItem="Order" />
+</KlyDataList>
+
+@code {
+    private sealed record Order(int Id, string Customer, decimal Total);
+
+    private static readonly DataListSchema<Order> Schema = DataListSchema.For<Order>(s => s
+        .RowKey(o => o.Id)
+        .Field(o => o.Customer, f => f.Sortable().Filter(DataListFilter.Text()))
+        .Field(o => o.Total, f => f.Sortable()));
+
+    // Your database: 200 orders, shown page by page.
+    private static readonly Order[] Orders = [.. Enumerable.Range(1, 200).Select(i => new Order(i, $"Customer {i % 9}", i * 10m))];
+
+    private static ValueTask<DataListResult<Order>> LoadAsync(DataListRequest request, CancellationToken cancellationToken)
+    {
+        var page = Schema.ExecuteInMemory(Orders, request);
+        // The same search and filters without paging: with a database, a SumAsync over the filtered query.
+        var matching = Schema.ExecuteInMemory(Orders, request with { Paging = new DataListPaging.None() }).Items;
+        return ValueTask.FromResult(page with
+        {
+            Summaries = new Dictionary<string, DataListSummaryEntry>
+            {
+                ["customer"] = DataListSummaryEntry.FromText($"{matching.Select(o => o.Customer).Distinct().Count()} customers"),
+                ["total"] = DataListSummaryEntry.FromNumber(matching.Sum(o => o.Total)),
+            },
+        });
+    }
+}
+```
+
+The columns need no `Summary` here: a total for the key of a column is enough to draw the footer. Use `ResolveAsync` instead when the totals are slow and the rows should not wait for them; it wins over the totals of the result for the columns it returns. When "Load more" adds rows, the footer keeps the totals of the first result, so later pages need not compute them.
+
+### Group headers and trees of your own
 
 A layout of your own can reuse the header of a group, with its checkbox and its fold button. `KlyDataListGroupHeader` takes one of the `Groups()` of the list:
 
@@ -955,6 +1060,66 @@ For hierarchical rows, give the table a `DataListTree<T>` and load only the top-
 ```
 
 Search, filters, sort and paging apply to the top-level rows the source returns, and children travel with their parent; the list above turns paging off to show every root. `KlyDataList<TItem>.ExpandAll()`, `CollapseAll()` and `ResetExpansion()` control the expansion from code.
+
+### Load the children of a tree row when it is expanded
+
+Goal: a tree over a hierarchy that is too large to send with the page. Give the tree a `LoadChildrenAsync` in place of `Children`. The first time the user expands a row, the table calls it, shows a loading line under the row and keeps the children for the next time. When it throws, the table shows a message with a "Try again" button under that row, logs the error, and the rest of the list keeps working:
+
+```razor
+@page "/folders"
+@rendermode InteractiveServer
+@inject FolderStore Store
+
+<KlyDataList TItem="Folder" Schema="Schema" Provider="Store.RootsAsync" Label="Folders">
+    <KlyDataListTable TItem="Folder" Tree="_tree" RowActions="_actions">
+        <KlyDataListFieldColumn TItem="Folder" Field="name" Title="Name" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    // FolderStore is a service of your app: RootsAsync answers a DataListRequest, ChildrenAsync returns the subfolders of one folder.
+    public sealed record Folder(int Id, string Name, int SubfolderCount);
+
+    private DataListTree<Folder> _tree = default!;
+    private IReadOnlyList<DataListRowAction<Folder>> _actions = [];
+
+    private static readonly DataListSchema<Folder> Schema = DataListSchema.For<Folder>(s => s
+        .RowKey(f => f.Id)
+        .RowLabel(f => f.Name)
+        .Field(f => f.Name, f => f.Sortable()));
+
+    protected override void OnInitialized()
+    {
+        _tree = new()
+        {
+            // A folder without subfolders shows no chevron.
+            HasChildren = f => f.SubfolderCount > 0,
+            LoadChildrenAsync = (folder, cancellationToken) => Store.ChildrenAsync(folder.Id, cancellationToken),
+        };
+        _actions =
+        [
+            new DataListRowAction<Folder>
+            {
+                Key = "add",
+                Label = "Add a subfolder",
+                OnExecute = async context =>
+                {
+                    await Store.AddAsync(context.Item.Id, context.CancellationToken);
+                    await context.List.ReloadChildrenAsync(context.Key);
+                },
+            },
+        ];
+    }
+}
+```
+
+- The schema needs a `RowKey`: the loaded children are kept by the key of their row. The keys are unique over the whole tree, not per parent.
+- `HasChildren` is optional. Without it every row whose children are not loaded has a chevron, and one that turns out to have none says so.
+- `ReloadChildrenAsync(key)`, on the list and on `DataListContext<T>`, loads the children of one row again and keeps the old ones on screen meanwhile. `IsLoadingChildren(key)` and `ChildrenError(key)` on the context tell the state of a row.
+- A refresh of the list loads the children of the expanded rows again. New `Items` or a new `Queryable` drop the loaded children. The token is cancelled when the row leaves the list or the user leaves the page.
+- "Expand all", `DefaultExpanded` and `DefaultExpandedDepth` only expand rows whose children are loaded. Otherwise one press could load the whole hierarchy, a request per row.
+- Give `Children` as well when some rows arrive with their children: return them there, and `null` for a row whose children are still to load.
+- Children load on an interactive page only. A static render shows the chevrons disabled.
 
 ## Page by cursor and virtualize a long table
 
@@ -1041,6 +1206,58 @@ A pinned column sticks from the `sm` breakpoint up and needs a width (150 px whe
 
 To build a panel of your own, read `DataListContext<T>.ColumnStates`: one `DataListColumnState` per column, with its title, visibility, pin and width. `SetColumnVisible`, `MoveColumn`, `SetColumnPinned`, `SetColumnWidth` and `ResetColumns` change them, and the list saves the result like a change made in its own panel.
 
+### Save the preferences with the account of the user
+
+Goal: the columns a user chose follow them to another browser. Implement `IDataListPreferencesStore`, register it, and every list with a `PreferencesKey` uses it in place of the cookie:
+
+```csharp
+using System.Security.Claims;
+using System.Text.Json;
+using Klyroo.Table;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
+
+// builder.Services.AddScoped<IDataListPreferencesStore, AccountPreferencesStore>();
+public sealed class AccountPreferencesStore(IDbContextFactory<AppDbContext> contexts, AuthenticationStateProvider authentication) : IDataListPreferencesStore
+{
+    public async ValueTask<DataListPreferences?> LoadAsync(string key, CancellationToken cancellationToken)
+    {
+        if (await UserIdAsync() is not { } user) return null;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var row = await db.ListPreferences.FindAsync([user, key], cancellationToken);
+        return row is null ? null : JsonSerializer.Deserialize<DataListPreferences>(row.Json);
+    }
+
+    public async ValueTask SaveAsync(string key, DataListPreferences preferences, CancellationToken cancellationToken)
+    {
+        if (await UserIdAsync() is not { } user) return;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var row = await db.ListPreferences.FindAsync([user, key], cancellationToken);
+        if (preferences.IsEmpty)
+        {
+            // The user went back to the defaults.
+            if (row is not null) db.Remove(row);
+        }
+        else
+        {
+            if (row is null) db.Add(row = new ListPreference { UserId = user, ListKey = key });
+            row.Json = JsonSerializer.Serialize(preferences);
+        }
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<string?> UserIdAsync() =>
+        (await authentication.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+```
+
+- `DataListPreferences` holds the order, visibility, pins and widths of the columns, the compact view of a `RowSummary` and the folded groups: what the user changed, not the defaults of the page. Search, filters, sort, page and layout stay in the address.
+- The list asks the store once, before it loads its rows, so keep `LoadAsync` fast. A prerender asks it and hands the answer to the interactive render.
+- It saves half a second after the last change, one save at a time and always the latest state. Leaving the page saves at once what was waiting.
+- A store that throws is logged and the list goes on. When the load failed, the list loads again before it saves, so an outage does not erase what the store has.
+- For one list only, pass an instance: `<KlyDataList PreferencesKey="orders" PreferencesStore="_store" ... />`. It wins over the registered one.
+- In a WebAssembly app the store runs in the browser: register one that calls your API in the client project, and the one above in the server project for the prerender.
+
 ## Write a part of your own
 
 Goal: a control the package does not have, placed inside a list and always in step with it.
@@ -1052,7 +1269,7 @@ Derive from `DataListPartBase<TItem>`. It gives the component the `Context` of t
 @inherits DataListPartBase<Order>
 
 <KlyButton Label="@($"Over 1,000 ({Context.Rows.Count(o => o.Total > 1000m)} on this page)")"
-           Variant="ButtonVariant.Outline" OnClick="Apply" />
+           Variant="KlyButtonVariant.Outline" OnClick="Apply" />
 
 @code {
     private void Apply() => Context.SetState(state => state with
@@ -1120,7 +1337,7 @@ Place the columns in a `KlyDataListColumnGroup`. Groups nest: each level is one 
 
 - **The header is a real table header.** A group cell spans its columns (`colspan`, `scope="colgroup"`), a column with fewer levels of groups spans the rows below its last group (`rowspan`), and each body cell lists its group cells and its column cell in its `headers` attribute, so a screen reader reads "Amounts, Tax, Rate, 20 %". `KeyboardNavigation="Grid"` moves through the header by the columns you see, and a virtualized table counts the header rows in `aria-rowcount`.
 - **The columns stay columns.** They sort, hide, move, pin and resize one by one. When a move, a pin or a hidden column splits a group, the group cell is drawn over each run of adjacent columns.
-- **Styling.** `Class` and `Align` (centered by default) style one group, `HeaderTemplate` replaces its text, and the `ThGroup` slot of `DataListUi` styles every group cell.
+- **Styling.** `Class` and `Align` (centered by default) style one group, `HeaderTemplate` replaces its text, and `DataListUi.Header.GroupCell` styles every group cell.
 - **Export.** In an `.xlsx` export each level of groups is a header row with merged cells. A CSV file keeps one header row of column titles.
 
 A table without groups renders exactly as before: one header row, no ids and no `headers` attributes.
@@ -1149,11 +1366,11 @@ Messages and themes become read-only the first time a component resolves them, s
 
 Each table of texts is a `KlyToolsMessages`, and `KlyToolsLocales` holds the built-in ones, so a test can check a text without copying it: `Assert.Contains(KlyToolsLocales.Fr.ClearFilters, cut.Markup)`.
 
-For one list, `Ui` overrides the classes of any slot, merged with the theme classes:
+For one list, `Ui` adds classes to any slot, merged with the theme classes. `Root` is the outer element; the other slots are grouped by area:
 
 ```razor
 <KlyDataList TItem="Order" Schema="Schema" Items="Orders" Density="DataListDensity.Compact"
-             Ui="@(new DataListUi { Root = "gap-6", ResultCount = "font-medium" })" />
+             Ui="@(new DataListUi { Root = "gap-6", Toolbar = new() { ResultCount = "font-medium" }, Table = new() { Cell = "py-1" } })" />
 
 @code {
     private sealed record Order(int Id, string Customer);
@@ -1165,6 +1382,50 @@ For one list, `Ui` overrides the classes of any slot, merged with the theme clas
     private static readonly Order[] Orders = [new(1, "Acme")];
 }
 ```
+
+| Property of `DataListUi` | Type | What it styles |
+|---|---|---|
+| `Toolbar` | `DataListToolbarUi` | search, result count, refresh, export, layout switch, view toggle, bulk actions menu |
+| `Table` | `DataListTableUi` | the table, its rows and cells, the empty state, the placeholders, the progress line |
+| `Header` | `DataListHeaderUi` | header cells, sort buttons, column menus, resize handles, column groups |
+| `FilterRow` | `DataListFilterRowUi` | the filter fields under the header |
+| `Footer` | `DataListFooterUi` | the summary rows at the foot of the table |
+| `Groups` | `DataListGroupsUi` | the headers of the row groups |
+| `Tree` | `DataListTreeUi` | rails, chevrons, and the loading and error lines of a tree |
+| `Detail` | `DataListDetailUi` | detail rows and their buttons |
+| `Editing` | `DataListEditingUi` | cell editors and their messages |
+| `Grid` | `DataListGridUi` | the cards |
+| `RowSummary` | `DataListRowSummaryUi` | the compact rows of a `RowSummary` |
+| `Pagination` | `DataListPaginationUi` | pagination and page size |
+| `InfiniteLoader` | `DataListInfiniteLoaderUi` | the loader of a list that pages by cursor |
+| `Filters` | `DataListFiltersUi` | filter tags, the add filter menu, the popover of an editor |
+| `FilterEditor` | `DataListFilterEditorUi` | the fields and options of a filter editor |
+| `FilterPanel` | `DataListFilterPanelUi` | the filter panel |
+| `Selection` | `DataListSelectionUi` | the checkbox column and the selection bar |
+| `RowActions` | `DataListRowActionsUi` | the buttons and menu of a row |
+| `Sheet` | `DataListSheetUi` | the row actions sheet of a phone |
+| `Columns` | `DataListColumnsUi` | the columns panel |
+| `Sort` | `DataListSortUi` | the sort menu |
+
+A part takes its own `Ui` too, for what it draws itself. An area is a record, so a set you use in several places can be a field, and `with` changes one class of it:
+
+```csharp
+public static class ListStyles
+{
+    public static readonly DataListTableUi DenseTable = new() { Cell = "py-1", Row = "hover:bg-transparent" };
+
+    public static readonly DataListUi Dense = new()
+    {
+        Table = DenseTable,
+        Header = new DataListHeaderUi { Cell = "py-1", SortIconActive = "text-(--klyroo-primary-text)" },
+        Pagination = new DataListPaginationUi { Root = "text-xs" },
+    };
+
+    public static readonly DataListUi DenseWithRails = Dense with { Tree = new DataListTreeUi { Toggle = "size-5" } };
+}
+```
+
+For every list of the app, the theme of `AddKlyrooTable` (`table.DataList.Slot("tableRoot", ...)`, above) uses the names of the slots, which do not follow these areas.
 
 ## Test your lists
 

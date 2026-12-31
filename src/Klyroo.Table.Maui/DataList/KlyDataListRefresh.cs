@@ -9,7 +9,7 @@ public class KlyDataListRefresh<TItem> : DataListPartBase<TItem>
     /// <summary>Creates a refresh button.</summary>
     public KlyDataListRefresh()
     {
-        _button = new TableButton(null, "refresh-cw", ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm);
+        _button = new TableButton(null, "refresh-cw", KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm);
         _button.Clicked += (_, _) =>
         {
             if (Context is { } context) _ = context.RefreshAsync();

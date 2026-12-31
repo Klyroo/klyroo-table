@@ -214,7 +214,7 @@ The table of the list: KlyDataListColumnBase`1 children define the columns, and 
 | `RowHref` | `Func<TItem, string>` |  | The address a row leads to. A row whose address is not empty gets a link that covers the row (an empty link named "Open {row label}", stretched over the row with CSS), so the whole row opens the page, the link is reachable with Tab and activated with Enter, and it works in a static render. Links, buttons, boxes and fields inside the row stay on top and keep their own clicks. A row with a link covers its text: the text of such a row cannot be selected with the mouse. Rows with an address are not activated through OnRowClick (the link is), except that OnRowClick is also raised when the link is clicked with the pointer or Enter. The address is written as given: do not pass text a user typed without checking its scheme. The link goes in the first column that is not pinned, and a pinned cell that floats above it (from sm up, after the link) does not take the row click. |
 | `RowSummary` | `DataListRowSummary<TItem>` |  | Optional compact summary-row presentation (leading tile, title, status, details joined with · , selection checkbox and row actions), active automatically below the md breakpoint when AutoPhone is true , when DefaultActive is true , or when toggled with KlyDataListViewToggle`1 . |
 | `ShowProgressLine` | `bool` | `true` | Draws a subtle top progress indicator while the rows on screen are being refreshed or replaced ( true by default). |
-| `Summaries` | `DataListSummaries<TItem>` |  | Optional footer summary ( &lt;tfoot> ) configuration: target DataListSummaryScope (s) ( Filtered , Page , Selection ), custom row label, and optional ResolveAsync delegate for remote or asynchronous totals. When null , a single Filtered summary row is still rendered automatically whenever any column declares a summary. |
+| `Summaries` | `DataListSummaries<TItem>` |  | Optional footer summary ( &lt;tfoot> ) configuration: target DataListSummaryScope (s) ( Filtered , Page , Selection ), custom row label, and optional ResolveAsync delegate for remote or asynchronous totals. A provider can also return the totals of the filtered rows with its page ( Summaries ). When null , a single Filtered summary row is still rendered automatically whenever any column declares a summary. |
 | `Tree` | `DataListTree<TItem>` |  | Optional hierarchical tree configuration: expands and collapses nested child rows with a chevron button (click, Enter/Space, or ArrowRight/ArrowLeft) and visual tree rail connectors. Disables RowSummary and GroupBy when set. |
 | `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
 | `Virtualize` | `bool` | `false` | Renders only the rows around the scroll viewport with Blazor's Virtualize , using tr spacers, a sticky header and fixed single-line row heights matching DataListDensity (36 px compact, 44 px default, 60 px comfortable). Meant for None and Cursor lists with many loaded rows. Interactive only: static renders and prerenders draw regular rows without virtualization. |
@@ -238,214 +238,243 @@ The table of the list: KlyDataListColumnBase`1 children define the columns, and 
 
 #### Ui slots
 
-`Ui` takes a `DataListUi` with one class string per slot, merged after the theme.
+`Ui` takes a `DataListUi` with one class string per slot, merged after the theme. A name with a dot is a slot of a group: `new DataListUi { Toolbar = new() { Root = "..." } }`.
 
 | Slot | Styles |
 | :--- | :--- |
-| `Root` | The outer element of the list. Classes given here are merged with the theme classes of the slot. |
-| `Toolbar` | The row that holds the search field, the result count and the refresh button in the default layout. Classes given here are merged with the theme classes of the slot. |
-| `Search` | The search form of KlyDataListSearch`1 . Classes given here are merged with the theme classes of the slot. |
-| `SearchField` | The wrapper around the search input and its clear button. Classes given here are merged with the theme classes of the slot. |
-| `SearchInput` | The search input. Classes given here are merged with the theme classes of the slot. |
-| `SearchClear` | The button that clears the search text. Classes given here are merged with the theme classes of the slot. |
-| `SearchClearIcon` | The icon of the clear button of the search field. Classes given here are merged with the theme classes of the slot. |
-| `SearchSubmit` | The submit button of the search form, shown in a statically rendered list. Classes given here are merged with the theme classes of the slot. |
-| `ResultCount` | The text that gives the number of results. Classes given here are merged with the theme classes of the slot. |
-| `Refresh` | The refresh button of KlyDataListRefresh`1 . Classes given here are merged with the theme classes of the slot. |
-| `RefreshIcon` | The icon of the refresh button. Classes given here are merged with the theme classes of the slot. |
-| `TableRoot` | The scrolling region around the table. Classes given here are merged with the theme classes of the slot. |
-| `Table` | The table element. Classes given here are merged with the theme classes of the slot. |
-| `Caption` | The visually hidden caption of the table. Classes given here are merged with the theme classes of the slot. |
-| `Thead` | The table header section. Classes given here are merged with the theme classes of the slot. |
-| `Tr` | A table row. Classes given here are merged with the theme classes of the slot. |
-| `Th` | A header cell. Classes given here are merged with the theme classes of the slot. |
-| `SortButton` | The button of a header cell that sorts by its column. Classes given here are merged with the theme classes of the slot. |
-| `SortIcon` | The sort direction icon of a header cell. Classes given here are merged with the theme classes of the slot. |
-| `Tbody` | The table body. Classes given here are merged with the theme classes of the slot. |
-| `Td` | A body cell. Classes given here are merged with the theme classes of the slot. |
-| `Empty` | The cell that holds the empty state of the table. Classes given here are merged with the theme classes of the slot. |
-| `Skeleton` | A placeholder bar shown in a cell while the first rows load. Classes given here are merged with the theme classes of the slot. |
-| `Pagination` | The container of KlyDataListPagination`1 . Classes given here are merged with the theme classes of the slot. |
-| `PageSize` | The page size picker with its label. Classes given here are merged with the theme classes of the slot. |
-| `PageSizeLabel` | The label of the page size picker. Classes given here are merged with the theme classes of the slot. |
-| `PageSizeSelect` | The select of the page size picker. Classes given here are merged with the theme classes of the slot. |
-| `PageSizeForm` | The form around the page size picker in a statically rendered list. Classes given here are merged with the theme classes of the slot. |
-| `Error` | The error state shown when a load failed. Classes given here are merged with the theme classes of the slot. |
-| `Filters` | The container of the filter tags and of the add and clear buttons. Classes given here are merged with the theme classes of the slot. |
-| `FilterTags` | The list of filter tags. Classes given here are merged with the theme classes of the slot. |
-| `FilterTag` | One filter tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagButton` | The button of a filter tag that opens its editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagLabel` | The name of the filter inside a tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagOperator` | The operator text inside a tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagValue` | The value text inside a tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagRemove` | The button that removes a filter from its tag. Classes given here are merged with the theme classes of the slot. |
-| `FilterTagRemoveIcon` | The icon of the remove button of a tag. Classes given here are merged with the theme classes of the slot. |
-| `AddFilter` | The add filter button of KlyDataListAddFilter`1 . Classes given here are merged with the theme classes of the slot. |
-| `ClearFilters` | The clear filters button of KlyDataListClearFilters`1 . Classes given here are merged with the theme classes of the slot. |
-| `FilterPopover` | The popover that holds a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterEditor` | The root of KlyDataListFilterEditor`1 . Classes given here are merged with the theme classes of the slot. |
-| `FilterEditorTitle` | The name of the filter above its editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterField` | A labelled field inside a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterFieldLabel` | The label of a field inside a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOperator` | The operator select of a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterInput` | The value input of a filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptions` | The list of options of an option filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOption` | One option of an option filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptionLink` | The link of an option in a statically rendered editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptionCount` | The count shown next to an option when its filter has facets. Classes given here are merged with the theme classes of the slot. |
-| `FilterOptionCheck` | The checkbox of an option. Classes given here are merged with the theme classes of the slot. |
-| `FilterEmpty` | The text shown when an option filter has no options. Classes given here are merged with the theme classes of the slot. |
-| `FilterActions` | The row of Apply, Cancel and Reset buttons of an editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterChoices` | The group of operator choices of an editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterMenu` | The menu that lists the filters in KlyDataListAddFilter`1 . Classes given here are merged with the theme classes of the slot. |
-| `FilterMenuItem` | One entry of the add filter menu. Classes given here are merged with the theme classes of the slot. |
-| `FilterMenuHeader` | The header of the add filter menu. Classes given here are merged with the theme classes of the slot. |
-| `FilterBack` | The button that goes back from an editor to the add filter menu. Classes given here are merged with the theme classes of the slot. |
-| `FilterSection` | A section of an editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterRange` | The container of the inputs of a range filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterRangeSlider` | The slider of a number range filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterPresets` | The group of preset buttons of a date filter editor. Classes given here are merged with the theme classes of the slot. |
-| `FilterHint` | The line that reads back the range of a filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterPopoverWide` | Added to the popover of an editor that needs more room. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanel` | The root of KlyDataListFilterPanel`1 . Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelHeader` | The header of the filter panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelTitle` | The title of the filter panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelCount` | The count of active filters in the header of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelDescription` | The line under the title of the filter panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelSection` | One collapsible section of the filter panel, one per filter. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelTrigger` | The button that opens or closes a section of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelContent` | The content of a section of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelEditor` | The editor inside a section of the panel. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelFooter` | The footer of the panel that holds the Apply and Reset buttons. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelEmpty` | The text shown when the schema has no filters. Classes given here are merged with the theme classes of the slot. |
-| `FilterNativeInput` | A native input of the statically rendered filter forms. Classes given here are merged with the theme classes of the slot. |
-| `FilterNativeLabel` | The label of a native input of the statically rendered filter forms. Classes given here are merged with the theme classes of the slot. |
-| `FilterPanelResults` | The live region that announces the number of results. Classes given here are merged with the theme classes of the slot. |
-| `SelectCell` | The cell of the selection checkbox column, header and body. Classes given here are merged with the theme classes of the slot. |
-| `RowSelected` | Added to a row while it is ticked. Classes given here are merged with the theme classes of the slot. |
-| `SelectionActions` | The root of KlyDataListSelectionActions`1 . Classes given here are merged with the theme classes of the slot. |
-| `SelectionBar` | The bar that shows the selection count and the bulk actions. Classes given here are merged with the theme classes of the slot. |
-| `SelectionCount` | The text that gives the number of selected rows. Classes given here are merged with the theme classes of the slot. |
-| `SelectionLive` | The live region that announces the selection to assistive technologies. Classes given here are merged with the theme classes of the slot. |
-| `SelectionScope` | The buttons that switch between the ticked rows and every result. Classes given here are merged with the theme classes of the slot. |
-| `SelectionGroup` | The group of action buttons in the selection bar. Classes given here are merged with the theme classes of the slot. |
-| `ActionsDropdown` | The trigger button of KlyDataListActionsDropdown`1 . Classes given here are merged with the theme classes of the slot. |
-| `RowActionsCell` | The cell of the row actions column, header and body. Classes given here are merged with the theme classes of the slot. |
-| `RowActions` | The root of KlyDataListRowActions`1 . Classes given here are merged with the theme classes of the slot. |
-| `RowActionsInline` | The inline buttons of the row actions. Classes given here are merged with the theme classes of the slot. |
-| `RowActionsMenu` | The menu of the row actions that do not fit inline. Classes given here are merged with the theme classes of the slot. |
-| `RowActionsPhone` | The single button that opens the row actions sheet on a phone. Classes given here are merged with the theme classes of the slot. |
-| `SheetList` | The list of actions inside the phone sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetDivider` | The divider between groups of actions in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetEntry` | One entry of the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetHeading` | The heading of a submenu in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetItem` | The button or link of an action in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetReason` | The text that says why an action is disabled, in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `SheetIcon` | The icon of an action in the sheet. Classes given here are merged with the theme classes of the slot. |
-| `InfiniteLoader` | The root of KlyDataListInfiniteLoader`1 . Classes given here are merged with the theme classes of the slot. |
-| `LoadMoreError` | The block shown when loading the next page failed. Classes given here are merged with the theme classes of the slot. |
-| `LoadMoreErrorText` | The message inside that block. Classes given here are merged with the theme classes of the slot. |
-| `CursorReset` | The button that goes back to the first rows when a cursor in the address matches nothing. Classes given here are merged with the theme classes of the slot. |
-| `CursorPrevious` | The button that shows the page before the rows on screen, in a list with BackwardPaging . Classes given here are merged with the theme classes of the slot. |
-| `InfiniteEnd` | The text shown after the last page has loaded. Classes given here are merged with the theme classes of the slot. |
-| `InfiniteStatus` | The live region of the Load more button. Classes given here are merged with the theme classes of the slot. |
-| `FilterRow` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . Classes given here are merged with the theme classes of the slot. |
-| `FilterRowCell` | A cell of the filter row, added to the classes of th . Classes given here are merged with the theme classes of the slot. |
-| `FilterRowField` | The field and the clear button of a cell of the filter row. Classes given here are merged with the theme classes of the slot. |
-| `FilterRowClear` | The button that takes the filter of a column off in the filter row. Classes given here are merged with the theme classes of the slot. |
-| `FilterRowClearIcon` | The icon of the clear button of the filter row. Classes given here are merged with the theme classes of the slot. |
-| `CellEditor` | The editor of a cell being edited ( EditMode ) and its message. Classes given here are merged with the theme classes of the slot. |
-| `CellEditError` | The message of a refused value under a cell editor. Classes given here are merged with the theme classes of the slot. |
-| `RowEditActions` | The Save and Cancel buttons of a row being edited ( Row ). Classes given here are merged with the theme classes of the slot. |
-| `ThGroup` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . Classes given here are merged with the theme classes of the slot. |
-| `ThPinnedStart` | Added to a header cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
-| `ThPinnedEnd` | Added to a header cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
-| `TdPinnedStart` | Added to a body cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
-| `TdPinnedEnd` | Added to a body cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
-| `ColResize` | The resize handle at the end edge of a header cell. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsPanel` | The root of KlyDataListColumnPanel`1 . Classes given here are merged with the theme classes of the slot. |
-| `ColumnsPopover` | The popover of the columns panel. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsContent` | The content of the columns popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsHeader` | The header of the columns popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsTitle` | The title of the columns popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsCount` | The count of visible columns in the header of the popover. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsList` | The list of columns. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsItem` | One column of the list. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsLabel` | The label of a column, with its checkbox. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsActions` | The pin and move controls of a column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsIconBtn` | An icon button of the panel. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsIconBtnActive` | Added to an icon button that is on, such as a pinned column. Classes given here are merged with the theme classes of the slot. |
-| `ColSized` | Added to the cells of a column that has a fixed width. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsAll` | The row with the show all and reset buttons. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsHint` | The hint that says one column must stay visible. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsGrip` | The drag grip of a column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsLive` | The live region that announces column changes. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsPinGroup` | The group of pin buttons of a column. Classes given here are merged with the theme classes of the slot. |
-| `ColumnsSearch` | The search field of the panel. Classes given here are merged with the theme classes of the slot. |
-| `SortMenu` | The trigger button of KlyDataListSortMenu`1 . Classes given here are merged with the theme classes of the slot. |
-| `SortMenuPopover` | The popover of the sort menu. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuContent` | The content of the sort popover. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuHeader` | The header of the sort popover. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuTitle` | The title of the sort popover. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuDirections` | The group of the ascending and descending buttons. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuDirection` | One direction button. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuList` | The list of sortable fields. Classes given here are merged with the theme classes of the slot. |
-| `SortMenuItem` | One sortable field of the list. Classes given here are merged with the theme classes of the slot. |
-| `LayoutSwitch` | The root of KlyDataListLayoutSwitch`1 . Classes given here are merged with the theme classes of the slot. |
-| `LayoutOption` | One button of the layout switch. Classes given here are merged with the theme classes of the slot. |
-| `GridRoot` | The root of KlyDataListGrid`1 . Classes given here are merged with the theme classes of the slot. |
-| `GridHeader` | The header row of the grid that holds the select all box. Classes given here are merged with the theme classes of the slot. |
-| `Grid` | The container of the cards. Classes given here are merged with the theme classes of the slot. |
-| `GridCard` | One card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardTop` | The top of a card: selection box and row actions. Classes given here are merged with the theme classes of the slot. |
-| `GridCardBody` | The body of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardFields` | The list of fields of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardField` | One field of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardFieldLabel` | The label of a field of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridCardFieldValue` | The value of a field of a card. Classes given here are merged with the theme classes of the slot. |
-| `GridEmpty` | The container of the empty state of the grid. Classes given here are merged with the theme classes of the slot. |
-| `ViewToggle` | The button of KlyDataListViewToggle`1 . Classes given here are merged with the theme classes of the slot. |
-| `SummaryHeader` | The header of the summary row list that holds the select all box. Classes given here are merged with the theme classes of the slot. |
-| `SummaryList` | The list of summary rows. Classes given here are merged with the theme classes of the slot. |
-| `SummaryRow` | One summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryLeading` | The leading content of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryBody` | The text block of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryTitle` | The title of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryTitleLink` | The title of a summary row when it is a link. Classes given here are merged with the theme classes of the slot. |
-| `SummaryTitleButton` | The title of a summary row when it is a button. Classes given here are merged with the theme classes of the slot. |
-| `SummaryMeta` | The second line of a summary row: status and details. Classes given here are merged with the theme classes of the slot. |
-| `SummaryStatus` | The status content of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryDetails` | The details text of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryActions` | The row actions of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `GroupRow` | The group header row of the table. Classes given here are merged with the theme classes of the slot. |
-| `GroupCell` | The cell of a group header row. Classes given here are merged with the theme classes of the slot. |
-| `SummaryGroupRow` | The group header in the summary row list. Classes given here are merged with the theme classes of the slot. |
-| `GridGroup` | The container of one group of cards. Classes given here are merged with the theme classes of the slot. |
-| `GridGroupHeader` | The header of one group of cards. Classes given here are merged with the theme classes of the slot. |
-| `GroupHeader` | The root of KlyDataListGroupHeader`1 . Classes given here are merged with the theme classes of the slot. |
-| `GroupToggle` | The fold button of a group header. Classes given here are merged with the theme classes of the slot. |
-| `GroupChevron` | The chevron of the fold button. Classes given here are merged with the theme classes of the slot. |
-| `GroupChevronExpanded` | Added to the chevron while the group is open. Classes given here are merged with the theme classes of the slot. |
-| `GroupLabel` | The label of a group. Classes given here are merged with the theme classes of the slot. |
-| `GroupSummary` | The summary badge beside the label of a group. Classes given here are merged with the theme classes of the slot. |
-| `TreeCell` | The cell that holds the tree rails, the toggle and the content. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailBlank` | A rail segment with no line. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailPass` | A rail segment with a vertical line that continues to the next sibling of an ancestor. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailBranch` | A rail segment with a branch to a node that has later siblings. Classes given here are merged with the theme classes of the slot. |
-| `TreeRailLast` | A rail segment with a branch to the last node of its level. Classes given here are merged with the theme classes of the slot. |
-| `TreeToggle` | The expand and collapse button of a branch node. Classes given here are merged with the theme classes of the slot. |
-| `TreeChevron` | The chevron of the toggle. Classes given here are merged with the theme classes of the slot. |
-| `TreeChevronExpanded` | Added to the chevron while the node is open. Classes given here are merged with the theme classes of the slot. |
-| `TreeSpacer` | The spacer that takes the place of the toggle on a leaf node. Classes given here are merged with the theme classes of the slot. |
-| `TreeContent` | The cell content next to the toggle. Classes given here are merged with the theme classes of the slot. |
-| `Tfoot` | The table footer section that holds the summary rows. Classes given here are merged with the theme classes of the slot. |
-| `TfootRow` | A summary row of the footer. Classes given here are merged with the theme classes of the slot. |
-| `TfootCell` | A cell of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `TfootCellPinnedStart` | Added to a footer cell pinned to the start edge. Classes given here are merged with the theme classes of the slot. |
-| `TfootCellPinnedEnd` | Added to a footer cell pinned to the end edge. Classes given here are merged with the theme classes of the slot. |
-| `TfootLabel` | The label of a summary row. Classes given here are merged with the theme classes of the slot. |
-| `ProgressLine` | The progress indicator drawn at the top of the table while rows reload. Classes given here are merged with the theme classes of the slot. |
-| `ProgressLineBar` | The moving bar inside the progress indicator. Classes given here are merged with the theme classes of the slot. |
-| `HeaderCell` | The content wrapper of a header cell. Classes given here are merged with the theme classes of the slot. |
-| `HeaderMenu` | The wrapper of the header menu of a column. Classes given here are merged with the theme classes of the slot. |
-| `HeaderMenuTrigger` | The button that opens the header menu of a column. Classes given here are merged with the theme classes of the slot. |
+| `Root` | The outer element of the list. |
+| `Toolbar.Root` | The row that holds the search field, the result count and the refresh button in the default layout. |
+| `Toolbar.Search` | The search form of KlyDataListSearch`1 . |
+| `Toolbar.SearchField` | The wrapper around the search input and its clear button. |
+| `Toolbar.SearchInput` | The search input. |
+| `Toolbar.SearchClear` | The button that clears the search text. |
+| `Toolbar.SearchClearIcon` | The icon of the clear button of the search field. |
+| `Toolbar.SearchSubmit` | The submit button of the search form, shown in a statically rendered list. |
+| `Toolbar.ResultCount` | The text that gives the number of results. |
+| `Toolbar.Refresh` | The refresh button of KlyDataListRefresh`1 . |
+| `Toolbar.RefreshIcon` | The icon of the refresh button. |
+| `Toolbar.RefreshIconBusy` | The icon of the refresh button while the rows load again. |
+| `Toolbar.Export` | The container of the button of KlyDataListExport`1 . |
+| `Toolbar.ExportMessage` | The message that says why an export was refused or failed. |
+| `Toolbar.LayoutSwitch` | The root of KlyDataListLayoutSwitch`1 . |
+| `Toolbar.LayoutOption` | One button of the layout switch. |
+| `Toolbar.ViewToggle` | The button of KlyDataListViewToggle`1 . |
+| `Toolbar.ActionsDropdown` | The trigger button of KlyDataListActionsDropdown`1 . |
+| `Table.Root` | The scrolling region around the table. |
+| `Table.Table` | The table element. |
+| `Table.Caption` | The visually hidden caption of the table. |
+| `Table.Body` | The table body. |
+| `Table.Row` | A table row. |
+| `Table.RowSelected` | Added to a row while it is ticked. |
+| `Table.RowClickable` | Added to a row that runs OnRowClick . |
+| `Table.RowLinked` | Added to a row that is a link ( RowHref ). |
+| `Table.RowLink` | The link that covers a row with a RowHref . |
+| `Table.Cell` | A body cell. |
+| `Table.CellStart` | Added to a body cell whose content is aligned to the start. |
+| `Table.CellCenter` | Added to a body cell whose content is centered. |
+| `Table.CellEnd` | Added to a body cell whose content is aligned to the end. |
+| `Table.CellPinnedStart` | Added to a body cell pinned to the start edge. |
+| `Table.CellPinnedEnd` | Added to a body cell pinned to the end edge. |
+| `Table.CellSized` | Added to the cells of a column that has a fixed width. |
+| `Table.Empty` | The cell that holds the empty state of the table. |
+| `Table.Skeleton` | A placeholder bar shown in a cell while the first rows load. |
+| `Table.Error` | The error state shown when a load failed. |
+| `Table.ProgressLine` | The progress indicator drawn at the top of the table while rows reload. |
+| `Table.ProgressLineBar` | The moving bar inside the progress indicator. |
+| `Header.Root` | The table header section. |
+| `Header.Cell` | A header cell. |
+| `Header.CellStart` | Added to a header cell whose text is aligned to the start. |
+| `Header.CellCenter` | Added to a header cell whose text is centered. |
+| `Header.CellEnd` | Added to a header cell whose text is aligned to the end. |
+| `Header.CellPinnedStart` | Added to a header cell pinned to the start edge. |
+| `Header.CellPinnedEnd` | Added to a header cell pinned to the end edge. |
+| `Header.GroupCell` | The header cell of a column group ( KlyDataListColumnGroup`1 ), added to the classes of th . |
+| `Header.Content` | The content wrapper of a header cell. |
+| `Header.Menu` | The wrapper of the header menu of a column. |
+| `Header.MenuTrigger` | The button that opens the header menu of a column. |
+| `Header.SortButton` | The button of a header cell that sorts by its column. |
+| `Header.SortIcon` | The sort direction icon of a header cell. |
+| `Header.SortIconActive` | The sort direction icon of the header cell the rows are sorted by. |
+| `Header.ResizeHandle` | The resize handle at the end edge of a header cell. |
+| `FilterRow.Root` | The row of filter fields under the header ( FilterRow ), added to the classes of tr . |
+| `FilterRow.Cell` | A cell of the filter row, added to the classes of th . |
+| `FilterRow.Field` | The field and the clear button of a cell of the filter row. |
+| `FilterRow.Clear` | The button that takes the filter of a column off in the filter row. |
+| `FilterRow.ClearIcon` | The icon of the clear button of the filter row. |
+| `Footer.Root` | The table footer section that holds the summary rows. |
+| `Footer.Row` | A summary row of the footer. |
+| `Footer.Cell` | A cell of a summary row. |
+| `Footer.CellPinnedStart` | Added to a footer cell pinned to the start edge. |
+| `Footer.CellPinnedEnd` | Added to a footer cell pinned to the end edge. |
+| `Footer.Label` | The label of a summary row. |
+| `Groups.Row` | The group header row of the table. |
+| `Groups.Cell` | The cell of a group header row. |
+| `Groups.Header` | The root of KlyDataListGroupHeader`1 . |
+| `Groups.Toggle` | The fold button of a group header. |
+| `Groups.Chevron` | The chevron of the fold button. |
+| `Groups.ChevronExpanded` | Added to the chevron while the group is open. |
+| `Groups.Label` | The label of a group. |
+| `Groups.Summary` | The summary badge beside the label of a group. |
+| `Tree.Cell` | The cell that holds the tree rails, the toggle and the content. |
+| `Tree.RailBlank` | A rail segment with no line. |
+| `Tree.RailPass` | A rail segment with a vertical line that continues to the next sibling of an ancestor. |
+| `Tree.RailBranch` | A rail segment with a branch to a node that has later siblings. |
+| `Tree.RailLast` | A rail segment with a branch to the last node of its level. |
+| `Tree.Toggle` | The expand and collapse button of a branch node. |
+| `Tree.Chevron` | The chevron of the toggle. |
+| `Tree.ChevronExpanded` | Added to the chevron while the node is open. |
+| `Tree.LoadingIcon` | The icon that takes the place of the chevron while the children of a node load. |
+| `Tree.Spacer` | The spacer that takes the place of the toggle on a leaf node. |
+| `Tree.Content` | The cell content next to the toggle. |
+| `Tree.StatusRow` | The row under an expanded node that says its children load, could not be loaded or do not exist. |
+| `Tree.StatusCell` | The cell of that row. |
+| `Tree.Status` | The text shown while the children of a node load, or when it has none. |
+| `Tree.Error` | The block shown when the children of a node could not be loaded. |
+| `Tree.ErrorText` | The message inside that block. |
+| `Detail.Row` | The full-width row under an open row. |
+| `Detail.Cell` | The cell of that row, which holds the template. |
+| `Detail.Toggle` | The button that opens and closes the detail row. |
+| `Editing.Editor` | The editor of a cell being edited and its message. |
+| `Editing.Error` | The message of a refused value under a cell editor. |
+| `Editing.RowActions` | The Save and Cancel buttons of a row being edited ( Row ). |
+| `Grid.Root` | The root of KlyDataListGrid`1 . |
+| `Grid.Header` | The header row of the grid that holds the select all box. |
+| `Grid.Cards` | The container of the cards. |
+| `Grid.Card` | One card. |
+| `Grid.CardTop` | The top of a card: selection box and row actions. |
+| `Grid.CardBody` | The body of a card. |
+| `Grid.CardFields` | The list of fields of a card. |
+| `Grid.CardField` | One field of a card. |
+| `Grid.CardFieldLabel` | The label of a field of a card. |
+| `Grid.CardFieldValue` | The value of a field of a card. |
+| `Grid.Group` | The container of one group of cards. |
+| `Grid.GroupHeader` | The header of one group of cards. |
+| `Grid.Empty` | The container of the empty state of the grid. |
+| `RowSummary.Header` | The header of the summary row list that holds the select all box. |
+| `RowSummary.List` | The list of summary rows. |
+| `RowSummary.Row` | One summary row. |
+| `RowSummary.GroupRow` | The group header in the summary row list. |
+| `RowSummary.Leading` | The leading content of a summary row. |
+| `RowSummary.Body` | The text block of a summary row. |
+| `RowSummary.Title` | The title of a summary row. |
+| `RowSummary.TitleLink` | The title of a summary row when it is a link. |
+| `RowSummary.TitleButton` | The title of a summary row when it is a button. |
+| `RowSummary.Meta` | The second line of a summary row: status and details. |
+| `RowSummary.Status` | The status content of a summary row. |
+| `RowSummary.Details` | The details text of a summary row. |
+| `RowSummary.Actions` | The row actions of a summary row. |
+| `Pagination.Root` | The container of KlyDataListPagination`1 . |
+| `Pagination.PageSize` | The page size picker with its label. |
+| `Pagination.PageSizeLabel` | The label of the page size picker. |
+| `Pagination.PageSizeSelect` | The select of the page size picker. |
+| `Pagination.PageSizeForm` | The form around the page size picker in a statically rendered list. |
+| `InfiniteLoader.Root` | The root of KlyDataListInfiniteLoader`1 . |
+| `InfiniteLoader.Status` | The live region of the Load more button. |
+| `InfiniteLoader.End` | The text shown after the last page has loaded. |
+| `InfiniteLoader.Previous` | The button that shows the page before the rows on screen, in a list with BackwardPaging . |
+| `InfiniteLoader.Reset` | The button that goes back to the first rows when a cursor in the address matches nothing. |
+| `InfiniteLoader.Error` | The block shown when loading the next page failed. |
+| `InfiniteLoader.ErrorText` | The message inside that block. |
+| `Filters.Root` | The container of the filter tags and of the add and clear buttons. |
+| `Filters.Tags` | The list of filter tags. |
+| `Filters.Tag` | One filter tag. |
+| `Filters.TagButton` | The button of a filter tag that opens its editor. |
+| `Filters.TagLabel` | The name of the filter inside a tag. |
+| `Filters.TagOperator` | The operator text inside a tag. |
+| `Filters.TagValue` | The value text inside a tag. |
+| `Filters.TagRemove` | The button that removes a filter from its tag. |
+| `Filters.TagRemoveIcon` | The icon of the remove button of a tag. |
+| `Filters.Add` | The add filter button of KlyDataListAddFilter`1 . |
+| `Filters.Clear` | The clear filters button of KlyDataListClearFilters`1 . |
+| `Filters.Menu` | The menu that lists the filters in KlyDataListAddFilter`1 . |
+| `Filters.MenuHeader` | The header of the add filter menu. |
+| `Filters.MenuItem` | One entry of the add filter menu. |
+| `Filters.Back` | The button that goes back from an editor to the add filter menu. |
+| `Filters.Popover` | The popover that holds a filter editor. |
+| `Filters.PopoverWide` | Added to the popover of an editor that needs more room. |
+| `FilterEditor.Root` | The root of KlyDataListFilterEditor`1 . |
+| `FilterEditor.Title` | The name of the filter above its editor. |
+| `FilterEditor.Section` | A section of an editor. |
+| `FilterEditor.Field` | A labelled field inside a filter editor. |
+| `FilterEditor.FieldLabel` | The label of a field inside a filter editor. |
+| `FilterEditor.Operator` | The operator select of a filter editor. |
+| `FilterEditor.Choices` | The group of operator choices of an editor. |
+| `FilterEditor.Input` | The value input of a filter editor. |
+| `FilterEditor.Range` | The container of the inputs of a range filter. |
+| `FilterEditor.RangeSlider` | The slider of a number range filter. |
+| `FilterEditor.Presets` | The group of preset buttons of a date filter editor. |
+| `FilterEditor.Hint` | The line that reads back the range of a filter. |
+| `FilterEditor.Options` | The list of options of an option filter editor. |
+| `FilterEditor.Option` | One option of an option filter editor. |
+| `FilterEditor.OptionLink` | The link of an option in a statically rendered editor. |
+| `FilterEditor.OptionCheck` | The checkbox of an option. |
+| `FilterEditor.OptionCount` | The count shown next to an option when its filter has facets. |
+| `FilterEditor.Empty` | The text shown when an option filter has no options. |
+| `FilterEditor.Actions` | The row of Apply, Cancel and Reset buttons of an editor. |
+| `FilterEditor.NativeLabel` | The label of a native input of the statically rendered filter forms. |
+| `FilterEditor.NativeInput` | A native input of the statically rendered filter forms. |
+| `FilterPanel.Root` | The root of KlyDataListFilterPanel`1 . |
+| `FilterPanel.Header` | The header of the filter panel. |
+| `FilterPanel.Title` | The title of the filter panel. |
+| `FilterPanel.Count` | The count of active filters in the header of the panel. |
+| `FilterPanel.Description` | The line under the title of the filter panel. |
+| `FilterPanel.Section` | One collapsible section of the filter panel, one per filter. |
+| `FilterPanel.Trigger` | The button that opens or closes a section of the panel. |
+| `FilterPanel.Content` | The content of a section of the panel. |
+| `FilterPanel.Editor` | The editor inside a section of the panel. |
+| `FilterPanel.Footer` | The footer of the panel that holds the Apply and Reset buttons. |
+| `FilterPanel.Empty` | The text shown when the schema has no filters. |
+| `FilterPanel.Results` | The live region that announces the number of results. |
+| `Selection.Root` | The root of KlyDataListSelectionActions`1 . |
+| `Selection.Bar` | The bar that shows the selection count and the bulk actions. |
+| `Selection.Count` | The text that gives the number of selected rows. |
+| `Selection.Live` | The live region that announces the selection to assistive technologies. |
+| `Selection.Scope` | The buttons that switch between the ticked rows and every result. |
+| `Selection.Group` | The group of action buttons in the selection bar. |
+| `Selection.Cell` | The cell of the selection checkbox column, header and body. |
+| `RowActions.Root` | The root of KlyDataListRowActions`1 . |
+| `RowActions.Cell` | The cell of the row actions column, header and body. |
+| `RowActions.Inline` | The inline buttons of the row actions. |
+| `RowActions.Menu` | The menu of the row actions that do not fit inline. |
+| `RowActions.Phone` | The single button that opens the row actions sheet on a phone. |
+| `Sheet.List` | The list of actions inside the phone sheet. |
+| `Sheet.Divider` | The divider between groups of actions in the sheet. |
+| `Sheet.Entry` | One entry of the sheet. |
+| `Sheet.Heading` | The heading of a submenu in the sheet. |
+| `Sheet.Item` | The button or link of an action in the sheet. |
+| `Sheet.Reason` | The text that says why an action is disabled, in the sheet. |
+| `Sheet.Icon` | The icon of an action in the sheet. |
+| `Columns.Root` | The root of KlyDataListColumnPanel`1 . |
+| `Columns.Popover` | The popover of the columns panel. |
+| `Columns.Content` | The content of the columns popover. |
+| `Columns.Header` | The header of the columns popover. |
+| `Columns.Title` | The title of the columns popover. |
+| `Columns.Count` | The count of visible columns in the header of the popover. |
+| `Columns.Search` | The search field of the panel. |
+| `Columns.Hint` | The hint that says one column must stay visible. |
+| `Columns.List` | The list of columns. |
+| `Columns.Item` | One column of the list. |
+| `Columns.Grip` | The drag grip of a column. |
+| `Columns.Label` | The label of a column, with its checkbox. |
+| `Columns.Actions` | The pin and move controls of a column. |
+| `Columns.PinGroup` | The group of pin buttons of a column. |
+| `Columns.IconButton` | An icon button of the panel. |
+| `Columns.IconButtonActive` | Added to an icon button that is on, such as a pinned column. |
+| `Columns.All` | The row with the show all and reset buttons. |
+| `Columns.Live` | The live region that announces column changes. |
+| `Sort.Root` | The trigger button of KlyDataListSortMenu`1 . |
+| `Sort.Popover` | The popover of the sort menu. |
+| `Sort.Content` | The content of the sort popover. |
+| `Sort.Header` | The header of the sort popover. |
+| `Sort.Title` | The title of the sort popover. |
+| `Sort.Directions` | The group of the ascending and descending buttons. |
+| `Sort.Direction` | One direction button. |
+| `Sort.List` | The list of sortable fields. |
+| `Sort.Item` | One sortable field of the list. |
+| `Sort.Order` | The block of the sort menu that lists the fields the rows are sorted by, in order. |
+| `Sort.OrderHeading` | The heading of that block. |
+| `Sort.OrderList` | The list of the fields in order. |
+| `Sort.OrderItem` | One field of the list. |
+| `Sort.OrderIndex` | The rank of a field. |
+| `Sort.OrderControls` | The buttons of a field: direction, move and remove. |
+| `Sort.OrderButton` | One of those buttons. |

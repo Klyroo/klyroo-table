@@ -333,7 +333,7 @@ public sealed partial class DataListContext<TItem>
             FilterValue.Text t => filter?.Kind == FilterKind.Option ? ValueLabel(t.Value) : t.Value,
             FilterValue.List list => ListText(list.Values.Select(ValueLabel).ToList(), messages, culture),
             FilterValue.Boolean b => b.Value ? messages.FilterYes : messages.FilterNo,
-            FilterValue.Range r => (Bound(r.From) + " – " + Bound(r.To)).Trim(),
+            var value when FilterBounds.Read(value) is { } r => (Bound(r.From) + " – " + Bound(r.To)).Trim(),
             FilterValue.Number or FilterValue.Date or FilterValue.Moment => Bound(rule.Value),
             _ => "",
         };

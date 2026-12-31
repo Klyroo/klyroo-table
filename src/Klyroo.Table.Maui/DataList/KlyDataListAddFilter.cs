@@ -74,7 +74,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         }
         Visible(true);
         var messages = Messages;
-        _trigger ??= new TableButton(null, KlyIconNames.Plus, ButtonVariant.Outline, KlyColor.Neutral, Size);
+        _trigger ??= new TableButton(null, KlyIconNames.Plus, KlyButtonVariant.Outline, KlyColor.Neutral, Size);
         _trigger.Text = messages.AddFilter;
         _popover.Content = _trigger;
         _popover.AccessibleName = messages.AddFilter;
@@ -95,7 +95,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         var panel = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(12), MinimumWidthRequest = 240 };
         if (_picked is { } key && context.FilterOf(key) is not null)
         {
-            var back = new TableButton(messages.AddFilterBack, KlyIconNames.ChevronLeft, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
+            var back = new TableButton(messages.AddFilterBack, KlyIconNames.ChevronLeft, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
             back.Clicked += (_, _) =>
             {
                 _picked = null;
@@ -112,7 +112,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         var available = Available;
         if (available.Count == 0)
         {
-            var none = TableSupport.NewLabel(14, KlyTheme.TextMuted);
+            var none = TableSupport.NewLabel(14, KlyMauiTheme.TextMuted);
             none.Text = messages.AddFilterNone;
             panel.Children.Add(none);
             return panel;
@@ -131,7 +131,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         foreach (var candidate in available.Where(k => _search.Length == 0 || context.FilterLabel(k).Contains(_search, StringComparison.CurrentCultureIgnoreCase)))
         {
             var current = candidate;
-            var label = TableSupport.NewLabel(14, KlyTheme.Text);
+            var label = TableSupport.NewLabel(14, KlyMauiTheme.Text);
             label.Text = context.FilterLabel(candidate);
             var tap = new TableTap(label) { MinimumHeightRequest = 40, AccessibleName = label.Text };
             tap.Tapped += (_, _) => Pick(current);

@@ -5,6 +5,7 @@
 @using Klyroo.UI.Internal
 @using Klyroo.Query
 @using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.Extensions.Logging
 @using Microsoft.JSInterop
 
     @ChildContent
@@ -32,6 +33,7 @@
             var virtualizing = IsVirtualized && !summaryActive && !grouping && !treeActive && entries is { Count: > 0 };
             // The footer rows count in aria-rowcount and carry their aria-rowindex after the last row of data: a virtualized table holds only some rows, so the reader is told where each one sits.
             var footerScopes = !Context.IsInitial && !empty && HasActiveSummaries(columns) ? EffectiveSummaryScopes() : null;
+            if (footerScopes is not null) WarnOfMissingSummaries();
             var resizing = Resizable && !summaryActive && Context.IsInteractive;
             var showColgroup = !summaryActive && (resizing || columns.Any(c => c.Width is not null));
             var pinStart = !summaryActive && columns.Any(c => c.Pinned == DataListPin.Start);
@@ -269,6 +271,10 @@
                                 {
                                     @DetailRow(row, columns.Count + 1 + (selecting ? 1 : 0) + (acting ? 1 : 0))
                                 }
+                                @if (row.TreeNode is { } node && Context.TreeStatus(node) is var status and not DataListTreeStatus.None && Context.IsNodeExpanded(node))
+                                {
+                                    @TreeStatusRow(row, node, status, selecting, pinStart, columns.Count + (acting ? 1 : 0))
+                                }
                             }
                         }
                     </tbody>
@@ -370,6 +376,7 @@
     private bool _committing;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     /// <summary>The columns: <see cref="KlyDataListColumnBase{TItem}"/> components. Without any, the table shows one column per field of the schema.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -524,7 +531,7 @@
 
     /// <summary>
     /// Optional footer summary (<c>&lt;tfoot&gt;</c>) configuration: target <see cref="DataListSummaryScope"/>(s) (<c>Filtered</c>, <c>Page</c>, <c>Selection</c>),
-    /// custom row label, and optional <see cref="DataListSummaries{TItem}.ResolveAsync"/> delegate for remote or asynchronous totals.
+    /// custom row label, and optional <see cref="DataListSummaries{TItem}.ResolveAsync"/> delegate for remote or asynchronous totals. A provider can also return the totals of the filtered rows with its page (<see cref="DataListResult{T}.Summaries"/>).
     /// When <see langword="null"/>, a single <see cref="DataListSummaryScope.Filtered"/> summary row is still rendered automatically whenever any column declares a summary.
     /// </summary>
     [Parameter] public DataListSummaries<TItem>? Summaries { get; set; }
@@ -761,7 +768,7 @@
         {
             builder.OpenComponent<KlyButton>(0);
             builder.AddAttribute(1, nameof(KlyButton.Label), label);
-            builder.AddAttribute(2, nameof(KlyButton.Variant), ButtonVariant.Outline);
+            builder.AddAttribute(2, nameof(KlyButton.Variant), KlyButtonVariant.Outline);
             builder.AddAttribute(3, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddAttribute(4, nameof(KlyButton.OnClick), EventCallback.Factory.Create<MouseEventArgs>(this, () =>
             {
@@ -775,7 +782,7 @@
         {
             builder.OpenComponent<KlyButton>(6);
             builder.AddAttribute(7, nameof(KlyButton.Label), label);
-            builder.AddAttribute(8, nameof(KlyButton.Variant), ButtonVariant.Outline);
+            builder.AddAttribute(8, nameof(KlyButton.Variant), KlyButtonVariant.Outline);
             builder.AddAttribute(9, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddAttribute(10, nameof(KlyButton.Href), href);
             builder.AddAttribute(11, "data-slot", "reset");
@@ -985,6 +992,9 @@
     private EventCallback<KlyRowEventArgs> RowActivation(RowEntry row) =>
         IsRowActivatable(row) ? EventCallback.Factory.Create<KlyRowEventArgs>(this, e => ActivateRow(row, e)) : default;
 
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(KlyRowEventArgs))]
     private Task ActivateRow(RowEntry row, KlyRowEventArgs e) =>
         OnRowClick.InvokeAsync(new DataListRowClickArgs<TItem>(row.Item, RowKeyText(row), row.Position, e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey, FromKeyboard: e.Key is not null));
 
@@ -1136,7 +1146,7 @@
                 }
                 <div class="@_slots["rowEditActions"]" data-slot="row-edit-actions">
                     <KlyButton Label="@ToolsMessages.EditSave" Size="KlySize.Xs" OnClick="@(() => CommitEditAsync())" data-slot="row-edit-save" />
-                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
+                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
                 </div>
             }
         </div>;
@@ -1388,7 +1398,10 @@
                 var column = columns[i];
                 if (i == 0 && row.TreeNode is { } treeNode)
                 {
-                    var expanded = treeNode.HasChildren && Context.IsNodeExpanded(treeNode);
+                    // A row whose load found no children keeps its button, which holds the focus of who pressed it.
+                    var expandable = treeNode.HasChildren || Context.TreeStatus(treeNode) != DataListTreeStatus.None;
+                    var expanded = expandable && Context.IsNodeExpanded(treeNode);
+                    var loading = Context.IsLoadingChildren(treeNode.Key);
                     <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers" data-tree-depth="@treeNode.Depth">
                         <div class="@_slots["treeCell"]" data-slot="tree-cell" data-depth="@treeNode.Depth">
                             @foreach (var cont in treeNode.AncestorContinuations)
@@ -1399,14 +1412,21 @@
                             {
                                 <span class="@(treeNode.IsLast ? _slots["treeRailLast"] : _slots["treeRailBranch"])" data-slot="tree-rail" data-last="@(treeNode.IsLast ? "true" : null)" aria-hidden="true"></span>
                             }
-                            @if (treeNode.HasChildren)
+                            @if (expandable)
                             {
-                                <button type="button" class="@_slots["treeToggle"]" data-slot="tree-toggle" data-key="@treeNode.Key"
-                                        aria-expanded="@(expanded ? "true" : "false")" aria-label="@TreeToggleLabel(treeNode, row.Position, expanded)"
+                                <button type="button" @ref="_treeToggles[treeNode.Key]" class="@_slots["treeToggle"]" data-slot="tree-toggle" data-key="@treeNode.Key"
+                                        aria-expanded="@(expanded ? "true" : "false")" aria-busy="@(loading ? "true" : null)" aria-label="@TreeToggleLabel(treeNode, row.Position, expanded)"
                                         disabled="@(!Context.IsInteractive)"
                                         @onclick="@(() => Context.ToggleNodeExpanded(treeNode))"
                                         @onkeydown="@(e => OnTreeKeyDown(e, treeNode, expanded))">
-                                    @RenderIcon(Options.Icons.ChevronRight, expanded ? _slots["treeChevronExpanded"] : _slots["treeChevron"])
+                                    @if (loading)
+                                    {
+                                        @RenderIcon(Options.Icons.Loading, _slots["treeLoadingIcon"])
+                                    }
+                                    else
+                                    {
+                                        @RenderIcon(Options.Icons.ChevronRight, expanded ? _slots["treeChevronExpanded"] : _slots["treeChevron"])
+                                    }
                                 </button>
                             }
                             else
@@ -1447,12 +1467,65 @@
             }
         </text>;
 
-    private string TreeToggleLabel(DataListTreeNode<TItem> node, int position, bool expanded)
+    // The line under an expanded row whose children load, could not be loaded or do not exist, drawn where its first child would be.
+    private RenderFragment TreeStatusRow(RowEntry row, DataListTreeNode<TItem> node, DataListTreeStatus status, bool selecting, bool pinStart, int colSpan) =>
+        @<tr @key="@("tree-status:" + node.Key)" class="@_slots["treeStatusRow"]" data-slot="tree-status-row" data-key="@node.Key" data-status="@status.ToString().ToLowerInvariant()">
+            @if (selecting)
+            {
+                <td class="@SelectClass("td", pinStart)" style="@(pinStart ? SelectInset(false) : null)" data-pinned="@(pinStart ? "start" : null)"></td>
+            }
+            <td colspan="@colSpan" class="@_slots["treeStatusCell"]" data-slot="tree-status-cell">
+                <div class="@_slots["treeCell"]">
+                    @foreach (var cont in node.AncestorContinuations)
+                    {
+                        <span class="@(cont ? _slots["treeRailPass"] : _slots["treeRailBlank"])" aria-hidden="true"></span>
+                    }
+                    @if (node.Depth > 0)
+                    {
+                        <span class="@(node.IsLast ? _slots["treeRailBlank"] : _slots["treeRailPass"])" aria-hidden="true"></span>
+                    }
+                    <span class="@(node.Children.Count > 0 ? _slots["treeRailBranch"] : _slots["treeRailLast"])" aria-hidden="true"></span>
+                    @if (status == DataListTreeStatus.Error)
+                    {
+                        <div class="@_slots["treeError"]" role="alert" data-slot="tree-error">
+                            <span class="@_slots["treeErrorText"]">@string.Format(FormatCulture, ToolsMessages.TreeLoadError, TreeRowName(node, row.Position))</span>
+                            <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" OnClick="@(() => RetryTreeChildrenAsync(node))"
+                                      aria-label="@string.Format(FormatCulture, ToolsMessages.TreeRetry, TreeRowName(node, row.Position))" data-slot="tree-retry" />
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="@_slots["treeStatus"]" role="status" data-slot="tree-status">@string.Format(FormatCulture, status == DataListTreeStatus.Loading ? ToolsMessages.TreeLoading : ToolsMessages.TreeEmpty, TreeRowName(node, row.Position))</span>
+                    }
+                </div>
+            </td>
+        </tr>;
+
+    // The chevron buttons of the tree by row key, to give one the focus.
+    private readonly Dictionary<string, ElementReference> _treeToggles = new(StringComparer.Ordinal);
+
+    // The button to try again goes away with its message: the focus moves to the chevron of the row first, instead of being lost.
+    private async Task RetryTreeChildrenAsync(DataListTreeNode<TItem> node)
     {
-        var label = Context.Schema?.GetRowLabel(node.Item);
-        var name = !string.IsNullOrWhiteSpace(label) ? label : "#" + position;
-        return string.Format(FormatCulture, expanded ? ToolsMessages.TreeCollapse : ToolsMessages.TreeExpand, name);
+        if (_treeToggles.TryGetValue(node.Key, out var toggle))
+        {
+            try
+            {
+                await toggle.FocusAsync();
+            }
+            catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+            {
+                // No browser side (a test, a circuit that ended).
+            }
+        }
+        await Context.ReloadChildrenAsync(node.Key);
     }
+
+    private string TreeRowName(DataListTreeNode<TItem> node, int position) =>
+        Context.Schema?.GetRowLabel(node.Item) is { } label && !string.IsNullOrWhiteSpace(label) ? label : "#" + position;
+
+    private string TreeToggleLabel(DataListTreeNode<TItem> node, int position, bool expanded) =>
+        string.Format(FormatCulture, expanded ? ToolsMessages.TreeCollapse : ToolsMessages.TreeExpand, TreeRowName(node, position));
 
     private void OnTreeKeyDown(KeyboardEventArgs e, DataListTreeNode<TItem> node, bool expanded)
     {
@@ -1718,7 +1791,7 @@
     }
 
     private bool HasActiveSummaries(List<View> columns) =>
-        Summaries is not null || columns.Any(c => c.Source?.HasSummary == true);
+        Summaries is not null || columns.Any(c => c.Source?.HasSummary == true || (c.Key is { } key && Context.Result?.Summaries?.ContainsKey(key) == true));
 
     private IReadOnlyList<DataListSummaryScope> EffectiveSummaryScopes() =>
         Summaries?.EffectiveScopes ?? [DataListSummaryScope.Filtered];
@@ -1760,19 +1833,41 @@
     private bool HasSummaryForColumn(View column, DataListSummaryScope scope)
     {
         if (column.Source?.HasSummary == true) return true;
-        if (column.Key is not null && _resolvedSummaries.TryGetValue(scope, out var map) && map.ContainsKey(column.Key)) return true;
-        return false;
+        return SuppliedSummary(column.Key, column.Source, scope) is not null;
+    }
+
+    // The value someone else computed for a cell: the resolver of the page, else, for every matching row, the source with its result (DataListResult.Summaries).
+    private DataListSummaryValue? SuppliedSummary(string? key, KlyDataListColumnBase<TItem>? column, DataListSummaryScope scope)
+    {
+        if (key is null) return null;
+        if (_resolvedSummaries.TryGetValue(scope, out var map) && map.TryGetValue(key, out var resolved)) return resolved;
+        if (scope != DataListSummaryScope.Filtered || Context.Result?.Summaries is not { } summaries || !summaries.TryGetValue(key, out var entry) || entry is null) return null;
+        if (entry.Text is { } text) return DataListSummaryValue.FromText(text);
+        if (entry.Number is { } number) return DataListSummaryValue.FromNumber(number);
+        // A count is a number of rows: the format of a column that counts nothing (an amount, a date) is not for it.
+        if (entry.Count is not { } count) return DataListSummaryValue.Empty;
+        return column?.Summary == DataListSummaryKind.Count ? DataListSummaryValue.FromNumber(count) : DataListSummaryValue.FromText(count.ToString("N0", FormatCulture));
+    }
+
+    // Whether the list holds every row of the scope, and can add them up itself. A source that pages has the other matching rows: the rows on screen would give the total of a page under the name of the whole.
+    private bool HoldsRowsOf(DataListSummaryScope scope) =>
+        scope != DataListSummaryScope.Filtered || Context.HoldsAllRows || (Context.PagingMode == DataListPagingMode.None && Context.Result is not { HasNextPage: true });
+
+    // Once per app, in Development: a footer cell that stays empty because nobody gave its total.
+    private void WarnOfMissingSummaries()
+    {
+        if (_summaryLoading || Context.IsLoading || Context.Result is null || Context.HasError || HoldsRowsOf(DataListSummaryScope.Filtered) || !EffectiveSummaryScopes().Contains(DataListSummaryScope.Filtered)) return;
+        // A resolver answers after the first render of a result; one that fails has its own log entry.
+        if (Summaries?.ResolveAsync is not null && !_resolvedSummaries.ContainsKey(DataListSummaryScope.Filtered)) return;
+        var missing = Context.Columns.Where(c => c.ComputesSummary && SuppliedSummary(c.ResolvedKey, c, DataListSummaryScope.Filtered) is null).Select(c => c.ResolvedKey ?? c.ResolvedTitle).ToList();
+        if (missing.Count > 0) (Services.GetService(typeof(MissingServerWarning)) as MissingServerWarning)?.WarnSummaries(Services, missing);
     }
 
     private RenderFragment RenderSummaryCell(View column, DataListSummaryScope scope, IReadOnlyList<TItem> scopeRows) => builder =>
     {
         var src = column.Source;
-        DataListSummaryValue rawValue = default;
-        var hasAsync = column.Key is not null && _resolvedSummaries.TryGetValue(scope, out var map) && map.TryGetValue(column.Key, out rawValue);
-        if (!hasAsync && src is not null)
-        {
-            rawValue = SummaryOf(src, scope, scopeRows);
-        }
+        var supplied = SuppliedSummary(column.Key, src, scope);
+        var rawValue = supplied ?? (src is not null && HoldsRowsOf(scope) ? SummaryOf(src, scope, scopeRows) : default);
         var formatted = src is not null
             ? src.FormatSummaryValue(rawValue, FormatCulture, ToolsMessages)
             : rawValue.Text ?? rawValue.Number?.ToString(null, FormatCulture);
@@ -1783,7 +1878,7 @@
             builder.AddContent(0, template(ctx));
             return;
         }
-        if (_summaryLoading && !hasAsync && Summaries?.ResolveAsync is not null)
+        if (_summaryLoading && supplied is null && Summaries?.ResolveAsync is not null)
         {
             builder.OpenComponent<KlySkeleton>(1);
             builder.AddAttribute(2, nameof(KlySkeleton.Class), "inline-block h-4 w-16");
@@ -1877,9 +1972,16 @@
             _resolvedSummaries.Clear();
             foreach (var (s, map) in next) _resolvedSummaries[s] = map;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return;
+        }
+        catch (Exception exception)
+        {
+            // The footer shows what it has without the resolver.
+            if (ct.IsCancellationRequested) return;
+            _resolvedSummaries.Clear();
+            Context.Logger?.LogError(exception, "The summaries of a data list could not be resolved.");
         }
         finally
         {
@@ -2066,7 +2168,7 @@
     {
         return column.Source is { } source
             ? source.ReadText(item, Context.Schema, FormatCulture)
-            : column.Key is not null ? Context.Schema?.FormatField(item, column.Key, null, FormatCulture) : null;
+            : column.Key is not null ? Context.Schema?.Rows.FormatField(item, column.Key, null, FormatCulture) : null;
     }
 
     private string SummaryTitle(DataListRowSummary<TItem> summary, List<View> columns, TItem item)

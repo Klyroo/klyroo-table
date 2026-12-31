@@ -29,7 +29,7 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
     /// <summary>Identifies <see cref="LoadAll"/>.</summary>
     public static readonly BindableProperty LoadAllProperty = BindableProperty.Create(nameof(LoadAll), typeof(Func<DataListRequest, CancellationToken, Task<IReadOnlyList<TItem>>>), typeof(KlyDataListExport<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataListExport<TItem>)b).Redraw());
 
-    private readonly Label _refused = TableSupport.NewLabel(12, KlyTheme.Resolve(KlyColor.Error).Text);
+    private readonly Label _refused = TableSupport.NewLabel(12, KlyMauiTheme.Resolve(KlyColor.Error).Text);
     private KlyDropdownMenu? _menu;
     private TableButton? _button;
     private bool _busy;
@@ -200,7 +200,7 @@ public class KlyDataListExport<TItem> : DataListPartBase<TItem>
             return;
         }
         var scopes = AvailableScopes();
-        _button = new TableButton(Text ?? Messages.ExportLabel, Icon, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { IsBusy = _busy, IsEnabled = scopes.Count > 0 && !_busy };
+        _button = new TableButton(Text ?? Messages.ExportLabel, Icon, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { IsBusy = _busy, IsEnabled = scopes.Count > 0 && !_busy };
         var stack = new VerticalStackLayout { Spacing = 4 };
         if (scopes.Count > 1)
         {

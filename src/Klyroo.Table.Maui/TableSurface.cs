@@ -6,13 +6,13 @@ internal readonly record struct TableSurface(KlyThemeColor Background, KlyThemeC
     private const float Tint = 0.10f;
     private const float Ring = 0.75f;
 
-    public static TableSurface For(ButtonVariant variant, KlyColorSet c) => variant switch
+    public static TableSurface For(KlyButtonVariant variant, KlyColorSet c) => variant switch
     {
-        ButtonVariant.Solid => new(c.Fill, c.Text, 1, c.Contrast),
-        ButtonVariant.Outline => new(KlyThemeColor.Transparent, c.Text.WithAlpha(Ring), 1, c.Text),
-        ButtonVariant.Soft => new(c.Fill.WithAlpha(Tint), KlyThemeColor.Transparent, 0, c.Text),
-        ButtonVariant.Subtle => new(c.Fill.WithAlpha(Tint), c.Text.WithAlpha(Ring), 1, c.Text),
-        ButtonVariant.Ghost or ButtonVariant.Link => new(KlyThemeColor.Transparent, KlyThemeColor.Transparent, 0, c.Text),
+        KlyButtonVariant.Solid => new(c.Fill, c.Text, 1, c.Contrast),
+        KlyButtonVariant.Outline => new(KlyThemeColor.Transparent, c.Text.WithAlpha(Ring), 1, c.Text),
+        KlyButtonVariant.Soft => new(c.Fill.WithAlpha(Tint), KlyThemeColor.Transparent, 0, c.Text),
+        KlyButtonVariant.Subtle => new(c.Fill.WithAlpha(Tint), c.Text.WithAlpha(Ring), 1, c.Text),
+        KlyButtonVariant.Ghost or KlyButtonVariant.Link => new(KlyThemeColor.Transparent, KlyThemeColor.Transparent, 0, c.Text),
         _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, null),
     };
 }

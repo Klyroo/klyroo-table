@@ -267,7 +267,7 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
     {
         if (_key is null)
         {
-            var text = schema!.FormatField(row, _field!, null, CultureInfo.InvariantCulture)?.Trim();
+            var text = schema!.Rows.FormatField(row, _field!, null, CultureInfo.InvariantCulture)?.Trim();
             return string.IsNullOrEmpty(text) ? (true, default!) : (false, (TKey)(object)text);
         }
         var value = _key(row);
@@ -298,7 +298,7 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
 
     private string FormatLabel(Bucket bucket, DataListSchema<TItem>? schema, CultureInfo culture) =>
         bucket.Label ??= _key is null
-            ? schema?.FormatField(bucket.First, _field!, null, culture)?.Trim() ?? ""
+            ? schema?.Rows.FormatField(bucket.First, _field!, null, culture)?.Trim() ?? ""
             : bucket.Value is IFormattable f ? f.ToString(null, culture) : bucket.Value?.ToString() ?? "";
 
     private (Dictionary<Boxed, int> Values, int? Empty)? BuildRanks()
@@ -340,7 +340,7 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
         {
             if (structured)
             {
-                var byField = schema!.CompareField(a.First, b.First, _field!);
+                var byField = schema!.Rows.CompareField(a.First, b.First, _field!);
                 if (byField != 0) return byField;
             }
         }

@@ -15,7 +15,7 @@ public partial class KlyDataListFilterEditor<TItem>
     // The pause of the typing before a search is sent to the remote source.
     private const int RemoteDebounce = 250;
 
-    private KlyRemoteOptions? _remote;
+    private KlyRemoteOptions<string>? _remote;
     private bool _remoteStarted;
     private bool _remoteSearchAgain;
     private bool _showAll;
@@ -48,7 +48,7 @@ public partial class KlyDataListFilterEditor<TItem>
             _remoteStarted = false;
             return;
         }
-        _remote ??= new KlyRemoteOptions(Adapt(definition), () => _ = InvokeAsync(() =>
+        _remote ??= new KlyRemoteOptions<string>(Adapt(definition), () => _ = InvokeAsync(() =>
         {
             RequestCounts();
             StateHasChanged();
@@ -59,10 +59,10 @@ public partial class KlyDataListFilterEditor<TItem>
         _remote.MinLength = definition.MinLength;
     }
 
-    private static KlyOptionsProvider Adapt(DataListRemoteOptions definition) => async (request, cancellationToken) =>
+    private static KlyOptionsProvider<string> Adapt(DataListRemoteOptions definition) => async (request, cancellationToken) =>
     {
         var page = await definition.Provider(new DataListOptionsRequest(request.Search, request.Skip, request.Take, request.Cursor), cancellationToken).ConfigureAwait(true);
-        return new KlyOptionsResult([.. page.Items.Select(o => new KlySelectItem(o.Value, o.Label))], page.HasMore, page.NextCursor);
+        return new KlyOptionsResult<string>([.. page.Items.Select(o => new KlySelectItem(o.Value, o.Label))], page.HasMore, page.NextCursor);
     };
 
     // The first page, the first time the editor is on screen; the next search of an editor that was reset (the popover closed and opened again) starts from nothing typed.
