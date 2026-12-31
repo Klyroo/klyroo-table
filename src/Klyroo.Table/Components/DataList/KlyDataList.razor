@@ -815,7 +815,7 @@
     private static bool HasDate(FilterValue? value) => value switch
     {
         FilterValue.Date or FilterValue.Moment => true,
-        FilterValue.Range range => HasDate(range.From) || HasDate(range.To),
+        FilterValue.DateRange or FilterValue.MomentRange => true,
         _ => false,
     };
 

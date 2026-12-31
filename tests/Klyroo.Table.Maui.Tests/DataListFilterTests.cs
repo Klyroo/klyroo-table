@@ -154,7 +154,7 @@ public class DataListFilterTests
         editor.SetTo(115_000);
         var rule = list.Context.State.Filters.Single();
         Assert.Equal(FilterOperator.Between, rule.Operator);
-        Assert.Equal(new FilterValue.Range(new FilterValue.Number(100_000), new FilterValue.Number(115_000)), rule.Value);
+        Assert.Equal(new FilterValue.NumberRange(100_000, 115_000), rule.Value);
         await list.Context.WhenLoaded();
         Assert.Equal(["Claire Petit"], list.Context.Rows.Select(p => p.Name));
         editor.SetFrom(null);
@@ -185,12 +185,12 @@ public class DataListFilterTests
         Assert.Equal(6, editor.PresetButtons.Count);
         editor.SetDay(new DateOnly(2024, 1, 1), end: false);
         editor.SetDay(new DateOnly(2025, 1, 1), end: true);
-        var range = Assert.IsType<FilterValue.Range>(list.Context.State.Filters.Single().Value);
-        Assert.Equal(new FilterValue.Date(new DateOnly(2025, 1, 1)), range.To);
+        var range = Assert.IsType<FilterValue.DateRange>(list.Context.State.Filters.Single().Value);
+        Assert.Equal(new DateOnly(2025, 1, 1), range.To);
         editor.ApplyPreset(DatePreset.Last7Days);
-        var preset = Assert.IsType<FilterValue.Range>(list.Context.State.Filters.Single().Value);
-        Assert.Equal(new FilterValue.Date(list.Context.Today), preset.To);
-        Assert.Equal(new FilterValue.Date(list.Context.Today.AddDays(-6)), preset.From);
+        var preset = Assert.IsType<FilterValue.DateRange>(list.Context.State.Filters.Single().Value);
+        Assert.Equal(list.Context.Today, preset.To);
+        Assert.Equal(list.Context.Today.AddDays(-6), preset.From);
     }
 
     [Theory]

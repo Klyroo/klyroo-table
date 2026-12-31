@@ -26,12 +26,12 @@
             @if (Context.IsInteractive)
             {
                 var idle = Context.ActiveFilters.Count == 0 && !_scope.HasPending;
-                <KlyButton Label="@ToolsMessages.ClearFilters" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(idle ? "opacity-60" : null)" aria-disabled="@(idle ? "true" : null)"
+                <KlyButton Label="@ToolsMessages.ClearFilters" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(idle ? "opacity-60" : null)" aria-disabled="@(idle ? "true" : null)"
                           OnClick="ClearAll" data-slot="filter-panel-clear" />
             }
             else if (Context.ActiveFilters.Count > 0 && Context.HrefWith(DataListContext<TItem>.WithoutFilters) is { } clearHref)
             {
-                <KlyButton Label="@ToolsMessages.ClearFilters" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Href="@clearHref" data-slot="filter-panel-clear" />
+                <KlyButton Label="@ToolsMessages.ClearFilters" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Href="@clearHref" data-slot="filter-panel-clear" />
             }
         </div>
         @if (Description is { Length: > 0 })
@@ -56,7 +56,7 @@
             @if (Submit)
             {
                 <div class="@_slots["filterPanelFooter"]" data-slot="filter-panel-footer">
-                    <KlyButton Label="@ToolsMessages.FilterReset" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
+                    <KlyButton Label="@ToolsMessages.FilterReset" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
                               OnClick="Reset" data-slot="filter-panel-reset" />
                     <KlyButton Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
                               OnClick="Apply" data-kly-close="@(CloseOnApply ? "" : null)" data-slot="filter-panel-apply" />
@@ -75,7 +75,7 @@
                         @Sections(keys)
                     </div>
                     <div class="@_slots["filterPanelFooter"]" data-slot="filter-panel-footer">
-                        <KlyButton Type="ButtonType.Submit" Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" data-kly-close="@(CloseOnApply ? "" : null)" data-slot="filter-panel-apply" />
+                        <KlyButton Type="KlyButtonType.Submit" Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" data-kly-close="@(CloseOnApply ? "" : null)" data-slot="filter-panel-apply" />
                     </div>
                 </form>
             </CascadingValue>

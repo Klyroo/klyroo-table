@@ -25,7 +25,7 @@ public sealed class DataListAction<TItem>
     public KlyColor Color { get; init; } = KlyColor.Neutral;
 
     /// <summary>The variant of the button in the selection bar.</summary>
-    public ButtonVariant Variant { get; init; } = ButtonVariant.Soft;
+    public KlyButtonVariant Variant { get; init; } = KlyButtonVariant.Soft;
 
     /// <summary>Hides the action when it returns <see langword="false"/> (an action that does not apply to the selected rows).</summary>
     public Func<DataListActionContext<TItem>, bool>? Visible { get; init; }

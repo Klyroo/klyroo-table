@@ -57,7 +57,7 @@ public class KlyDataListLayoutSwitch<TItem> : DataListPartBase<TItem>
             var item = layout;
             var active = Context?.EffectiveLayout == item;
             var label = item == DataListLayout.Grid ? Messages.GridView : Messages.TableView;
-            var button = new TableButton(ShowLabels ? label : null, item == DataListLayout.Grid ? GridIcon : TableIcon, active ? ButtonVariant.Soft : ButtonVariant.Ghost, active ? KlyColor.Primary : KlyColor.Neutral, KlySize.Sm)
+            var button = new TableButton(ShowLabels ? label : null, item == DataListLayout.Grid ? GridIcon : TableIcon, active ? KlyButtonVariant.Soft : KlyButtonVariant.Ghost, active ? KlyColor.Primary : KlyColor.Neutral, KlySize.Sm)
             {
                 AccessibleName = label,
                 AccessibleHint = active ? "selected" : null,

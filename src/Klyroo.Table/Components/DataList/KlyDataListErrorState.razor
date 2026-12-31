@@ -10,11 +10,11 @@
         <Actions>
             @if (Context.IsInteractive)
             {
-                <KlyButton Label="@ToolsMessages.Retry" Variant="ButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" OnClick="Retry" data-slot="retry" />
+                <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" OnClick="Retry" data-slot="retry" />
             }
             else if (Context.HrefWith(s => s) is { } href)
             {
-                <KlyButton Label="@ToolsMessages.Retry" Variant="ButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" Href="@href" data-slot="retry" />
+                <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" Href="@href" data-slot="retry" />
             }
         </Actions>
     </KlyAlert>

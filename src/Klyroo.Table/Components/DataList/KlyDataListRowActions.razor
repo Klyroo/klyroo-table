@@ -23,7 +23,7 @@
             {
                 foreach (var link in Links(action, context))
                 {
-                    <KlyButton Label="@link.Label" Href="@link.Href" Variant="ButtonVariant.Ghost" Color="link.Color" Size="KlySize.Sm"
+                    <KlyButton Label="@link.Label" Href="@link.Href" Variant="KlyButtonVariant.Ghost" Color="link.Color" Size="KlySize.Sm"
                               LeadingIcon="@(link.Icon is null ? null : RenderIcon(link.Icon, "size-4"))" data-slot="row-action" data-action="@link.Key" />
                 }
             }
@@ -43,7 +43,7 @@
                         var item = action;
                         var state = states[item];
                         @* The reason a button is disabled is its title (the tooltip) and its accessible description. *@
-                        <KlyButton Label="@item.Label" Variant="ButtonVariant.Ghost" Color="item.Color" Size="Size" Loading="state.Loading" Disabled="@state.Disabled"
+                        <KlyButton Label="@item.Label" Variant="KlyButtonVariant.Ghost" Color="item.Color" Size="Size" Loading="state.Loading" Disabled="@state.Disabled"
                                   Href="@(state.Disabled ? null : state.Href)" LeadingIcon="@(item.Icon is null ? null : RenderIcon(item.Icon, "size-4"))"
                                   OnClick="@(() => RequestAsync(item))" title="@(state.Disabled ? state.Reason : null)" aria-description="@(state.Disabled ? state.Reason : null)"
                                   data-slot="row-action" data-action="@item.Key" data-row-action-anchor />
@@ -54,15 +54,15 @@
             {
                 <div class="@_slots["rowActionsMenu"]" data-slot="row-actions-menu">
                     <KlyDropdownMenu Items="MenuItems(overflow, context)" OnSelect="OnMenuSelect" Placement="KlyPlacement.BottomEnd">
-                        <KlyButton Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="Size" Square="true" aria-label="@label"
+                        <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="Size" Square="true" aria-label="@label"
                                   LeadingIcon="@RenderIcon("ellipsis", "size-4")" data-slot="row-actions-trigger" data-row-action-anchor />
                     </KlyDropdownMenu>
                 </div>
             }
             @* The body is given only while the sheet is open: Open follows the browser (it opens the sheet from the trigger and closes it with Escape, the backdrop, the close button or an entry). *@
-            <KlySlideover Title="@label" Side="SlideoverSide.Bottom" Open="_sheetOpen" OpenChanged="OnSheetOpenChanged" Body="@(_sheetOpen ? SheetBody(ordered, context) : null)" data-slot="row-actions-sheet">
+            <KlySlideover Title="@label" Side="KlySlideoverSide.Bottom" Open="_sheetOpen" OpenChanged="OnSheetOpenChanged" Body="@(_sheetOpen ? SheetBody(ordered, context) : null)" data-slot="row-actions-sheet">
                 <ChildContent>
-                    <KlyButton Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Size="Size" Square="true" Class="@_slots["rowActionsPhone"]" aria-label="@label"
+                    <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="Size" Square="true" Class="@_slots["rowActionsPhone"]" aria-label="@label"
                               LeadingIcon="@RenderIcon("ellipsis", "size-4")" data-slot="row-actions-phone" data-row-action-anchor />
                 </ChildContent>
             </KlySlideover>

@@ -207,15 +207,15 @@ public class KlyDataListFilterPanel<TItem> : DataListPartBase<TItem>
 
         ApplyButton = ResetButton = ClearButton = null;
         var actions = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.End };
-        var clear = new TableButton(messages.ClearFilters, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { Margin = new Thickness(0, 0, 8, 0) };
+        var clear = new TableButton(messages.ClearFilters, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { Margin = new Thickness(0, 0, 8, 0) };
         clear.Clicked += (_, _) => ClearAll();
         ClearButton = clear;
         actions.Children.Add(clear);
         if (Submit)
         {
-            var reset = new TableButton(messages.FilterReset, null, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { Margin = new Thickness(0, 0, 8, 0), IsEnabled = _scope.HasPending };
+            var reset = new TableButton(messages.FilterReset, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { Margin = new Thickness(0, 0, 8, 0), IsEnabled = _scope.HasPending };
             reset.Clicked += (_, _) => ResetStaged();
-            var apply = new TableButton(messages.FilterApply, null, ButtonVariant.Solid, KlyColor.Primary, KlySize.Sm) { IsEnabled = _scope.HasPending };
+            var apply = new TableButton(messages.FilterApply, null, KlyButtonVariant.Solid, KlyColor.Primary, KlySize.Sm) { IsEnabled = _scope.HasPending };
             apply.Clicked += (_, _) => ApplyStaged();
             ResetButton = reset;
             ApplyButton = apply;

@@ -5,12 +5,12 @@
 @* A button that loads the rows again. Without interactivity it is a link to the current URL: the server loads the list again to answer it. *@
 @if (Context.IsInteractive)
 {
-    <KlyButton Label="@ToolsMessages.Refresh" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@_slots["refresh"]"
+    <KlyButton Label="@ToolsMessages.Refresh" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@_slots["refresh"]"
               LeadingIcon="Icon" OnClick="Refresh" data-slot="refresh" @attributes="AdditionalAttributes" />
 }
 else if (Context.HrefWith(s => s) is { } href)
 {
-    <KlyButton Label="@ToolsMessages.Refresh" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@_slots["refresh"]"
+    <KlyButton Label="@ToolsMessages.Refresh" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@_slots["refresh"]"
               LeadingIcon="Icon" Href="@href" data-slot="refresh" @attributes="AdditionalAttributes" />
 }
 

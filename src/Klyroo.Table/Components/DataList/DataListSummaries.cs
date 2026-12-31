@@ -282,7 +282,7 @@ internal static class DataListSummaryCalculator
                     var count = 0;
                     foreach (var row in rows)
                     {
-                        if (!string.IsNullOrWhiteSpace(schema.FormatField(row, key, null, CultureInfo.InvariantCulture))) count++;
+                        if (!string.IsNullOrWhiteSpace(schema.Rows.FormatField(row, key, null, CultureInfo.InvariantCulture))) count++;
                     }
                     return count;
                 }
@@ -291,7 +291,7 @@ internal static class DataListSummaryCalculator
                     var total = new Total();
                     foreach (var row in rows)
                     {
-                        if (schema.TryReadNumber(row, key, out var d)) total.Add(d);
+                        if (schema.Rows.TryReadNumber(row, key, out var d)) total.Add(d);
                     }
                     return total.Result(kind);
                 }
@@ -304,20 +304,20 @@ internal static class DataListSummaryCalculator
         var found = false;
         foreach (var row in rows)
         {
-            if (schema.TryReadNumber(row, key, out var d))
+            if (schema.Rows.TryReadNumber(row, key, out var d))
             {
                 numeric = true;
                 if (bestNumber is null || (max ? d > bestNumber : d < bestNumber)) bestNumber = d;
                 continue;
             }
-            if (string.IsNullOrWhiteSpace(schema.FormatField(row, key, null, CultureInfo.InvariantCulture))) continue;
+            if (string.IsNullOrWhiteSpace(schema.Rows.FormatField(row, key, null, CultureInfo.InvariantCulture))) continue;
             if (!found)
             {
                 bestRow = row;
                 found = true;
                 continue;
             }
-            var order = schema.CompareField(row, bestRow!, key);
+            var order = schema.Rows.CompareField(row, bestRow!, key);
             if (max ? order > 0 : order < 0) bestRow = row;
         }
         if (numeric) return bestNumber;
@@ -352,11 +352,11 @@ internal static class DataListSummaryCalculator
     {
         try
         {
-            return schema.FormatField(row, key, format, culture);
+            return schema.Rows.FormatField(row, key, format, culture);
         }
         catch (FormatException)
         {
-            return schema.FormatField(row, key, null, CultureInfo.InvariantCulture);
+            return schema.Rows.FormatField(row, key, null, CultureInfo.InvariantCulture);
         }
     }
 

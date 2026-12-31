@@ -3,7 +3,7 @@ using Klyroo.UI.Theming;
 namespace Klyroo.Table;
 
 /// <summary>Per-instance class overrides of <see cref="KlyDataListEmpty"/> slots.</summary>
-public sealed record DataListEmptyUi : ISlotOverrides
+public sealed record DataListEmptyUi : IKlySlotOverrides
 {
     /// <summary>Creates an override set that changes no slot.</summary>
     public DataListEmptyUi() { }
@@ -19,7 +19,7 @@ public sealed record DataListEmptyUi : ISlotOverrides
     /// <summary>The container of the actions of the empty state. Classes given here are merged with the theme classes of the slot.</summary>
     public string? Actions { get; init; }
 
-    string? ISlotOverrides.For(string slot) => slot switch
+    string? IKlySlotOverrides.For(string slot) => slot switch
     {
         "root" => Root,
         "icon" => Icon,

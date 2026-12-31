@@ -84,7 +84,7 @@ public class KlyDataListSortMenu<TItem> : DataListPartBase<TItem>
             1 => TableSupport.Format(messages.SortBy, active[0]!.Label ?? TableValues.Humanize(active[0]!.Key)),
             var n => TableSupport.Format(messages.SortMultiple, n),
         };
-        _trigger = new TableButton(text, TableIcons.ArrowUpDown, ButtonVariant.Outline, KlyColor.Neutral, Size) { AccessibleName = text };
+        _trigger = new TableButton(text, TableIcons.ArrowUpDown, KlyButtonVariant.Outline, KlyColor.Neutral, Size) { AccessibleName = text };
         var items = new List<KlyMenuItem> { KlyMenuItem.Heading(Text ?? messages.Sort) };
         foreach (var option in options)
         {

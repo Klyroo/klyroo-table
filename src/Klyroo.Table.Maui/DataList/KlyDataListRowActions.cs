@@ -162,7 +162,7 @@ public class KlyDataListRowActions<TItem> : DataListPartBase<TItem>
         {
             var current = action;
             var state = _runner.StateOf(context.Key, action, context);
-            var button = new TableButton(action.Label, action.Icon, ButtonVariant.Ghost, action.Color, Size)
+            var button = new TableButton(action.Label, action.Icon, KlyButtonVariant.Ghost, action.Color, Size)
             {
                 IsEnabled = !state.Disabled,
                 IsBusy = state.Loading,
@@ -176,7 +176,7 @@ public class KlyDataListRowActions<TItem> : DataListPartBase<TItem>
         if (rest.Count > 0)
         {
             var label = Position > 0 ? TableSupport.Format(messages.RowActionsLabelAt, Position) : TableSupport.Format(messages.RowActionsLabel, Item?.ToString() ?? "");
-            var trigger = new TableButton(null, KlyIconNames.Ellipsis, ButtonVariant.Ghost, KlyColor.Neutral, Size) { AccessibleName = label };
+            var trigger = new TableButton(null, KlyIconNames.Ellipsis, KlyButtonVariant.Ghost, KlyColor.Neutral, Size) { AccessibleName = label };
             var menu = new KlyDropdownMenu { Content = trigger, Placement = KlyPlacement.BottomEnd, AccessibleName = label, Items = MenuItems(rest, _runner, context, []) };
             menu.ItemSelected += (_, item) => _ = Choose(item.Value ?? item.Label);
             Menu = menu;

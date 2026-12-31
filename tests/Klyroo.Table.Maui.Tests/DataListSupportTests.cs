@@ -40,11 +40,11 @@ public class DataListSupportTests
     }
 
     [Theory]
-    [InlineData(ButtonVariant.Solid, 1)]
-    [InlineData(ButtonVariant.Outline, 1)]
-    [InlineData(ButtonVariant.Soft, 0)]
-    [InlineData(ButtonVariant.Ghost, 0)]
-    public void A_button_variant_draws_the_border_of_the_web_variant(ButtonVariant variant, double thickness)
+    [InlineData(KlyButtonVariant.Solid, 1)]
+    [InlineData(KlyButtonVariant.Outline, 1)]
+    [InlineData(KlyButtonVariant.Soft, 0)]
+    [InlineData(KlyButtonVariant.Ghost, 0)]
+    public void A_button_variant_draws_the_border_of_the_web_variant(KlyButtonVariant variant, double thickness)
     {
         Assert.Equal(thickness, new TableButton("x", null, variant).StrokeThickness);
     }
@@ -53,9 +53,9 @@ public class DataListSupportTests
     public void The_theme_tables_match_the_ones_of_the_button()
     {
         var set = KlyTheme.Resolve(KlyColor.Primary);
-        Assert.Equal(set.Fill, TableSurface.For(ButtonVariant.Solid, set).Background);
-        Assert.Equal(KlyThemeColor.Transparent, TableSurface.For(ButtonVariant.Outline, set).Background);
-        Assert.Equal(set.Fill.WithAlpha(0.10f), TableSurface.For(ButtonVariant.Soft, set).Background);
+        Assert.Equal(set.Fill, TableSurface.For(KlyButtonVariant.Solid, set).Background);
+        Assert.Equal(KlyThemeColor.Transparent, TableSurface.For(KlyButtonVariant.Outline, set).Background);
+        Assert.Equal(set.Fill.WithAlpha(0.10f), TableSurface.For(KlyButtonVariant.Soft, set).Background);
     }
 
     [Fact]

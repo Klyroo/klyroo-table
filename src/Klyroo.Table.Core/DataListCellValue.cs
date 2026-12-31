@@ -154,10 +154,10 @@ internal sealed class DataListFieldValueReader<T>(DataListSchema<T> schema, stri
         switch (_mode)
         {
             case Mode.Number:
-                if (schema.TryReadNumber(item, key, out var number)) return DataListCellValue.FromNumber((double)number);
+                if (schema.Rows.TryReadNumber(item, key, out var number)) return DataListCellValue.FromNumber((double)number);
                 return Text(item, culture);
             case Mode.Boolean:
-                return schema.FormatField(item, key, null, CultureInfo.InvariantCulture) is { } flag && bool.TryParse(flag, out var b) ? DataListCellValue.FromBoolean(b) : Text(item, culture);
+                return schema.Rows.FormatField(item, key, null, CultureInfo.InvariantCulture) is { } flag && bool.TryParse(flag, out var b) ? DataListCellValue.FromBoolean(b) : Text(item, culture);
             case Mode.Date or Mode.DateTime or Mode.Time:
                 return RoundTrip(item) ?? Text(item, culture);
             default:
@@ -165,13 +165,13 @@ internal sealed class DataListFieldValueReader<T>(DataListSchema<T> schema, stri
         }
     }
 
-    private DataListCellValue Text(T item, CultureInfo culture) => DataListCellValue.FromText(schema.FormatField(item, key, format, culture));
+    private DataListCellValue Text(T item, CultureInfo culture) => DataListCellValue.FromText(schema.Rows.FormatField(item, key, format, culture));
 
     private Mode Detect(T item)
     {
-        if (schema.FormatField(item, key, null, CultureInfo.InvariantCulture) is not { } plain) return Mode.Unknown;
-        if (schema.TryReadNumber(item, key, out _)) return Mode.Number;
-        if (!schema.HasStructuredValueFor(item, key)) return Mode.Text;
+        if (schema.Rows.FormatField(item, key, null, CultureInfo.InvariantCulture) is not { } plain) return Mode.Unknown;
+        if (schema.Rows.TryReadNumber(item, key, out _)) return Mode.Number;
+        if (!schema.Rows.HasStructuredValueFor(item, key)) return Mode.Text;
         if (bool.TryParse(plain, out _)) return Mode.Boolean;
         return RoundTrip(item) is { } value ? value.Kind switch
         {
@@ -187,7 +187,7 @@ internal sealed class DataListFieldValueReader<T>(DataListSchema<T> schema, stri
         string? text;
         try
         {
-            text = schema.FormatField(item, key, "o", CultureInfo.InvariantCulture);
+            text = schema.Rows.FormatField(item, key, "o", CultureInfo.InvariantCulture);
         }
         catch (FormatException)
         {

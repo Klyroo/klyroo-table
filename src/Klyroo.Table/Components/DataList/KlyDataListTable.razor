@@ -761,7 +761,7 @@
         {
             builder.OpenComponent<KlyButton>(0);
             builder.AddAttribute(1, nameof(KlyButton.Label), label);
-            builder.AddAttribute(2, nameof(KlyButton.Variant), ButtonVariant.Outline);
+            builder.AddAttribute(2, nameof(KlyButton.Variant), KlyButtonVariant.Outline);
             builder.AddAttribute(3, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddAttribute(4, nameof(KlyButton.OnClick), EventCallback.Factory.Create<MouseEventArgs>(this, () =>
             {
@@ -775,7 +775,7 @@
         {
             builder.OpenComponent<KlyButton>(6);
             builder.AddAttribute(7, nameof(KlyButton.Label), label);
-            builder.AddAttribute(8, nameof(KlyButton.Variant), ButtonVariant.Outline);
+            builder.AddAttribute(8, nameof(KlyButton.Variant), KlyButtonVariant.Outline);
             builder.AddAttribute(9, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddAttribute(10, nameof(KlyButton.Href), href);
             builder.AddAttribute(11, "data-slot", "reset");
@@ -1136,7 +1136,7 @@
                 }
                 <div class="@_slots["rowEditActions"]" data-slot="row-edit-actions">
                     <KlyButton Label="@ToolsMessages.EditSave" Size="KlySize.Xs" OnClick="@(() => CommitEditAsync())" data-slot="row-edit-save" />
-                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
+                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
                 </div>
             }
         </div>;
@@ -2066,7 +2066,7 @@
     {
         return column.Source is { } source
             ? source.ReadText(item, Context.Schema, FormatCulture)
-            : column.Key is not null ? Context.Schema?.FormatField(item, column.Key, null, FormatCulture) : null;
+            : column.Key is not null ? Context.Schema?.Rows.FormatField(item, column.Key, null, FormatCulture) : null;
     }
 
     private string SummaryTitle(DataListRowSummary<TItem> summary, List<View> columns, TItem item)

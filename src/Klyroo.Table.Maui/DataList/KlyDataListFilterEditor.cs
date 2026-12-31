@@ -179,9 +179,9 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
                 case FilterValue.Number n:
                     _from = n.Value;
                     break;
-                case FilterValue.Range range:
-                    _from = (range.From as FilterValue.Number)?.Value;
-                    _to = (range.To as FilterValue.Number)?.Value;
+                case FilterValue.NumberRange range:
+                    _from = range.From;
+                    _to = range.To;
                     break;
             }
         }
@@ -189,7 +189,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         if (_filter.Kind == FilterKind.Date)
         {
             var zone = Context!.Zone;
-            if (rule?.Value is FilterValue.Range range)
+            if (FilterBounds.Read(rule?.Value) is { } range)
             {
                 if (DataListDates.Bound(range.From, zone) is { } from) (_day, _time) = (from.Day, from.Time);
                 if (DataListDates.Bound(range.To, zone) is { } to) (_dayTo, _timeTo) = (to.Day, to.Time);
@@ -216,7 +216,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
     {
         if (!IsRange) return _from is { } one ? new FilterRule(Key, _op, new FilterValue.Number(one)) : null;
         return _from is null && _to is null ? null
-            : new FilterRule(Key, _op, new FilterValue.Range(_from is { } from ? new FilterValue.Number(from) : null, _to is { } to ? new FilterValue.Number(to) : null));
+            : new FilterRule(Key, _op, new FilterValue.NumberRange(_from, _to));
     }
 
     // A bound of a date rule: a day without a time (a whole local day), or the instant of the day and time in the zone of the user.
@@ -232,7 +232,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         if (!IsRange) return DateBound(_day, _time) is { } one ? new FilterRule(Key, _op, one) : null;
         var from = DateBound(_day, _time);
         var to = DateBound(_dayTo, _timeTo);
-        return from is null && to is null ? null : new FilterRule(Key, _op, new FilterValue.Range(from, to));
+        return from is null && to is null ? null : new FilterRule(Key, _op, FilterBounds.Create(from, to));
     }
 
     // The shapes the state gives back: one value with <c>is</c> is a text, anything else a list.
@@ -496,9 +496,9 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         if (!Live)
         {
             var row = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.End };
-            var cancel = new TableButton(messages.FilterCancel, null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm);
+            var cancel = new TableButton(messages.FilterCancel, null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm);
             cancel.Clicked += (_, _) => Cancel();
-            var apply = new TableButton(messages.FilterApply, null, ButtonVariant.Solid, KlyColor.Primary, KlySize.Sm);
+            var apply = new TableButton(messages.FilterApply, null, KlyButtonVariant.Solid, KlyColor.Primary, KlySize.Sm);
             apply.Clicked += (_, _) => Apply();
             (CancelButton, ApplyButton) = (cancel, apply);
             row.Children.Add(cancel);
@@ -562,7 +562,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         foreach (var preset in DataListDates.PresetsFor(_op))
         {
             var current = preset;
-            var button = new TableButton(PresetLabel(messages, preset), null, ButtonVariant.Soft, KlyColor.Neutral, KlySize.Xs) { Margin = new Thickness(0, 0, 6, 6) };
+            var button = new TableButton(PresetLabel(messages, preset), null, KlyButtonVariant.Soft, KlyColor.Neutral, KlySize.Xs) { Margin = new Thickness(0, 0, 6, 6) };
             button.Clicked += (_, _) => ApplyPreset(current);
             presets.Add(button);
             presetRow.Children.Add(button);
@@ -705,7 +705,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         }
         else if (shown.Count < visible.Count)
         {
-            var more = new TableButton(TableSupport.Format(messages.FilterOptionsMore, visible.Count - shown.Count), null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
+            var more = new TableButton(TableSupport.Format(messages.FilterOptionsMore, visible.Count - shown.Count), null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
             more.Clicked += (_, _) =>
             {
                 _showAll = true;
@@ -715,7 +715,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         }
         if (remote is not null && _remoteMore)
         {
-            var more = new TableButton(_remoteLoading ? messages.Loading : "…", null, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { IsBusy = _remoteLoading };
+            var more = new TableButton(_remoteLoading ? messages.Loading : "…", null, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs) { IsBusy = _remoteLoading };
             more.Clicked += (_, _) => _ = LoadRemoteAsync(reset: false);
             column.Children.Add(more);
         }
@@ -723,7 +723,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         {
             var error = TableSupport.NewLabel(12, KlyTheme.Resolve(KlyColor.Error).Text);
             error.Text = _remoteError;
-            var retry = new TableButton(messages.Retry, null, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Xs);
+            var retry = new TableButton(messages.Retry, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Xs);
             retry.Clicked += (_, _) => _ = LoadRemoteAsync(reset: true);
             column.Children.Add(error);
             column.Children.Add(retry);

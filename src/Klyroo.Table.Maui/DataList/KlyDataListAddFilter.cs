@@ -74,7 +74,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         }
         Visible(true);
         var messages = Messages;
-        _trigger ??= new TableButton(null, KlyIconNames.Plus, ButtonVariant.Outline, KlyColor.Neutral, Size);
+        _trigger ??= new TableButton(null, KlyIconNames.Plus, KlyButtonVariant.Outline, KlyColor.Neutral, Size);
         _trigger.Text = messages.AddFilter;
         _popover.Content = _trigger;
         _popover.AccessibleName = messages.AddFilter;
@@ -95,7 +95,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         var panel = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(12), MinimumWidthRequest = 240 };
         if (_picked is { } key && context.FilterOf(key) is not null)
         {
-            var back = new TableButton(messages.AddFilterBack, KlyIconNames.ChevronLeft, ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
+            var back = new TableButton(messages.AddFilterBack, KlyIconNames.ChevronLeft, KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Xs);
             back.Clicked += (_, _) =>
             {
                 _picked = null;

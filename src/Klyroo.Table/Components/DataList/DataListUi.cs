@@ -3,7 +3,7 @@ using Klyroo.UI.Theming;
 namespace Klyroo.Table;
 
 /// <summary>Per-instance class overrides of the slots of the data list parts (<see cref="KlyDataList{TItem}"/>, <see cref="KlyDataListTable{TItem}"/>, <see cref="KlyDataListPagination{TItem}"/>...).</summary>
-public sealed record DataListUi : ISlotOverrides
+public sealed record DataListUi : IKlySlotOverrides
 {
     /// <summary>Creates an override set that changes no slot.</summary>
     public DataListUi() { }
@@ -423,7 +423,7 @@ public sealed record DataListUi : ISlotOverrides
     /// <summary>The button that opens the header menu of a column. Classes given here are merged with the theme classes of the slot.</summary>
     public string? HeaderMenuTrigger { get; init; }
 
-    string? ISlotOverrides.For(string slot) => slot switch
+    string? IKlySlotOverrides.For(string slot) => slot switch
     {
         "root" => Root,
         "toolbar" => Toolbar,

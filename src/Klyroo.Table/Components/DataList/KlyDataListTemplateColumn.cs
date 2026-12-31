@@ -19,13 +19,13 @@ public sealed class KlyDataListTemplateColumn<TItem> : KlyDataListColumnBase<TIt
     internal override RenderFragment<TItem>? CellTemplate => Template;
 
     internal override string? ReadText(TItem item, DataListSchema<TItem>? schema, CultureInfo culture) =>
-        ResolvedKey is { } key ? schema?.FormatField(item, key, Format, culture) : null;
+        ResolvedKey is { } key ? schema?.Rows.FormatField(item, key, Format, culture) : null;
 
     internal override bool CanExport(DataListSchema<TItem>? schema) =>
         ResolvedKey is { } key && schema?.FieldInfos.Any(f => f.Key == key && !f.IsCollection) == true;
 
     internal override DataListCsvCell ReadCell(TItem item, DataListSchema<TItem>? schema, CultureInfo culture) =>
-        new(ReadText(item, schema, culture), ResolvedKey is { } key && schema?.HasStructuredValueFor(item, key) == true);
+        new(ReadText(item, schema, culture), ResolvedKey is { } key && schema?.Rows.HasStructuredValueFor(item, key) == true);
 
     internal override Func<TItem, CultureInfo, DataListCellValue> ValueReader(DataListSchema<TItem>? schema)
     {

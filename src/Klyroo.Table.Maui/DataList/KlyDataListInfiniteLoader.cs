@@ -143,7 +143,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
             error.Text = messages.LoadMoreError;
             error.HorizontalTextAlignment = TextAlignment.Center;
             SemanticProperties.SetDescription(error, error.Text);
-            var retry = new TableButton(messages.Retry, null, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
+            var retry = new TableButton(messages.Retry, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
             retry.Clicked += (_, _) => _ = context.LoadMoreAsync();
             RetryButton = retry;
             stack.Children.Add(error);
@@ -161,7 +161,7 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
             }
             else if (context.HasMore && !Auto)
             {
-                var more = new TableButton(Text, null, ButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
+                var more = new TableButton(Text, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
                 more.Clicked += (_, _) => _ = context.LoadMoreAsync();
                 LoadMoreButton = more;
                 stack.Children.Add(more);
@@ -176,14 +176,14 @@ public class KlyDataListInfiniteLoader<TItem> : DataListPartBase<TItem>
         }
         if (context.HasPrevious)
         {
-            var previous = new TableButton(PreviousText, null, context.Rows.Count == 0 ? ButtonVariant.Outline : ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
+            var previous = new TableButton(PreviousText, null, context.Rows.Count == 0 ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
             previous.Clicked += (_, _) => context.LoadPrevious();
             PreviousButton = previous;
             stack.Children.Add(previous);
         }
         if (enteredMidWay)
         {
-            var back = new TableButton(messages.BackToStart, null, context.Rows.Count == 0 ? ButtonVariant.Outline : ButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
+            var back = new TableButton(messages.BackToStart, null, context.Rows.Count == 0 ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
             back.Clicked += (_, _) => context.SetState(s => s with { Cursor = null, Before = null, Page = 1 });
             BackButton = back;
             stack.Children.Add(back);
