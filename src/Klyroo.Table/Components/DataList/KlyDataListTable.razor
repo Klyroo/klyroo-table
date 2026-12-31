@@ -992,6 +992,9 @@
     private EventCallback<KlyRowEventArgs> RowActivation(RowEntry row) =>
         IsRowActivatable(row) ? EventCallback.Factory.Create<KlyRowEventArgs>(this, e => ActivateRow(row, e)) : default;
 
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(KlyRowEventArgs))]
     private Task ActivateRow(RowEntry row, KlyRowEventArgs e) =>
         OnRowClick.InvokeAsync(new DataListRowClickArgs<TItem>(row.Item, RowKeyText(row), row.Position, e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey, FromKeyboard: e.Key is not null));
 
