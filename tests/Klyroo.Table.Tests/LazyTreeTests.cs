@@ -15,6 +15,7 @@ public sealed class LazyTreeTests : TableHarness
     private readonly List<CancellationToken> _tokens = [];
     private readonly Dictionary<int, TaskCompletionSource<IReadOnlyList<Person>>> _pending = [];
     private DataListContext<Person> _context = null!;
+    private IRenderedComponent<KlyDataList<Person>> _cut = null!;
 
     private static Person Child(int id, string name) => new(id, name, "Child", 1m, new(2026, 1, 1));
 
@@ -27,16 +28,19 @@ public sealed class LazyTreeTests : TableHarness
         {
             _calls.Add(person.Id);
             _tokens.Add(token);
-            return new ValueTask<IReadOnlyList<Person>>((_pending[person.Id] = new(TaskCreationOptions.RunContinuationsAsynchronously)).Task);
+            return new ValueTask<IReadOnlyList<Person>>((_pending[person.Id] = new()).Task);
         },
     };
 
-    private void Answer(int id, params Person[] children) => _pending[id].SetResult(children);
+    // On the thread of the renderer, so that what the list does with the answer is over when the task ends.
+    private Task Answer(int id, params Person[] children) => _cut.InvokeAsync(() => _pending[id].SetResult(children));
+
+    private Task Fail(int id) => _cut.InvokeAsync(() => _pending[id].SetException(new InvalidOperationException("offline")));
 
     private IRenderedComponent<KlyDataList<Person>> MountTree(DataListTree<Person> tree, Action<ComponentParameterCollectionBuilder<KlyDataList<Person>>>? list = null, bool provider = false, bool interactive = true)
     {
         Prepare(interactive);
-        return Mount(t => t.Add(x => x.Tree, tree), list: list, provider: provider, before: b =>
+        return _cut = Mount(t => t.Add(x => x.Tree, tree), list: list, provider: provider, before: b =>
         {
             b.OpenComponent<CaptureContext>(0);
             b.AddComponentParameter(1, nameof(CaptureContext.OnContext), (Action<DataListContext<Person>>)(c => _context = c));
@@ -50,7 +54,7 @@ public sealed class LazyTreeTests : TableHarness
         [.. cut.FindAll("[data-slot=tree-content]").Select(e => e.TextContent.Trim())];
 
     [Fact]
-    public void Expanding_a_row_loads_its_children_once_and_says_so_meanwhile()
+    public async Task Expanding_a_row_loads_its_children_once_and_says_so_meanwhile()
     {
         var cut = MountTree(Tree());
 
@@ -66,7 +70,7 @@ public sealed class LazyTreeTests : TableHarness
         Assert.Equal("Loading the rows under Alice Martin…", cut.Find("[data-slot=tree-status][role=status]").TextContent);
         Assert.True(_context.IsLoadingChildren("1"));
 
-        Answer(1, Child(10, "Ann"), Child(11, "Abe"));
+        await Answer(1, Child(10, "Ann"), Child(11, "Abe"));
         cut.WaitForAssertion(() => Assert.Equal(["Alice Martin", "Ann", "Abe", "Bob Chen", "Claire Petit", "David Kim"], Names(cut)));
         Assert.Empty(cut.FindAll("[data-slot=tree-status-row]"));
         Assert.False(Toggle(cut, 1).HasAttribute("aria-busy"));
@@ -89,14 +93,14 @@ public sealed class LazyTreeTests : TableHarness
     }
 
     [Fact]
-    public void A_failed_load_shows_an_alert_whose_button_tries_again()
+    public async Task A_failed_load_shows_an_alert_whose_button_tries_again()
     {
         var logs = new List<string>();
         Services.AddSingleton<ILoggerFactory>(new ListLoggerFactory(logs));
         var cut = MountTree(Tree());
         Toggle(cut, 1).Click();
 
-        _pending[1].SetException(new InvalidOperationException("offline"));
+        await Fail(1);
 
         cut.WaitForAssertion(() => Assert.Contains("Could not load the rows under Alice Martin.", cut.Find("[data-slot=tree-error][role=alert]").TextContent));
         Assert.Equal("offline", _context.ChildrenError("1")?.Message);
@@ -108,17 +112,17 @@ public sealed class LazyTreeTests : TableHarness
         retry.Click();
         cut.WaitForAssertion(() => Assert.Equal([1, 1], _calls));
         Assert.Empty(cut.FindAll("[data-slot=tree-error]"));
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
         Assert.Null(_context.ChildrenError("1"));
     }
 
     [Fact]
-    public void Expanding_again_after_a_failure_tries_again()
+    public async Task Expanding_again_after_a_failure_tries_again()
     {
         var cut = MountTree(Tree());
         Toggle(cut, 1).Click();
-        _pending[1].SetException(new InvalidOperationException("offline"));
+        await Fail(1);
         cut.WaitForElement("[data-slot=tree-error]");
 
         Toggle(cut, 1).Click();
@@ -129,11 +133,11 @@ public sealed class LazyTreeTests : TableHarness
     }
 
     [Fact]
-    public void A_row_without_children_says_so_and_keeps_its_button()
+    public async Task A_row_without_children_says_so_and_keeps_its_button()
     {
         var cut = MountTree(Tree());
         Toggle(cut, 1).Click();
-        Answer(1);
+        await Answer(1);
 
         cut.WaitForAssertion(() => Assert.Equal("No rows under Alice Martin.", cut.Find("[data-slot=tree-status]").TextContent));
         Assert.Equal("true", Toggle(cut, 1).GetAttribute("aria-expanded"));
@@ -151,13 +155,13 @@ public sealed class LazyTreeTests : TableHarness
     }
 
     [Fact]
-    public void Expand_all_and_the_defaults_load_nothing()
+    public async Task Expand_all_and_the_defaults_load_nothing()
     {
         var cut = MountTree(Tree(defaultExpanded: true));
 
         Assert.Empty(_calls);
         Assert.Equal(0, _context.TreeBranchCount);
-        cut.InvokeAsync(_context.ExpandAll);
+        await cut.InvokeAsync(_context.ExpandAll);
         Assert.Empty(_calls);
         Assert.Equal("false", Toggle(cut, 1).GetAttribute("aria-expanded"));
         Assert.False(_context.AllExpanded);
@@ -165,14 +169,14 @@ public sealed class LazyTreeTests : TableHarness
         // The first press loads, although "expand all" is on.
         Toggle(cut, 1).Click();
         Assert.Equal([1], _calls);
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
         // The child has children to load too: it stays closed.
         Assert.Equal("false", Toggle(cut, 10).GetAttribute("aria-expanded"));
         Assert.Equal([1], _calls);
-        cut.InvokeAsync(_context.CollapseAll);
+        await cut.InvokeAsync(_context.CollapseAll);
         Assert.DoesNotContain("Ann", Names(cut));
-        cut.InvokeAsync(_context.ExpandAll);
+        await cut.InvokeAsync(_context.ExpandAll);
         Assert.Contains("Ann", Names(cut));
         Assert.True(_context.AllExpanded);
         Assert.Equal([1], _calls);
@@ -183,7 +187,7 @@ public sealed class LazyTreeTests : TableHarness
     {
         var cut = MountTree(Tree());
         Toggle(cut, 1).Click();
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
 
         var reload = _context.ReloadChildrenAsync("1");
@@ -192,7 +196,7 @@ public sealed class LazyTreeTests : TableHarness
         Assert.Empty(cut.FindAll("[data-slot=tree-status-row]"));
         Assert.Equal("true", Toggle(cut, 1).GetAttribute("aria-busy"));
 
-        Answer(1, Child(12, "Ada"));
+        await Answer(1, Child(12, "Ada"));
         await reload;
         cut.WaitForAssertion(() => Assert.Contains("Ada", Names(cut)));
         Assert.DoesNotContain("Ann", Names(cut));
@@ -212,12 +216,11 @@ public sealed class LazyTreeTests : TableHarness
         var reload = _context.ReloadChildrenAsync("1");
         Assert.True(_tokens[0].IsCancellationRequested);
         // A loader that does not look at its token.
-        first.SetResult([Child(10, "Old")]);
-        await Task.Delay(30, Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(() => first.SetResult([Child(10, "Old")]));
         Assert.DoesNotContain("Old", Names(cut));
         Assert.True(_context.IsLoadingChildren("1"));
 
-        Answer(1, Child(11, "New"));
+        await Answer(1, Child(11, "New"));
         await reload;
         cut.WaitForAssertion(() => Assert.Contains("New", Names(cut)));
     }
@@ -227,10 +230,10 @@ public sealed class LazyTreeTests : TableHarness
     {
         var cut = MountTree(Tree(), provider: true);
         Toggle(cut, 1).Click();
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
         Toggle(cut, 2).Click();
-        Answer(2, Child(20, "Bea"));
+        await Answer(2, Child(20, "Bea"));
         cut.WaitForAssertion(() => Assert.Contains("Bea", Names(cut)));
         Toggle(cut, 2).Click();
 
@@ -244,11 +247,11 @@ public sealed class LazyTreeTests : TableHarness
     }
 
     [Fact]
-    public void Other_rows_drop_the_loaded_children_and_cancel_the_running_loads()
+    public async Task Other_rows_drop_the_loaded_children_and_cancel_the_running_loads()
     {
         var cut = MountTree(Tree());
         Toggle(cut, 1).Click();
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
         Toggle(cut, 2).Click();
 
@@ -265,7 +268,7 @@ public sealed class LazyTreeTests : TableHarness
     {
         var cut = MountTree(Tree(), p => p.Add(x => x.State, PersonSchema.DefaultState with { PageSize = 2 }), provider: true);
         Toggle(cut, 1).Click();
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
         Toggle(cut, 2).Click();
 
@@ -291,31 +294,32 @@ public sealed class LazyTreeTests : TableHarness
     }
 
     [Fact]
-    public void Loaded_children_can_be_selected_and_leave_the_selection_when_they_are_gone()
+    public async Task Loaded_children_can_be_selected_and_leave_the_selection_when_they_are_gone()
     {
         IReadOnlySet<string>? keys = null;
         var cut = MountTree(Tree(), p => p.Add(x => x.SelectedKeysChanged, EventCallback.Factory.Create<IReadOnlySet<string>>(this, k => keys = k)));
         Toggle(cut, 1).Click();
-        Answer(1, Child(10, "Ann"), Child(11, "Abe"));
+        await Answer(1, Child(10, "Ann"), Child(11, "Abe"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
 
-        cut.InvokeAsync(() => { foreach (var node in _context.VisibleTreeNodes().Where(n => n.Depth == 1)) _context.SetSelected(node.Item, true); });
+        await cut.InvokeAsync(() => { foreach (var node in _context.VisibleTreeNodes().Where(n => n.Depth == 1)) _context.SetSelected(node.Item, true); });
         Assert.Equal(["10", "11"], keys!.Order());
 
-        _ = _context.ReloadChildrenAsync("1");
-        Answer(1, Child(11, "Abe"));
+        var reload = _context.ReloadChildrenAsync("1");
+        await Answer(1, Child(11, "Abe"));
+        await reload;
         cut.WaitForAssertion(() => Assert.Equal(["11"], keys!));
     }
 
     [Fact]
-    public void Update_row_replaces_a_loaded_child()
+    public async Task Update_row_replaces_a_loaded_child()
     {
         var cut = MountTree(Tree());
         Toggle(cut, 1).Click();
-        Answer(1, Child(10, "Ann"));
+        await Answer(1, Child(10, "Ann"));
         cut.WaitForAssertion(() => Assert.Contains("Ann", Names(cut)));
 
-        cut.InvokeAsync(() => Assert.True(cut.Instance.UpdateRow(Child(10, "Anna"))));
+        await cut.InvokeAsync(() => Assert.True(cut.Instance.UpdateRow(Child(10, "Anna"))));
 
         Assert.Contains("Anna", Names(cut));
         Assert.Equal([1], _calls);

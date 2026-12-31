@@ -7,6 +7,7 @@ namespace Klyroo.Table;
 
 // Column preferences: visibility, order, pinning and pixel widths. With a PreferencesKey they live in a cookie (a localStorage entry in a Blazor Hybrid web view), so a static render or a
 // prerender reads them from the request and paints the user's columns at once; an interactive render takes them from the prerender (persistent state) or from the browser.
+// An app can keep them elsewhere with an IDataListPreferencesStore: every render then asks it.
 /// <summary>
 /// A data list: it loads rows from one source (<see cref="Items"/>, <see cref="Queryable"/> or <see cref="Provider"/>) for a <c>DataListState</c> (search, filters, sort, page), keeps that state
 /// in the URL, and shares it with its parts (<see cref="KlyDataListTable{TItem}"/>, <see cref="KlyDataListPagination{TItem}"/>, <see cref="KlyDataListSearch{TItem}"/>...) through a
@@ -24,7 +25,11 @@ public partial class KlyDataList<TItem>
     private PersistentComponentState? _columnsPersistent;
     private PersistingComponentStateSubscription? _columnsPersistSubscription;
     private ListKeyClaim? _preferencesClaim;
-    private bool _columnsOverflowLogged;
+    private IDataListPreferencesStore? _preferencesStore;
+    // Set for a store of the app, which is written after a pause; the browser is written at once.
+    private DataListPreferencesWriter? _preferencesWriter;
+    // The load of the store that runs or ran last. Preferences that could not be read are not overwritten: a save asks for them again first.
+    private Task<bool>? _preferencesLoad;
     private bool _hasRowSummary;
     private bool _rowSummaryDefaultActive;
     private bool _rowSummaryAutoPhone = true;
@@ -44,6 +49,12 @@ public partial class KlyDataList<TItem>
     /// the preferences stay in memory for the life of the component. Never part of the URL.
     /// </summary>
     [Parameter] public string? PreferencesKey { get; set; }
+
+    /// <summary>
+    /// Where the preferences of this list are saved, in place of the <see cref="IDataListPreferencesStore"/> the app registered or, without one, of the cookie described at <see cref="PreferencesKey"/>.
+    /// It needs a <see cref="PreferencesKey"/>, and is fixed for the life of the list. The list waits for it before it loads its rows. A store that fails is logged and never stops the list.
+    /// </summary>
+    [Parameter] public IDataListPreferencesStore? PreferencesStore { get; set; }
 
     internal string? NormalizedPreferencesKey => DataListColumnPreferences.NormalizeKey(PreferencesKey);
 
@@ -391,8 +402,15 @@ public partial class KlyDataList<TItem>
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only a string goes through the reflection-based serializer of PersistentComponentState, and string has a built-in converter.")]
     private void InitializeColumnPreferences()
     {
-        if (NormalizedPreferencesKey is not { } normalized) return;
+        if (NormalizedPreferencesKey is not { } normalized)
+        {
+            if (PreferencesStore is not null) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} has a {nameof(PreferencesStore)} and no {nameof(PreferencesKey)}: name the preferences of the list, the store keeps them by that key.");
+            return;
+        }
         _preferencesClaim = ServerColumnPreferences.Claim(Services, normalized, RendererInfo.IsInteractive);
+        _preferencesStore = PreferencesStore ?? Services.GetService(typeof(IDataListPreferencesStore)) as IDataListPreferencesStore;
+        if (_preferencesStore is null) _preferencesStore = new BrowserPreferencesStore(JS, () => Logger);
+        else _preferencesWriter = new DataListPreferencesWriter(_preferencesStore, normalized, PreparePreferencesAsync, () => Logger);
         _columnsPersistent = Services.GetService(typeof(PersistentComponentState)) as PersistentComponentState;
         if (RendererInfo.IsInteractive)
         {
@@ -400,21 +418,26 @@ public partial class KlyDataList<TItem>
             {
                 _columnPrefs = DataListColumnPreferences.Decode(handedOver);
                 _columnPrefsResolved = true;
+                _preferencesLoad = Task.FromResult(true);
             }
             return;
         }
-        var (prefs, fromServer) = ServerColumnPreferences.Read(Services, normalized, interactive: false);
-        _columnPrefs = prefs;
-        _columnPrefsResolved = fromServer;
-        if (fromServer && !prefs.IsEmpty && _columnsPersistent is not null && AssignedRenderMode is not null)
+        var fromServer = false;
+        if (_preferencesWriter is null)
         {
-            // Prerendering a component of an interactive mode: the interactive render has no request, so the cookie travels with the page.
+            (_columnPrefs, fromServer) = ServerColumnPreferences.Read(Services, normalized, interactive: false);
+            _columnPrefsResolved = fromServer;
+        }
+        if ((_preferencesWriter is not null || (fromServer && !_columnPrefs.IsEmpty)) && _columnsPersistent is not null && AssignedRenderMode is not null)
+        {
+            // Prerendering a component of an interactive mode: the preferences travel with the page. The interactive render has no request to read the cookie from, and need not ask the store of the app again.
             _columnsPersistSubscription = _columnsPersistent.RegisterOnPersisting(PersistColumnPreferencesAsync, AssignedRenderMode);
         }
     }
 
     private void DisposeColumnPreferences()
     {
+        _preferencesWriter?.Flush();
         _columnsPersistSubscription?.Dispose();
         _preferencesClaim?.Dispose();
     }
@@ -423,64 +446,64 @@ public partial class KlyDataList<TItem>
     private Task PersistColumnPreferencesAsync()
     {
         var encoded = PrunedPreferences().Encode();
-        if (string.IsNullOrEmpty(encoded) || ColumnsPersistKey is not { } key || _columnsPersistent is null) return Task.CompletedTask;
-        // The client sends the whole persisted state back when a circuit starts: the preferences count in the budget of the page like a result does, and a refused one is read from the browser instead.
-        if (!ReservePersisted(KlyPersistedStateBudget.SentBytes(key, encoded))) return Task.CompletedTask;
+        // "Nothing changed" is worth telling only to spare a call to the store of the app, and only when the store said so.
+        var worthIt = _preferencesWriter is null ? !string.IsNullOrEmpty(encoded) : encoded is not null && PreferencesLoaded;
+        if (!worthIt || ColumnsPersistKey is not { } key || _columnsPersistent is null) return Task.CompletedTask;
+        // The client sends the whole persisted state back when a circuit starts: the preferences count in the budget of the page like a result does, and refused ones are read from the store instead.
+        if (!ReservePersisted(KlyPersistedStateBudget.SentBytes(key, encoded!))) return Task.CompletedTask;
         _columnsPersistent.PersistAsJson(key, encoded);
         return Task.CompletedTask;
     }
 
-    // The interactive render of a list the prerender did not hand its preferences to (WebAssembly, a Hybrid web view, a refused budget): the browser has them.
-    private async Task LoadBrowserColumnPreferencesAsync()
+    private bool PreferencesLoaded => _preferencesLoad is { IsCompletedSuccessfully: true, Result: true };
+
+    // The render the prerender did not hand its preferences to (WebAssembly, a Hybrid web view, a refused budget) asks the browser; with a store of the app, a static render and a prerender ask it too.
+    private async Task LoadColumnPreferencesAsync()
     {
-        if (_columnPrefsResolved || !RendererInfo.IsInteractive || NormalizedPreferencesKey is not { } key) return;
+        if (_columnPrefsResolved || NormalizedPreferencesKey is null || _preferencesStore is null || (_preferencesWriter is null && !RendererInfo.IsInteractive)) return;
         _columnPrefsResolved = true;
+        await (_preferencesLoad = LoadStoredPreferencesAsync(_preferencesStore));
+    }
+
+    private async Task<bool> LoadStoredPreferencesAsync(IDataListPreferencesStore store)
+    {
+        if (NormalizedPreferencesKey is not { } key || _disposed) return false;
+        DataListColumnPreferences stored;
         try
         {
-            var raw = await JS.InvokeAsync<string?>("Klyroo.tools.readColumnPrefs", key);
-            var decoded = DataListColumnPreferences.Decode(raw);
-            if (!decoded.IsEmpty && _columnPrefs.IsEmpty)
-            {
-                _columnPrefs = decoded;
-                _columnsVersion++;
-                _context.NotifyChanged();
-            }
+            stored = DataListColumnPreferences.From(await store.LoadAsync(key, _lifetime.Token));
         }
-        catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        catch (Exception exception)
         {
-            // No browser side (a test, a circuit that ended).
+            // The list goes on with its default columns.
+            if (!_disposed) Logger?.LogError(exception, "The preferences '{Key}' of a data list could not be loaded: it shows its default columns.", key);
+            return false;
         }
+        if (_disposed) return false;
+        if (!stored.IsEmpty)
+        {
+            _columnPrefs = _columnPrefs.Over(stored);
+            _columnsVersion++;
+            _context.NotifyChanged();
+        }
+        return true;
+    }
+
+    // Before a save to the store of the app: it replaces everything the store has, so what the store has must be known. A load that failed is tried once more, and nothing is saved when it fails again.
+    private async Task<DataListPreferences?> PreparePreferencesAsync(DataListPreferences next)
+    {
+        if (PreferencesLoaded) return next;
+        if (_preferencesLoad is not { IsCompleted: false }) _preferencesLoad = LoadStoredPreferencesAsync(_preferencesStore!);
+        return await _preferencesLoad ? PrunedPreferences().ToPreferences() : null;
     }
 
     private void PersistColumnPreferences()
     {
         _columnsVersion++;
-        if (!RendererInfo.IsInteractive || NormalizedPreferencesKey is not { } key) return;
-        var pruned = PrunedPreferences();
-        var encoded = pruned.Encode();
-        if (encoded is null)
-        {
-            // Too many overrides for a cookie: they stay in memory and the cookie keeps its last value.
-            if (!_columnsOverflowLogged)
-            {
-                _columnsOverflowLogged = true;
-                Logger?.LogWarning("The column preferences '{Key}' are longer than {Max} characters, too long for a cookie: they apply until the page is reloaded.", key, DataListColumnPreferences.MaxEncodedLength);
-            }
-            return;
-        }
-        _ = WriteColumnCookieAsync(key, encoded);
-    }
-
-    private async Task WriteColumnCookieAsync(string key, string encoded)
-    {
-        try
-        {
-            await JS.InvokeVoidAsync("Klyroo.tools.writeColumnPrefs", key, encoded);
-        }
-        catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
-        {
-            // No browser side.
-        }
+        if (!RendererInfo.IsInteractive || NormalizedPreferencesKey is not { } key || _preferencesStore is null) return;
+        var preferences = PrunedPreferences().ToPreferences();
+        if (_preferencesWriter is not null) _preferencesWriter.Save(preferences);
+        else _ = _preferencesStore.SaveAsync(key, preferences, CancellationToken.None).AsTask();
     }
 
     internal bool EffectiveColumnVisible(KlyDataListColumnBase<TItem> column)

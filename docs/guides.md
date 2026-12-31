@@ -1139,6 +1139,58 @@ A pinned column sticks from the `sm` breakpoint up and needs a width (150 px whe
 
 To build a panel of your own, read `DataListContext<T>.ColumnStates`: one `DataListColumnState` per column, with its title, visibility, pin and width. `SetColumnVisible`, `MoveColumn`, `SetColumnPinned`, `SetColumnWidth` and `ResetColumns` change them, and the list saves the result like a change made in its own panel.
 
+### Save the preferences with the account of the user
+
+Goal: the columns a user chose follow them to another browser. Implement `IDataListPreferencesStore`, register it, and every list with a `PreferencesKey` uses it in place of the cookie:
+
+```csharp
+using System.Security.Claims;
+using System.Text.Json;
+using Klyroo.Table;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
+
+// builder.Services.AddScoped<IDataListPreferencesStore, AccountPreferencesStore>();
+public sealed class AccountPreferencesStore(IDbContextFactory<AppDbContext> contexts, AuthenticationStateProvider authentication) : IDataListPreferencesStore
+{
+    public async ValueTask<DataListPreferences?> LoadAsync(string key, CancellationToken cancellationToken)
+    {
+        if (await UserIdAsync() is not { } user) return null;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var row = await db.ListPreferences.FindAsync([user, key], cancellationToken);
+        return row is null ? null : JsonSerializer.Deserialize<DataListPreferences>(row.Json);
+    }
+
+    public async ValueTask SaveAsync(string key, DataListPreferences preferences, CancellationToken cancellationToken)
+    {
+        if (await UserIdAsync() is not { } user) return;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var row = await db.ListPreferences.FindAsync([user, key], cancellationToken);
+        if (preferences.IsEmpty)
+        {
+            // The user went back to the defaults.
+            if (row is not null) db.Remove(row);
+        }
+        else
+        {
+            if (row is null) db.Add(row = new ListPreference { UserId = user, ListKey = key });
+            row.Json = JsonSerializer.Serialize(preferences);
+        }
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<string?> UserIdAsync() =>
+        (await authentication.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+```
+
+- `DataListPreferences` holds the order, visibility, pins and widths of the columns, the compact view of a `RowSummary` and the folded groups: what the user changed, not the defaults of the page. Search, filters, sort, page and layout stay in the address.
+- The list asks the store once, before it loads its rows, so keep `LoadAsync` fast. A prerender asks it and hands the answer to the interactive render.
+- It saves half a second after the last change, one save at a time and always the latest state. Leaving the page saves at once what was waiting.
+- A store that throws is logged and the list goes on. When the load failed, the list loads again before it saves, so an outage does not erase what the store has.
+- For one list only, pass an instance: `<KlyDataList PreferencesKey="orders" PreferencesStore="_store" ... />`. It wins over the registered one.
+- In a WebAssembly app the store runs in the browser: register one that calls your API in the client project, and the one above in the server project for the prerender.
+
 ## Write a part of your own
 
 Goal: a control the package does not have, placed inside a list and always in step with it.

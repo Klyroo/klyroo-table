@@ -299,7 +299,7 @@
     protected override async Task OnInitializedAsync()
     {
         // The columns the user chose are known before the rows: an interactive render that no prerender handed them to asks the browser first, so the rows never show up in other columns.
-        await LoadBrowserColumnPreferencesAsync();
+        await LoadColumnPreferencesAsync();
         // A list without a schema waits for its table: the columns describe the schema, and they exist once the table rendered.
         if (Schema is not null) await EnsureLoadedAsync();
     }

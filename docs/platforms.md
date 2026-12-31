@@ -91,7 +91,7 @@ Without it, a server-rendered list cuts days in UTC until the page is interactiv
 
 What the source says about the web view:
 
-- Column preferences (`PreferencesKey`) are stored in `localStorage` of the web view, because there is no server to read a cookie.
+- Column preferences (`PreferencesKey`) are stored in `localStorage` of the web view, because there is no server to read a cookie. An `IDataListPreferencesStore` of your own keeps them elsewhere: see [Save the preferences with the account of the user](guides.md#save-the-preferences-with-the-account-of-the-user).
 - Remembered filters (`DataListFilter.WithPersist()`) are stored in `localStorage` too, in the web view as in a browser, through the `klyroo-table-storage.js` module of the package.
 - The CSV and Excel export (`KlyDataListExport`) downloads through a browser module (`klyroo-table-download.js`), which a web view may not turn into a saved file. In a MAUI app handle `OnExport`: it receives the finished file (`DataListExportResult` with `Content` and `ToBytes()` for a CSV file, the byte order mark part of both unless you turned it off; `OpenRead()` for an `.xlsx` workbook, whose `MimeType` and `FileName` say so), and you save it with the platform's file picker or share sheet.
 - Nothing implements `IKlyRequestCookies` there, so the time zone for date filters comes from the browser engine once the list is interactive.

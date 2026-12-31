@@ -104,6 +104,64 @@ internal sealed class DataListColumnPreferences
         return copy;
     }
 
+    /// <summary>The form an <see cref="IDataListPreferencesStore"/> keeps.</summary>
+    public DataListPreferences ToPreferences() => new()
+    {
+        ColumnOrder = [.. Order],
+        HiddenColumns = [.. Hidden.Order(StringComparer.Ordinal)],
+        ShownColumns = [.. Shown.Order(StringComparer.Ordinal)],
+        ColumnsPinnedToStart = [.. PinnedStart.Order(StringComparer.Ordinal)],
+        ColumnsPinnedToEnd = [.. PinnedEnd.Order(StringComparer.Ordinal)],
+        UnpinnedColumns = [.. Unpinned.Order(StringComparer.Ordinal)],
+        ColumnWidths = new Dictionary<string, int>(Widths, StringComparer.Ordinal),
+        SummaryView = SummaryView,
+        ToggledGroups = [.. ToggledGroups.Order(StringComparer.Ordinal)],
+    };
+
+    /// <summary>Reads what a store returned: keys that are empty or too long are skipped (as are lists a hand-written JSON left out), and the widths are brought into the limits.</summary>
+    public static DataListColumnPreferences From(DataListPreferences? preferences)
+    {
+        var prefs = new DataListColumnPreferences();
+        if (preferences is null) return prefs;
+        static IEnumerable<string> Keys(IEnumerable<string>? keys) => (keys ?? []).Where(k => k is { Length: > 0 and <= MaxKeyLength });
+        prefs.Order.AddRange(Keys(preferences.ColumnOrder).Distinct(StringComparer.Ordinal));
+        prefs.Hidden.UnionWith(Keys(preferences.HiddenColumns));
+        prefs.Shown.UnionWith(Keys(preferences.ShownColumns));
+        prefs.PinnedStart.UnionWith(Keys(preferences.ColumnsPinnedToStart));
+        prefs.PinnedEnd.UnionWith(Keys(preferences.ColumnsPinnedToEnd));
+        prefs.Unpinned.UnionWith(Keys(preferences.UnpinnedColumns));
+        foreach (var key in Keys(preferences.ColumnWidths?.Keys)) prefs.Widths[key] = Math.Clamp(preferences.ColumnWidths![key], MinAllowedWidth, MaxAllowedWidth);
+        prefs.SummaryView = preferences.SummaryView;
+        prefs.ToggledGroups.UnionWith(Keys(preferences.ToggledGroups));
+        return prefs;
+    }
+
+    /// <summary>These preferences on top of <paramref name="stored"/>: what the user changed while the stored ones were still loading wins, column by column, and the rest is kept.</summary>
+    public DataListColumnPreferences Over(DataListColumnPreferences stored)
+    {
+        var merged = stored.Clone();
+        if (Order.Count > 0)
+        {
+            merged.Order.Clear();
+            merged.Order.AddRange(Order);
+        }
+        Move(Hidden, merged.Hidden, merged.Shown);
+        Move(Shown, merged.Shown, merged.Hidden);
+        Move(PinnedStart, merged.PinnedStart, merged.PinnedEnd, merged.Unpinned);
+        Move(PinnedEnd, merged.PinnedEnd, merged.PinnedStart, merged.Unpinned);
+        Move(Unpinned, merged.Unpinned, merged.PinnedStart, merged.PinnedEnd);
+        foreach (var (key, width) in Widths) merged.Widths[key] = width;
+        merged.SummaryView = SummaryView ?? stored.SummaryView;
+        merged.ToggledGroups.UnionWith(ToggledGroups);
+        return merged;
+
+        static void Move(HashSet<string> keys, HashSet<string> to, params HashSet<string>[] from)
+        {
+            to.UnionWith(keys);
+            foreach (var other in from) other.ExceptWith(keys);
+        }
+    }
+
     /// <summary>Drops every key that is not in <paramref name="knownKeys"/>, every key that is in two sections that exclude each other, and the visibility of <paramref name="requiredKeys"/>.</summary>
     public void Prune(IReadOnlySet<string> knownKeys, IReadOnlySet<string> requiredKeys)
     {
