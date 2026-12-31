@@ -148,13 +148,19 @@ public partial class KlyDataList<TItem>
             _treeBaselineOverride = null;
             _treeExpandedOverrides.Clear();
         }
+        // Another tree with a loader (one written in the markup is new at every render of the page) keeps the children loaded so far.
+        if (tree?.LoadChildrenAsync is null) DropTreeChildren();
+        EnsureTreeHasRowKey();
         _context.NotifyChanged();
+        LoadExpandedTreeChildren();
     }
 
     internal bool IsTreeNodeExpanded(string key, int depth)
     {
         if (!ExpansionEnabled || string.IsNullOrEmpty(key)) return false;
         if (_treeExpandedOverrides.TryGetValue(key, out var overridden)) return overridden;
+        // Only the user expands a row whose children are not loaded: a default or "Expand all" that did would load the whole hierarchy, level after level.
+        if (TreeLoadsChildren && UnloadedTreeKeys().Contains(key)) return false;
         if (_treeBaselineOverride is { } baseline) return baseline;
         return _tableTree?.IsDefaultExpanded(depth) ?? false;
     }
@@ -163,18 +169,24 @@ public partial class KlyDataList<TItem>
     {
         if (!ExpansionEnabled || string.IsNullOrEmpty(key)) return;
         var current = IsTreeNodeExpanded(key, depth);
-        _treeExpandedOverrides[key] = !current;
-        _columnsVersion++;
-        _context.NotifyChanged();
+        SetTreeExpandedOverride(key, !current);
     }
 
     internal void SetTreeNodeExpanded(string key, int depth, bool expanded)
     {
         if (!ExpansionEnabled || string.IsNullOrEmpty(key)) return;
         if (IsTreeNodeExpanded(key, depth) == expanded && _treeExpandedOverrides.TryGetValue(key, out var existing) && existing == expanded) return;
+        SetTreeExpandedOverride(key, expanded);
+    }
+
+    private void SetTreeExpandedOverride(string key, bool expanded)
+    {
         _treeExpandedOverrides[key] = expanded;
+        // Expanding a row whose children could not be loaded tries again.
+        if (expanded && _lazyChildren.TryGetValue(key, out var entry)) entry.Error = null;
         _columnsVersion++;
         _context.NotifyChanged();
+        LoadExpandedTreeChildren();
     }
 
     internal void ExpandAllTreeNodes()
@@ -204,7 +216,10 @@ public partial class KlyDataList<TItem>
         _context.NotifyChanged();
     }
 
-    /// <summary>Expands every branch node in the table's hierarchical tree (<see cref="KlyDataListTable{TItem}.Tree"/>).</summary>
+    /// <summary>
+    /// Expands every branch node in the table's hierarchical tree (<see cref="KlyDataListTable{TItem}.Tree"/>). It loads nothing: a node whose children are not loaded yet
+    /// (<see cref="DataListTree{TItem}.LoadChildrenAsync"/>) stays collapsed until the user expands it.
+    /// </summary>
     public void ExpandAll() => ExpandAllTreeNodes();
 
     /// <summary>Collapses every branch node in the table's hierarchical tree (<see cref="KlyDataListTable{TItem}.Tree"/>).</summary>
@@ -215,15 +230,25 @@ public partial class KlyDataList<TItem>
 
     // The tree of the rows on screen, with what it was built from. The table, the selection and the expand-all controls ask for it on every render; walking the children of
     // every row each time would cost as much as the first build. It is built again for other rows (a load, UpdateRows), another tree, or a render of the parent.
-    private (DataListTree<TItem> Tree, IReadOnlyList<TItem> Rows, int ParameterSets, (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) Built)? _builtTree;
+    private (DataListTree<TItem> Tree, IReadOnlyList<TItem> Rows, int ParameterSets, int LazyVersion, (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) Built)? _builtTree;
+    // The keys of the nodes of the built tree whose children are still to load.
+    private HashSet<string> _unloadedTreeKeys = [];
+
+    private HashSet<string> UnloadedTreeKeys()
+    {
+        BuildTableTree();
+        return _unloadedTreeKeys;
+    }
 
     internal (IReadOnlyList<DataListTreeNode<TItem>> Roots, IReadOnlyList<DataListTreeNode<TItem>> AllNodes) BuildTableTree()
     {
         if (_tableTree is null) return ([], []);
         var rows = Controller?.Rows ?? [];
-        if (_builtTree is { } kept && ReferenceEquals(kept.Tree, _tableTree) && ReferenceEquals(kept.Rows, rows) && kept.ParameterSets == _parameterSets) return kept.Built;
-        var built = _tableTree.BuildTree(rows, _schema);
-        _builtTree = (_tableTree, rows, _parameterSets, built);
+        if (_builtTree is { } kept && ReferenceEquals(kept.Tree, _tableTree) && ReferenceEquals(kept.Rows, rows) && kept.ParameterSets == _parameterSets && kept.LazyVersion == _lazyVersion) return kept.Built;
+        EnsureTreeHasRowKey();
+        var built = _tableTree.BuildTree(rows, _schema, LoadedChildren);
+        _builtTree = (_tableTree, rows, _parameterSets, _lazyVersion, built);
+        _unloadedTreeKeys = built.AllNodes.Where(n => !n.ChildrenLoaded).Select(n => n.Key).ToHashSet(StringComparer.Ordinal);
         return built;
     }
 
@@ -262,7 +287,7 @@ public partial class KlyDataList<TItem>
     {
         if (_tableTree is null) return 0;
         var (_, allNodes) = BuildTableTree();
-        return allNodes.Count(n => n.HasChildren);
+        return allNodes.Count(n => n.Children.Count > 0);
     }
 
     internal bool AllTreeNodesExpanded()
@@ -272,7 +297,7 @@ public partial class KlyDataList<TItem>
         var branches = 0;
         foreach (var node in allNodes)
         {
-            if (!node.HasChildren) continue;
+            if (node.Children.Count == 0) continue;
             branches++;
             if (!IsTreeNodeExpanded(node.Key, node.Depth)) return false;
         }

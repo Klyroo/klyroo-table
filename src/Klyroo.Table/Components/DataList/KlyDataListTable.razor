@@ -269,6 +269,10 @@
                                 {
                                     @DetailRow(row, columns.Count + 1 + (selecting ? 1 : 0) + (acting ? 1 : 0))
                                 }
+                                @if (row.TreeNode is { } node && Context.TreeStatus(node) is var status and not DataListTreeStatus.None && Context.IsNodeExpanded(node))
+                                {
+                                    @TreeStatusRow(row, node, status, selecting, pinStart, columns.Count + (acting ? 1 : 0))
+                                }
                             }
                         }
                     </tbody>
@@ -1388,7 +1392,10 @@
                 var column = columns[i];
                 if (i == 0 && row.TreeNode is { } treeNode)
                 {
-                    var expanded = treeNode.HasChildren && Context.IsNodeExpanded(treeNode);
+                    // A row whose load found no children keeps its button, which holds the focus of who pressed it.
+                    var expandable = treeNode.HasChildren || Context.TreeStatus(treeNode) != DataListTreeStatus.None;
+                    var expanded = expandable && Context.IsNodeExpanded(treeNode);
+                    var loading = Context.IsLoadingChildren(treeNode.Key);
                     <td class="@CellClass(column, row.Item)" style="@CellStyle(column)" data-pinned="@PinAttr(column)" headers="@column.Headers" data-tree-depth="@treeNode.Depth">
                         <div class="@_slots["treeCell"]" data-slot="tree-cell" data-depth="@treeNode.Depth">
                             @foreach (var cont in treeNode.AncestorContinuations)
@@ -1399,14 +1406,21 @@
                             {
                                 <span class="@(treeNode.IsLast ? _slots["treeRailLast"] : _slots["treeRailBranch"])" data-slot="tree-rail" data-last="@(treeNode.IsLast ? "true" : null)" aria-hidden="true"></span>
                             }
-                            @if (treeNode.HasChildren)
+                            @if (expandable)
                             {
-                                <button type="button" class="@_slots["treeToggle"]" data-slot="tree-toggle" data-key="@treeNode.Key"
-                                        aria-expanded="@(expanded ? "true" : "false")" aria-label="@TreeToggleLabel(treeNode, row.Position, expanded)"
+                                <button type="button" @ref="_treeToggles[treeNode.Key]" class="@_slots["treeToggle"]" data-slot="tree-toggle" data-key="@treeNode.Key"
+                                        aria-expanded="@(expanded ? "true" : "false")" aria-busy="@(loading ? "true" : null)" aria-label="@TreeToggleLabel(treeNode, row.Position, expanded)"
                                         disabled="@(!Context.IsInteractive)"
                                         @onclick="@(() => Context.ToggleNodeExpanded(treeNode))"
                                         @onkeydown="@(e => OnTreeKeyDown(e, treeNode, expanded))">
-                                    @RenderIcon(Options.Icons.ChevronRight, expanded ? _slots["treeChevronExpanded"] : _slots["treeChevron"])
+                                    @if (loading)
+                                    {
+                                        @RenderIcon(Options.Icons.Loading, _slots["treeLoadingIcon"])
+                                    }
+                                    else
+                                    {
+                                        @RenderIcon(Options.Icons.ChevronRight, expanded ? _slots["treeChevronExpanded"] : _slots["treeChevron"])
+                                    }
                                 </button>
                             }
                             else
@@ -1447,12 +1461,65 @@
             }
         </text>;
 
-    private string TreeToggleLabel(DataListTreeNode<TItem> node, int position, bool expanded)
+    // The line under an expanded row whose children load, could not be loaded or do not exist, drawn where its first child would be.
+    private RenderFragment TreeStatusRow(RowEntry row, DataListTreeNode<TItem> node, DataListTreeStatus status, bool selecting, bool pinStart, int colSpan) =>
+        @<tr @key="@("tree-status:" + node.Key)" class="@_slots["treeStatusRow"]" data-slot="tree-status-row" data-key="@node.Key" data-status="@status.ToString().ToLowerInvariant()">
+            @if (selecting)
+            {
+                <td class="@SelectClass("td", pinStart)" style="@(pinStart ? SelectInset(false) : null)" data-pinned="@(pinStart ? "start" : null)"></td>
+            }
+            <td colspan="@colSpan" class="@_slots["treeStatusCell"]" data-slot="tree-status-cell">
+                <div class="@_slots["treeCell"]">
+                    @foreach (var cont in node.AncestorContinuations)
+                    {
+                        <span class="@(cont ? _slots["treeRailPass"] : _slots["treeRailBlank"])" aria-hidden="true"></span>
+                    }
+                    @if (node.Depth > 0)
+                    {
+                        <span class="@(node.IsLast ? _slots["treeRailBlank"] : _slots["treeRailPass"])" aria-hidden="true"></span>
+                    }
+                    <span class="@(node.Children.Count > 0 ? _slots["treeRailBranch"] : _slots["treeRailLast"])" aria-hidden="true"></span>
+                    @if (status == DataListTreeStatus.Error)
+                    {
+                        <div class="@_slots["treeError"]" role="alert" data-slot="tree-error">
+                            <span class="@_slots["treeErrorText"]">@string.Format(FormatCulture, ToolsMessages.TreeLoadError, TreeRowName(node, row.Position))</span>
+                            <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" OnClick="@(() => RetryTreeChildrenAsync(node))"
+                                      aria-label="@string.Format(FormatCulture, ToolsMessages.TreeRetry, TreeRowName(node, row.Position))" data-slot="tree-retry" />
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="@_slots["treeStatus"]" role="status" data-slot="tree-status">@string.Format(FormatCulture, status == DataListTreeStatus.Loading ? ToolsMessages.TreeLoading : ToolsMessages.TreeEmpty, TreeRowName(node, row.Position))</span>
+                    }
+                </div>
+            </td>
+        </tr>;
+
+    // The chevron buttons of the tree by row key, to give one the focus.
+    private readonly Dictionary<string, ElementReference> _treeToggles = new(StringComparer.Ordinal);
+
+    // The button to try again goes away with its message: the focus moves to the chevron of the row first, instead of being lost.
+    private async Task RetryTreeChildrenAsync(DataListTreeNode<TItem> node)
     {
-        var label = Context.Schema?.GetRowLabel(node.Item);
-        var name = !string.IsNullOrWhiteSpace(label) ? label : "#" + position;
-        return string.Format(FormatCulture, expanded ? ToolsMessages.TreeCollapse : ToolsMessages.TreeExpand, name);
+        if (_treeToggles.TryGetValue(node.Key, out var toggle))
+        {
+            try
+            {
+                await toggle.FocusAsync();
+            }
+            catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+            {
+                // No browser side (a test, a circuit that ended).
+            }
+        }
+        await Context.ReloadChildrenAsync(node.Key);
     }
+
+    private string TreeRowName(DataListTreeNode<TItem> node, int position) =>
+        Context.Schema?.GetRowLabel(node.Item) is { } label && !string.IsNullOrWhiteSpace(label) ? label : "#" + position;
+
+    private string TreeToggleLabel(DataListTreeNode<TItem> node, int position, bool expanded) =>
+        string.Format(FormatCulture, expanded ? ToolsMessages.TreeCollapse : ToolsMessages.TreeExpand, TreeRowName(node, position));
 
     private void OnTreeKeyDown(KeyboardEventArgs e, DataListTreeNode<TItem> node, bool expanded)
     {

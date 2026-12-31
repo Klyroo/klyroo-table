@@ -308,7 +308,7 @@ public partial class KlyDataList<TItem>
     {
         if (_tableTree is not null)
         {
-            var (_, allNodes) = _tableTree.BuildTree(rootRows, _schema);
+            var (_, allNodes) = _tableTree.BuildTree(rootRows, _schema, LoadedChildren);
             foreach (var node in allNodes)
             {
                 if (_tableTree.Selectable == DataListTreeSelectionMode.Roots && node.Depth > 0) continue;
@@ -381,7 +381,9 @@ public partial class KlyDataList<TItem>
     private void OnControllerChanged()
     {
         PrunePositionKeys();
+        ApplyResultToTreeChildren();
         ReconcileSelection();
         _context.NotifyChanged();
+        LoadExpandedTreeChildren();
     }
 }

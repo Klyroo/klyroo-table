@@ -118,7 +118,21 @@ public sealed partial class DataListContext<TItem>
     /// <summary>Sets whether the row with <paramref name="key"/> is expanded: its children in a tree, its detail row in a table with a <see cref="KlyDataListTable{TItem}.DetailTemplate"/>. Nothing happens when the table has neither.</summary>
     public void SetRowExpanded(string key, bool expanded, int depth = 0) => _owner.SetTreeNodeExpanded(key, depth, expanded);
 
-    /// <summary>Expands every branch node in the tree.</summary>
+    /// <summary>
+    /// Loads the children of the tree row with <paramref name="key"/> again (<see cref="DataListTree{TItem}.LoadChildrenAsync"/>). The children on screen stay until the new ones arrive, and a failure shows under the row
+    /// instead of being thrown. Nothing happens when the tree loads no children or no loaded row has the key.
+    /// </summary>
+    public Task ReloadChildrenAsync(string key) => _owner.ReloadChildrenAsync(key);
+
+    /// <summary>Whether the children of the tree row with <paramref name="key"/> are loading (<see cref="DataListTree{TItem}.LoadChildrenAsync"/>).</summary>
+    public bool IsLoadingChildren(string key) => _owner.IsLoadingTreeChildren(key);
+
+    /// <summary>Why the last load of the children of the tree row with <paramref name="key"/> failed; <see langword="null"/> when it did not.</summary>
+    public Exception? ChildrenError(string key) => _owner.TreeChildrenError(key);
+
+    internal DataListTreeStatus TreeStatus(DataListTreeNode<TItem> node) => _owner.TreeStatus(node);
+
+    /// <summary>Expands every branch node in the tree. It loads nothing: a node whose children are not loaded yet (<see cref="DataListTree{TItem}.LoadChildrenAsync"/>) stays collapsed until the user expands it.</summary>
     public void ExpandAll() => _owner.ExpandAllTreeNodes();
 
     /// <summary>Collapses every branch node in the tree.</summary>
@@ -130,10 +144,10 @@ public sealed partial class DataListContext<TItem>
     /// <summary>Keys of all currently expanded branch nodes in the loaded tree; with a detail row, the keys of the rows the user opened.</summary>
     public IReadOnlySet<string> ExpandedKeys => _owner.ExpandedTreeKeys();
 
-    /// <summary>Total number of branch nodes (nodes with children) in the loaded tree.</summary>
+    /// <summary>Total number of branch nodes (nodes with loaded children) in the loaded tree.</summary>
     public int TreeBranchCount => _owner.TreeBranchCount();
 
-    /// <summary>Whether every branch node in the loaded tree is currently expanded.</summary>
+    /// <summary>Whether every branch node in the loaded tree is currently expanded. Nodes whose children are not loaded yet do not count.</summary>
     public bool AllExpanded => _owner.AllTreeNodesExpanded();
 
     internal void SetTableTree(DataListTree<TItem>? tree) => _owner.SetTableTree(tree);

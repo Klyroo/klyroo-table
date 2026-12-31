@@ -34,6 +34,7 @@ internal static partial class ToolsThemes
                 "viewToggle", "summaryHeader", "summaryList", "summaryRow", "summaryLeading", "summaryBody", "summaryTitle", "summaryTitleLink", "summaryTitleButton", "summaryMeta", "summaryStatus", "summaryDetails", "summaryActions",
                 "groupRow", "groupCell", "summaryGroupRow", "gridGroup", "gridGroupHeader", "groupHeader", "groupToggle", "groupChevron", "groupChevronExpanded", "groupLabel", "groupSummary",
                 "detailRow", "detailCell", "detailToggle", "treeCell", "treeRailBlank", "treeRailPass", "treeRailBranch", "treeRailLast", "treeToggle", "treeChevron", "treeChevronExpanded", "treeSpacer", "treeContent",
+                "treeLoadingIcon", "treeStatusRow", "treeStatusCell", "treeStatus", "treeError", "treeErrorText",
                 "tfoot", "tfootRow", "tfootCell", "tfootCellPinnedStart", "tfootCellPinnedEnd", "tfootLabel",
                 "progressLine", "progressLineBar", "headerCell", "headerMenu", "headerMenuTrigger", "thGroup",
                 "filterRow", "filterRowCell", "filterRowField", "filterRowClear", "filterRowClearIcon",
@@ -270,6 +271,12 @@ internal static partial class ToolsThemes
             .Slot("treeChevronExpanded", "size-4 shrink-0 rotate-90 transition-transform motion-reduce:transition-none")
             .Slot("treeSpacer", "inline-block size-6 shrink-0")
             .Slot("treeContent", "min-w-0 truncate")
+            .Slot("treeLoadingIcon", "size-4 shrink-0 animate-spin motion-reduce:animate-none")
+            .Slot("treeStatusRow", "")
+            .Slot("treeStatusCell", "text-sm whitespace-normal")
+            .Slot("treeStatus", "ps-1 text-(--klyroo-text-muted)")
+            .Slot("treeError", "flex flex-wrap items-center gap-3 ps-1")
+            .Slot("treeErrorText", "text-(--klyroo-error-text)")
             .Slot("tfoot", "border-t border-(--klyroo-border-accented) bg-(--klyroo-bg-muted) font-semibold text-(--klyroo-text-highlighted) transition-opacity aria-busy:opacity-60")
             .Slot("tfootRow", "border-b border-(--klyroo-border) last:border-b-0")
             .Slot("tfootCell", "font-semibold text-(--klyroo-text-highlighted)")
@@ -294,6 +301,9 @@ internal static partial class ToolsThemes
             .Variant("density", "default", "th", "px-4 py-3")
             .Variant("density", "comfortable", "th", "px-4 py-4")
             .Variant("density", "compact", "td", "px-3 py-1.5")
+            .Variant("density", "compact", "treeStatusCell", "px-3 py-1")
+            .Variant("density", "default", "treeStatusCell", "px-4 py-2")
+            .Variant("density", "comfortable", "treeStatusCell", "px-4 py-3")
             .Variant("density", "default", "td", "px-4 py-3")
             .Variant("density", "comfortable", "td", "px-4 py-5")
             .Default("density", "default")

@@ -400,6 +400,18 @@ public sealed record DataListUi : IKlySlotOverrides
     public string? TreeSpacer { get; init; }
     /// <summary>The cell content next to the toggle. Classes given here are merged with the theme classes of the slot.</summary>
     public string? TreeContent { get; init; }
+    /// <summary>The icon that takes the place of the chevron while the children of a node load. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? TreeLoadingIcon { get; init; }
+    /// <summary>The row under an expanded node that says its children load, could not be loaded or do not exist. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? TreeStatusRow { get; init; }
+    /// <summary>The cell of that row. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? TreeStatusCell { get; init; }
+    /// <summary>The text shown while the children of a node load, or when it has none. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? TreeStatus { get; init; }
+    /// <summary>The block shown when the children of a node could not be loaded. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? TreeError { get; init; }
+    /// <summary>The message inside that block. Classes given here are merged with the theme classes of the slot.</summary>
+    public string? TreeErrorText { get; init; }
     /// <summary>The table footer section that holds the summary rows. Classes given here are merged with the theme classes of the slot.</summary>
     public string? Tfoot { get; init; }
     /// <summary>A summary row of the footer. Classes given here are merged with the theme classes of the slot.</summary>
@@ -621,6 +633,12 @@ public sealed record DataListUi : IKlySlotOverrides
         "treeChevronExpanded" => TreeChevronExpanded,
         "treeSpacer" => TreeSpacer,
         "treeContent" => TreeContent,
+        "treeLoadingIcon" => TreeLoadingIcon,
+        "treeStatusRow" => TreeStatusRow,
+        "treeStatusCell" => TreeStatusCell,
+        "treeStatus" => TreeStatus,
+        "treeError" => TreeError,
+        "treeErrorText" => TreeErrorText,
         "tfoot" => Tfoot,
         "tfootRow" => TfootRow,
         "tfootCell" => TfootCell,

@@ -236,8 +236,15 @@
     public int UpdateRows(IEnumerable<TItem> items)
     {
         if (Controller is null) return 0;
+        ArgumentNullException.ThrowIfNull(items);
         MarkSelectionStale();
-        return Controller.UpdateRows(items);
+        var rows = items as IReadOnlyCollection<TItem> ?? [.. items];
+        // The children first: the controller announces the change of its rows, and the table then reads both.
+        var children = UpdateTreeChildren(rows);
+        if (children > 0) TreeChildrenChanged();
+        var updated = Controller.UpdateRows(rows) + children;
+        if (children > 0) ReconcileSelection();
+        return updated;
     }
 
     /// <summary>
@@ -383,6 +390,8 @@
                 {
                     controller.DropFacets();
                     MarkSelectionStale();
+                    _lazyDropNext = true;
+                    foreach (var entry in _lazyChildren.Values) CancelRunning(entry);
                 }
             }
         }
@@ -623,6 +632,7 @@
     internal Task RefreshAsync() => Controller is null ? Task.CompletedTask : InvokeAsync(async () =>
     {
         MarkSelectionStale();
+        _lazyStaleNext = true;
         await Controller.RefreshAsync();
         if (!_disposed) AfterLoad(force: false);
     });
@@ -835,6 +845,7 @@
     public void Dispose()
     {
         _disposed = true;
+        // Also stops the loads of the children of a tree.
         _lifetime.Cancel();
         _lifetime.Dispose();
         _subscription?.Dispose();

@@ -994,6 +994,66 @@ For hierarchical rows, give the table a `DataListTree<T>` and load only the top-
 
 Search, filters, sort and paging apply to the top-level rows the source returns, and children travel with their parent; the list above turns paging off to show every root. `KlyDataList<TItem>.ExpandAll()`, `CollapseAll()` and `ResetExpansion()` control the expansion from code.
 
+### Load the children of a tree row when it is expanded
+
+Goal: a tree over a hierarchy that is too large to send with the page. Give the tree a `LoadChildrenAsync` in place of `Children`. The first time the user expands a row, the table calls it, shows a loading line under the row and keeps the children for the next time. When it throws, the table shows a message with a "Try again" button under that row, logs the error, and the rest of the list keeps working:
+
+```razor
+@page "/folders"
+@rendermode InteractiveServer
+@inject FolderStore Store
+
+<KlyDataList TItem="Folder" Schema="Schema" Provider="Store.RootsAsync" Label="Folders">
+    <KlyDataListTable TItem="Folder" Tree="_tree" RowActions="_actions">
+        <KlyDataListFieldColumn TItem="Folder" Field="name" Title="Name" />
+    </KlyDataListTable>
+</KlyDataList>
+
+@code {
+    // FolderStore is a service of your app: RootsAsync answers a DataListRequest, ChildrenAsync returns the subfolders of one folder.
+    public sealed record Folder(int Id, string Name, int SubfolderCount);
+
+    private DataListTree<Folder> _tree = default!;
+    private IReadOnlyList<DataListRowAction<Folder>> _actions = [];
+
+    private static readonly DataListSchema<Folder> Schema = DataListSchema.For<Folder>(s => s
+        .RowKey(f => f.Id)
+        .RowLabel(f => f.Name)
+        .Field(f => f.Name, f => f.Sortable()));
+
+    protected override void OnInitialized()
+    {
+        _tree = new()
+        {
+            // A folder without subfolders shows no chevron.
+            HasChildren = f => f.SubfolderCount > 0,
+            LoadChildrenAsync = (folder, cancellationToken) => Store.ChildrenAsync(folder.Id, cancellationToken),
+        };
+        _actions =
+        [
+            new DataListRowAction<Folder>
+            {
+                Key = "add",
+                Label = "Add a subfolder",
+                OnExecute = async context =>
+                {
+                    await Store.AddAsync(context.Item.Id, context.CancellationToken);
+                    await context.List.ReloadChildrenAsync(context.Key);
+                },
+            },
+        ];
+    }
+}
+```
+
+- The schema needs a `RowKey`: the loaded children are kept by the key of their row. The keys are unique over the whole tree, not per parent.
+- `HasChildren` is optional. Without it every row whose children are not loaded has a chevron, and one that turns out to have none says so.
+- `ReloadChildrenAsync(key)`, on the list and on `DataListContext<T>`, loads the children of one row again and keeps the old ones on screen meanwhile. `IsLoadingChildren(key)` and `ChildrenError(key)` on the context tell the state of a row.
+- A refresh of the list loads the children of the expanded rows again. New `Items` or a new `Queryable` drop the loaded children. The token is cancelled when the row leaves the list or the user leaves the page.
+- "Expand all", `DefaultExpanded` and `DefaultExpandedDepth` only expand rows whose children are loaded. Otherwise one press could load the whole hierarchy, a request per row.
+- Give `Children` as well when some rows arrive with their children: return them there, and `null` for a row whose children are still to load.
+- Children load on an interactive page only. A static render shows the chevrons disabled.
+
 ## Page by cursor and virtualize a long table
 
 Goal: a feed that loads the next page as the user scrolls, and a table that renders only the rows in view.

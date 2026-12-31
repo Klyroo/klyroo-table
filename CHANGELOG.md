@@ -10,9 +10,11 @@ All notable changes to this project are documented in this file. The format foll
 
 - Action variants use `KlyButtonVariant`. Numeric, date and timestamp filters use the corresponding typed Query range. Remote option providers specify their value type.
 - `KlyDataListColumn.Property` is nullable and no longer marked as required in the editor: a column takes a `Property` or a `Value`, and throws when it has none or both.
+- `DataListTree<T>.Children` is nullable and no longer `required`: a tree takes `Children`, `LoadChildrenAsync` or both, and throws when it has neither. `DataListTreeNode<T>.HasChildren` is also true for a node whose children are not loaded yet; `DataListContext<T>.TreeBranchCount` counts the nodes with loaded children.
 
 ### Added
 
+- Tree rows can load their children when they are expanded: `DataListTree<T>.LoadChildrenAsync`, with `HasChildren` to leave the chevron out of the leaves. The table shows a loading line under the row, a message with a button to try again on a failure, and keeps the children for the next time. `ReloadChildrenAsync(key)` on `KlyDataList<T>` and `DataListContext<T>` loads them again; `IsLoadingChildren(key)`, `ChildrenError(key)` and `DataListTreeNode<T>.ChildrenLoaded` tell the state. "Expand all" and the default expansion never load anything. New messages `TreeLoading`, `TreeLoadError`, `TreeRetry` and `TreeEmpty` in the 12 locales.
 - `KlyDataListColumn` takes a `Value` (a function of the row) in place of `Property`, with no expression tree to build or compile, and a `SetValue` that writes an edited value. The column of `Klyroo.Table.Maui` takes a `Value` too.
 - A versioning policy, [Versioning and migration](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md): what the version number promises from `1.0.0`, how an API is removed, and what to change when you upgrade.
 - A place in a guide for every public type.
