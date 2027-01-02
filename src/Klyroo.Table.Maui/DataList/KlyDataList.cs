@@ -3,7 +3,7 @@ using System.Collections.Specialized;
 namespace Klyroo.Table.Maui;
 
 /// <summary>
-/// A data list: the root control that owns the state of a list (search, filters, sort, page, layout), loads its rows from one source (<see cref="Items"/>, <see cref="Queryable"/> or <see cref="Provider"/>)
+/// A data list: the root control that owns the state of a list (search, filters, sort, page, layout), loads its rows from one source (<see cref="Items"/>, <see cref="Queryable"/>, <see cref="Provider"/> or <see cref="Source"/>)
 /// with a <see cref="DataListController{TItem}"/>, and hands them to its parts. The parts (<see cref="KlyDataListTable{TItem}"/>, <see cref="KlyDataListGrid{TItem}"/>, <see cref="KlyDataListSearch{TItem}"/>,
 /// <see cref="KlyDataListPagination{TItem}"/>...) are views you put in <see cref="ContentView.Content"/>, anywhere below the list: each finds the list above it. Without content the list builds a default layout
 /// (search, result count, refresh, filter tags, error state, table, paging) from its <see cref="Schema"/>.
@@ -24,6 +24,8 @@ public class KlyDataList<TItem> : ContentView
     public static readonly BindableProperty QueryableProperty = BindableProperty.Create(nameof(Queryable), typeof(IQueryable<TItem>), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.SourceChanged());
     /// <summary>Identifies <see cref="Provider"/>.</summary>
     public static readonly BindableProperty ProviderProperty = BindableProperty.Create(nameof(Provider), typeof(DataListProvider<TItem>), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.SourceChanged());
+    /// <summary>Identifies <see cref="Source"/>.</summary>
+    public static readonly BindableProperty SourceProperty = BindableProperty.Create(nameof(Source), typeof(IDataListSource<TItem>), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.SourceChanged());
     /// <summary>Identifies <see cref="Executor"/>.</summary>
     public static readonly BindableProperty ExecutorProperty = BindableProperty.Create(nameof(Executor), typeof(IDataListQueryExecutor), typeof(KlyDataList<TItem>), null);
     /// <summary>Identifies <see cref="State"/>.</summary>
@@ -84,7 +86,7 @@ public class KlyDataList<TItem> : ContentView
     /// </summary>
     public DataListSchema<TItem>? Schema { get => (DataListSchema<TItem>?)GetValue(SchemaProperty); set => SetValue(SchemaProperty, value); }
 
-    /// <summary>The rows, kept in memory: the list sorts and pages them itself, with the semantics of <see cref="InMemoryDataList"/>. A list takes one source: <see cref="Items"/>, <see cref="Queryable"/> or <see cref="Provider"/>. A list that tells it changed (<see cref="INotifyCollectionChanged"/>) is loaded again.</summary>
+    /// <summary>The rows, kept in memory: the list sorts and pages them itself, with the semantics of <see cref="InMemoryDataList"/>. A list takes one source: <see cref="Items"/>, <see cref="Queryable"/>, <see cref="Provider"/> or <see cref="Source"/>. A list that tells it changed (<see cref="INotifyCollectionChanged"/>) is loaded again.</summary>
     public IEnumerable<TItem>? Items { get => (IEnumerable<TItem>?)GetValue(ItemsProperty); set => SetValue(ItemsProperty, value); }
 
     /// <summary>A query of a database provider (an EF Core <c>DbSet</c>): the list turns each request into queries with <see cref="QueryableDataList"/> and runs them through <see cref="Executor"/>. Needs a <see cref="Schema"/>.</summary>
@@ -92,6 +94,12 @@ public class KlyDataList<TItem> : ContentView
 
     /// <summary>Loads a page of rows for a request, from a database, an HTTP API or anything else. It receives a token that is cancelled when a newer request replaces it.</summary>
     public DataListProvider<TItem>? Provider { get => (DataListProvider<TItem>?)GetValue(ProviderProperty); set => SetValue(ProviderProperty, value); }
+
+    /// <summary>
+    /// The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed
+    /// (<see cref="IDataListSource{TItem}.Changed"/>). <see cref="Schema"/> is not needed, and wins over the one of the source when it is set.
+    /// </summary>
+    public IDataListSource<TItem>? Source { get => (IDataListSource<TItem>?)GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
 
     /// <summary>Runs the queries of <see cref="Queryable"/>; the synchronous one when <see langword="null"/>, which blocks the UI thread while the database answers: give an asynchronous one for a real database.</summary>
     public IDataListQueryExecutor? Executor { get => (IDataListQueryExecutor?)GetValue(ExecutorProperty); set => SetValue(ExecutorProperty, value); }

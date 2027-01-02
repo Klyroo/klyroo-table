@@ -8,7 +8,7 @@ The controls are views over `Klyroo.Table.Core` and `Klyroo.Query.Core`. The roo
 
 | Control | Built on | Notes |
 | :--- | :--- | :--- |
-| `KlyDataList<TItem>` | `ContentView` | `Schema`, one source (`Items`, `Queryable` + `Executor`, or `Provider`), two-way `State`, `PagingMode`, `Density`, `Label`, `Messages`, `Selectable`, `SelectionScope`, two-way `SelectedKeys`. Without content it builds the default layout (search, count, refresh, tags, error, table, paging). |
+| `KlyDataList<TItem>` | `ContentView` | `Schema`, one source (`Items`, `Queryable` + `Executor`, `Provider` or `Source`), two-way `State`, `PagingMode`, `Density`, `Label`, `Messages`, `Selectable`, `SelectionScope`, two-way `SelectedKeys`. Without content it builds the default layout (search, count, refresh, tags, error, table, paging). |
 | `KlyDataListTable<TItem>` | `ScrollView`, `CollectionView` | Header with sort, selection column, row actions, groups, placeholders, empty state. Below 640 points it is a list of cards; a long page is virtualized. |
 | `KlyDataListGrid<TItem>` | `Grid`, `CollectionView` | Cards in 1 to 4 columns, `ItemTemplate`, selection, row actions, groups. |
 | `KlyDataListColumn<TItem, TValue>`, `KlyDataListFieldColumn<TItem>`, `KlyDataListTemplateColumn<TItem>` | `BindableObject` | `Property` (an expression) or `Value` (a function, with a `Key` to sort), `Field` (a key of the schema) or `Template` (a view); `Key`, `Title`, `Format`, `Align`, `Sortable`, `Visible`, `Required`, `Pinned`, `Width`, `Order`, `HeaderTemplate`. |

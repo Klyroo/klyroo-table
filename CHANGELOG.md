@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `IDataListSource<TItem>`: one object that holds the schema of a list, loads its rows and says when they changed. Give it to the new `Source` parameter of `KlyDataList` (Blazor and `Klyroo.Table.Maui`) in place of `Items`, `Queryable` or `Provider`; a list that is on screen loads again when the source raises `Changed`. `DataListSource.FromItems`, `DataListSource.FromQueryable` and `DataListSource<TItem>` make one from what you have, and `DataListController<TItem>` takes one too.
+
 ## [0.2.0-preview.1]
 
 ### Breaking

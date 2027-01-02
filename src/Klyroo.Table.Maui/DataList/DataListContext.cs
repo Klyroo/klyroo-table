@@ -16,6 +16,7 @@ public sealed partial class DataListContext<TItem>
     private Task _loading = Task.CompletedTask;
     private bool _started;
     private IDisposable? _collectionWatch;
+    private DataListSourceWatch<TItem>? _sourceWatch;
     private int _tableCount;
     private bool _autoLoadMore;
     private int _gridCount;
@@ -190,10 +191,19 @@ public sealed partial class DataListContext<TItem>
 
     internal void Start()
     {
-        if (_started) return;
+        if (_started)
+        {
+            // Back on the page: the list did not follow its source meanwhile.
+            if (_sourceWatch is null && _owner.Source is not null)
+            {
+                WatchSource();
+                _loading = RefreshAsync();
+            }
+            return;
+        }
         _started = true;
         _schema = ResolveSchema();
-        var provider = DataListController<TItem>.CreateProvider(_schema, _owner.Items, _owner.Provider, _owner.Queryable, _owner.Executor);
+        var provider = DataListController<TItem>.CreateProvider(_schema, _owner.Items, _owner.Source is { } source ? source.LoadAsync : _owner.Provider, _owner.Queryable, _owner.Executor);
         Controller = new DataListController<TItem>(_schema, provider)
         {
             PagingMode = _owner.PagingMode,
@@ -203,6 +213,7 @@ public sealed partial class DataListContext<TItem>
         Controller.Changed += NotifyChanged;
         _state = Controller.Normalize(_owner.State ?? _schema.DefaultState);
         WatchItems(_owner.Items);
+        WatchSource();
         _loading = ReloadAsync();
     }
 
@@ -210,15 +221,19 @@ public sealed partial class DataListContext<TItem>
     {
         if (!_started) return;
         Controller?.Cancel();
+        // A source lives as long as the app: it must not keep the page that left.
+        _sourceWatch?.Dispose();
+        _sourceWatch = null;
     }
 
     /// <summary>The source of the list changed after the start: build the provider again and load from the first rows.</summary>
     internal void SourceChanged()
     {
         if (Controller is null) return;
-        Controller.Provider = DataListController<TItem>.CreateProvider(_schema!, _owner.Items, _owner.Provider, _owner.Queryable, _owner.Executor);
+        Controller.Provider = DataListController<TItem>.CreateProvider(_schema!, _owner.Items, _owner.Source is { } source ? source.LoadAsync : _owner.Provider, _owner.Queryable, _owner.Executor);
         Controller.DropFacets();
         WatchItems(_owner.Items);
+        WatchSource();
         _loading = ReloadAsync();
     }
 
@@ -256,10 +271,10 @@ public sealed partial class DataListContext<TItem>
 
     private DataListSchema<TItem> ResolveSchema()
     {
-        var sources = (_owner.Items is not null ? 1 : 0) + (_owner.Queryable is not null ? 1 : 0) + (_owner.Provider is not null ? 1 : 0);
-        if (sources > 1) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} takes one source: give it Items, a Queryable or a Provider, not several.");
-        if (sources == 0) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a source: give it Items, a Queryable or a Provider.");
-        if (_owner.Schema is { } explicitSchema) return explicitSchema;
+        var sources = (_owner.Items is not null ? 1 : 0) + (_owner.Queryable is not null ? 1 : 0) + (_owner.Provider is not null ? 1 : 0) + (_owner.Source is not null ? 1 : 0);
+        if (sources > 1) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} takes one source: give it Items, a Queryable, a Provider or a Source, not several.");
+        if (sources == 0) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a source: give it Items, a Queryable, a Provider or a Source.");
+        if ((_owner.Schema ?? _owner.Source?.Schema) is { } explicitSchema) return explicitSchema;
         if (_owner.Provider is not null || _owner.Queryable is not null)
         {
             throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} with a Provider or a Queryable needs a Schema: it is the schema that drops what a request must not ask for.");
@@ -289,6 +304,32 @@ public sealed partial class DataListContext<TItem>
             observable.CollectionChanged += Handler;
             _collectionWatch = new Unsubscribe(() => observable.CollectionChanged -= Handler);
         }
+    }
+
+    private void WatchSource()
+    {
+        if (ReferenceEquals(_sourceWatch?.Source, _owner.Source)) return;
+        _sourceWatch?.Dispose();
+        _sourceWatch = _owner.Source is { } source ? new DataListSourceWatch<TItem>(source, RefreshFromSourceAsync) : null;
+    }
+
+    // The source tells from any thread; the list loads on its own.
+    private Task RefreshFromSourceAsync()
+    {
+        var done = new TaskCompletionSource();
+        TableSupport.Post(_owner, async () =>
+        {
+            try
+            {
+                await (_loading = RefreshAsync());
+                done.SetResult();
+            }
+            catch (Exception exception)
+            {
+                done.SetException(exception);
+            }
+        });
+        return done.Task;
     }
 
     private sealed class Unsubscribe(Action action) : IDisposable

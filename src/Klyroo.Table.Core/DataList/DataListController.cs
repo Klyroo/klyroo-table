@@ -35,6 +35,10 @@ public sealed class DataListController<TItem> : IDisposable
         Provider = provider;
     }
 
+    /// <summary>Creates a controller over a source. It does not follow <see cref="IDataListSource{TItem}.Changed"/>: call <see cref="RefreshAsync"/> then.</summary>
+    /// <param name="source">The rows, with their schema.</param>
+    public DataListController(IDataListSource<TItem> source) : this((source ?? throw new ArgumentNullException(nameof(source))).Schema, source.LoadAsync) { }
+
     /// <summary>The schema of the rows.</summary>
     public DataListSchema<TItem> Schema { get; }
 
@@ -155,11 +159,11 @@ public sealed class DataListController<TItem> : IDisposable
     {
         ArgumentNullException.ThrowIfNull(schema);
         if ((items is not null ? 1 : 0) + (provider is not null ? 1 : 0) + (queryable is not null ? 1 : 0) > 1)
-            throw new InvalidOperationException("A data list takes one source: give it Items, a Queryable or a Provider, not several.");
+            throw new InvalidOperationException("A data list takes one source: give it Items, a Queryable, a Provider or a Source, not several.");
         if (provider is not null) return provider;
         if (queryable is not null) return DataListQueryableProvider.Create(schema, queryable, executor ?? SynchronousDataListQueryExecutor.Instance);
         if (items is not null) return schema.InMemoryProvider(items);
-        throw new InvalidOperationException("A data list needs a source: give it Items, a Queryable or a Provider.");
+        throw new InvalidOperationException("A data list needs a source: give it Items, a Queryable, a Provider or a Source.");
     }
 
     /// <summary>

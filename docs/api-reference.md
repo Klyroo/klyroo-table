@@ -4,7 +4,7 @@
 
 ## Klyroo.Table.Core
 
-Static classes and extensions (3) · Classes (6) · Records (6) · Structs (2) · Interfaces (2) · Enums (14)
+Static classes and extensions (4) · Classes (7) · Records (6) · Structs (2) · Interfaces (3) · Enums (14)
 
 ### Static classes and extensions
 
@@ -20,6 +20,17 @@ A CSV writer: RFC 4180 quoting, a delimiter that fits the culture, and protectio
 | `static Field(DataListCsvCell cell, char delimiter, bool protectFormulas = true)` | `string` | One field as it is written in the file: protected against formula injection when it is text and the protection is on, and quoted when it needs quotes. |
 | `static FileName(string? name)` | `string` | A file name for an export: `name` without the characters Windows file names refuse, and `.csv`. `export.csv` when nothing is left. |
 | `static Write(IReadOnlyList<string> header, IEnumerable<IReadOnlyList<DataListCsvCell>> rows, DataListCsvOptions? options = null)` | `string` | Writes a header line and rows as CSV text. |
+
+#### `DataListSource`
+
+`Klyroo.Table` · service
+
+Makes an `IDataListSource` from rows in memory or from a query.
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `static FromItems<TItem>(DataListSchema<TItem> schema, IEnumerable<TItem> items)` | `DataListSource<TItem>` | A source over rows in memory. After you change a `List` you gave, call `DataListSource.NotifyChanged`. |
+| `static FromQueryable<TItem>(DataListSchema<TItem> schema, Func<IQueryable<TItem>> query, IDataListQueryExecutor? executor = null)` | `DataListSource<TItem>` | A source over a query of a database provider. The query is created for each load, so it can come from a context of its own: `() => context.Orders.AsNoTracking()`. |
 
 #### `DataListXlsx`
 
@@ -72,6 +83,7 @@ Loads the rows of a data list: turns a `DataListState` into a request, runs it a
 
 | Constructor | Description |
 | :--- | :--- |
+| `DataListController<TItem>(IDataListSource<TItem> source)` | Creates a controller over a source. It does not follow `Changed`: call `DataListController.RefreshAsync` then. |
 | `DataListController<TItem>(DataListSchema<TItem> schema, DataListProvider<TItem> provider)` | Creates a controller. |
 
 | Property | Type | Description |
@@ -160,6 +172,29 @@ What a user changed in the columns and views of a data list, as an `IDataListPre
 | `SummaryView` (init) | `bool?` | Whether the user chose the compact rows of a `RowSummary` (`true`) or the full table (`false`); `null` for the default. |
 | `ToggledGroups` (init) | `IReadOnlyList<string>` | The keys of the row groups the user folded or unfolded against their default. |
 | `UnpinnedColumns` (init) | `IReadOnlyList<string>` | The keys of the columns the user unpinned that are pinned by default. |
+
+#### `DataListSource<TItem>`
+
+`Klyroo.Table` · class
+
+An `IDataListSource` made from a `DataListProvider`. Use `DataListSource.FromItems` for rows in memory and `DataListSource.FromQueryable` for a query.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListSource<TItem>(DataListSchema<TItem> schema, DataListProvider<TItem> provider)` | Creates a source. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Schema` | `DataListSchema<TItem>` | What a request may ask for. It is the same object for the life of the source: a list takes it once, when it starts. |
+
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `Changed` | `Action?` | Raised, on any thread, when the rows changed: the lists that show them load their page again and keep their state, their selection and the rows on screen meanwhile. Several changes during a load make one more load. A source that cannot tell leaves it out: the default one never raises it. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `LoadAsync(DataListRequest request, CancellationToken cancellationToken)` | `ValueTask<DataListResult<TItem>>` | Loads a page of rows. |
+| `NotifyChanged()` | `void` | Tells the lists that the rows changed, from any thread: after a write, or when a server sends news. |
 
 #### `DataListTree<TItem>`
 
@@ -590,6 +625,24 @@ Runs the queries a data list builds for a `Queryable` source (`QueryableDataList
 | `CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)` | `ValueTask<int>` | Counts the rows of a query. |
 | `ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)` | `ValueTask<List<T>>` | Loads the rows of a query. A cursor needs the sort values the database computed next to each row: the list passes `DataListQuery.Rows` (an `IQueryable<DataListRow<T>>`) here, so the projection is part of the query and needs nothing from the executor. |
 
+#### `IDataListSource<TItem>`
+
+`Klyroo.Table` · interface
+
+The rows of a data list as one object: what a request may ask for, how a page is loaded, and the news that the rows changed. An app registers it in its container, a page gives it to the list (`KlyDataList.Source`, in Blazor and in MAUI), and a test replaces it. `DataListSource` makes one from a delegate, from rows in memory or from a query.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Schema` | `DataListSchema<TItem>` | What a request may ask for. It is the same object for the life of the source: a list takes it once, when it starts. |
+
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `Changed` | `Action?` | Raised, on any thread, when the rows changed: the lists that show them load their page again and keep their state, their selection and the rows on screen meanwhile. Several changes during a load make one more load. A source that cannot tell leaves it out: the default one never raises it. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `LoadAsync(DataListRequest request, CancellationToken cancellationToken)` | `ValueTask<DataListResult<TItem>>` | Loads a page of rows. |
+
 ### Enums
 
 #### `DataListActionScope`
@@ -781,14 +834,14 @@ Also accepts the parameters of `KlyToolsComponentBase`.
 
 `Klyroo.Table` · component · inherits `KlyToolsComponentBase`
 
-A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Queryable` or `KlyDataList.Provider`) for a `DataListState` (search, filters, sort, page), keeps that state in the URL, and shares it with its parts (`KlyDataListTable`, `KlyDataListPagination`, `KlyDataListSearch`...) through a `DataListContext`. Without child content it renders a default layout: search, result count, refresh, filter tags, error state, table and pagination.
+A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Queryable`, `KlyDataList.Provider` or `KlyDataList.Source`) for a `DataListState` (search, filters, sort, page), keeps that state in the URL, and shares it with its parts (`KlyDataListTable`, `KlyDataListPagination`, `KlyDataListSearch`...) through a `DataListContext`. Without child content it renders a default layout: search, result count, refresh, filter tags, error state, table and pagination.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `BackwardPaging` | `bool` | Lets a list that pages by cursor go back a page (`false` by default): `KlyDataListInfiniteLoader` shows a "Previous page" control while rows come before the ones on screen, which loads the page before the first row. The address holds that page under the key `cb` (the cursor of the row it ends before), in place of `c`. The source has to give `DataListResult.PreviousCursor` and answer `Cursor.Before`: `Items` and a `Queryable` do. |
 | `ChildContent` | `RenderFragment?` | The parts of the list: toolbar items, the table with its columns, the pagination. Without it the list renders a default layout: result count, refresh, error state, table and pagination. |
 | `Density` | `DataListDensity` | How tight the rows are. |
-| `Items` | `IEnumerable<TItem>?` | The rows, kept in memory: the list sorts and pages them itself, with the semantics of `InMemoryDataList`. Give a stable collection (a field, not a new list on every render): a new reference loads the list again. A list takes one source: `KlyDataList.Items`, `KlyDataList.Queryable` or `KlyDataList.Provider`. |
+| `Items` | `IEnumerable<TItem>?` | The rows, kept in memory: the list sorts and pages them itself, with the semantics of `InMemoryDataList`. Give a stable collection (a field, not a new list on every render): a new reference loads the list again. A list takes one source: `KlyDataList.Items`, `KlyDataList.Queryable`, `KlyDataList.Provider` or `KlyDataList.Source`. |
 | `Label` | `string?` | The name of the list. Its table is named by it (`Results` when it has none), and its pagination landmark is "Pagination, <label>": give the lists of a page distinct labels, because two landmarks with the same name cannot be told apart. |
 | `PagingMode` | `DataListPagingMode` | How the list pages its rows: numbered pages (`DataListPagingMode.Offset`, the default), keyset cursor paging (`DataListPagingMode.Cursor`, with `KlyDataListInfiniteLoader`) or no paging (`DataListPagingMode.None`, every matching row at once, for virtualized tables). Changing it after the first render starts the list again from its first rows (page 1, no cursor) and loads it in the new mode; a cursor in the address of a list that does not page by cursor is dropped. |
 | `PersistKey` | `string?` | The key the prerendered result is persisted under, when the list has no `KlyDataList.UrlKey` or two lists share it. The row type is part of the key. It also scopes the `localStorage` entries of the filters marked `WithPersist()` (before `KlyDataList.UrlKey`): lists of one row type whose remembered filters must not share a value need distinct keys. |
@@ -802,6 +855,7 @@ A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Qu
 | `SelectedKeys` | `IReadOnlySet<string>?` | The keys (`RowKey` of the schema, as text) of the ticked rows. Bind it with `@bind-SelectedKeys` to read or set the selection; give a new set when you change it (the list compares references). Keys the list cannot keep (rows that are not on the page of a list over a provider, unless `KlyDataList.SelectionScope` is `DataListSelectionScope.AcrossPages`, and rows the search no longer matches) are dropped and reported through `KlyDataList.SelectedKeysChanged`. |
 | `SelectedKeysChanged` | `EventCallback<IReadOnlySet<string>>` | Raised with a new set when the user ticks or unticks rows, or when rows leave the selection because a new result no longer holds them. |
 | `SelectionScope` | `DataListSelectionScope` | Whether the ticked rows stay ticked on other pages: see `DataListSelectionScope`. |
+| `Source` | `IDataListSource<TItem>?` | The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed (`Changed`). `KlyDataList.Schema` is not needed, and wins over the one of the source when it is set. |
 | `State` | `DataListState?` | The search, filters, sort, page and page size. Bind it with `@bind-State` to read or set it from outside: a value you set (a reset button) is written to the URL (a history entry) with `KlyDataList.UrlSync`, or loaded directly without it. With `KlyDataList.UrlSync` the URL wins at the start: this value only starts the list when the URL holds none of its keys. |
 | `StateChanged` | `EventCallback<DataListState>` | Raised when the state changes, from the list or, with URL sync, from the URL (a link, Back and Forward, a typed address). |
 | `Ui` | `DataListUi?` | Per-instance classes for each slot. |

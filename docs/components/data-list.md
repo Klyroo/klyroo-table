@@ -77,6 +77,44 @@ A provider loads the rows after a delay: placeholders on the first load, then th
 }
 ```
 
+### A source that says when it changed
+
+An IDataListSource holds the schema, loads the rows and raises Changed. The lists that show it load their page again and keep their state, so the code that adds a row does not need to know them. DataListSource.FromItems makes one from rows in memory, FromQueryable from a database query, and its constructor from a provider.
+
+```razor demo="DataListSourceExample"
+@using Klyroo.Query
+
+@* One object holds the schema, loads the rows and says when they changed. The button knows the source and not the list, as a form in another component would. *@
+<div class="flex w-full flex-col gap-3" data-testid="list-source">
+    <div>
+        <KlyButton Label="Add an invoice" OnClick="Add" />
+    </div>
+    <KlyDataList TItem="Invoice" Label="Invoices from a source" Source="_source" UrlKey="src">
+        <KlyDataListResultCount />
+        <KlyDataListTable Caption="Invoices from a source">
+            <KlyDataListFieldColumn Field="id" Title="No." Align="DataListAlign.End" />
+            <KlyDataListFieldColumn Field="customer" />
+            <KlyDataListFieldColumn Field="amount" Align="DataListAlign.End" Format="C2" />
+        </KlyDataListTable>
+        <KlyDataListPagination />
+    </KlyDataList>
+</div>
+
+@code {
+    private readonly List<Invoice> _rows = [.. InvoiceData.All.Take(4)];
+    private readonly DataListSource<Invoice> _source;
+
+    public DataListSourceExample() => _source = DataListSource.FromItems(InvoiceData.Schema, _rows);
+
+    private void Add()
+    {
+        _rows.Add(InvoiceData.All[_rows.Count % InvoiceData.All.Length] with { Id = _rows.Count + 1 });
+        // Every list that shows this source loads its page again, and keeps its sort, its page and its selection.
+        _source.NotifyChanged();
+    }
+}
+```
+
 ### State in the URL
 
 No UrlKey, so the keys are s, p and ps. The footer counts the provider calls of this render: a prerendered list hands its result to the interactive render, which loads nothing a second time. The time zone is the one of the browser, null in static rendering.
@@ -223,7 +261,7 @@ The provider fails while the address says ?broken=1. The error state offers a re
 
 ### `KlyDataList<TItem>`
 
-A data list: it loads rows from one source ( Items , Queryable or Provider ) for a DataListState (search, filters, sort, page), keeps that state in the URL, and shares it with its parts ( KlyDataListTable`1 , KlyDataListPagination`1 , KlyDataListSearch`1 ...) through a DataListContext`1 . Without child content it renders a default layout: search, result count, refresh, filter tags, error state, table and pagination.
+A data list: it loads rows from one source ( Items , Queryable , Provider or Source ) for a DataListState (search, filters, sort, page), keeps that state in the URL, and shares it with its parts ( KlyDataListTable`1 , KlyDataListPagination`1 , KlyDataListSearch`1 ...) through a DataListContext`1 . Without child content it renders a default layout: search, result count, refresh, filter tags, error state, table and pagination.
 
 #### Parameters
 
@@ -232,7 +270,7 @@ A data list: it loads rows from one source ( Items , Queryable or Provider ) for
 | `BackwardPaging` | `bool` | `false` | Lets a list that pages by cursor go back a page ( false by default): KlyDataListInfiniteLoader`1 shows a "Previous page" control while rows come before the ones on screen, which loads the page before the first row. The address holds that page under the key cb (the cursor of the row it ends before), in place of c . The source has to give PreviousCursor and answer Before : Items and a Queryable do. |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `Density` | `DataListDensity` | `DataListDensity.Default` | How tight the rows are. Values: `Default`, `Compact`, `Comfortable`. |
-| `Items` | `IEnumerable<TItem>` |  | The rows, kept in memory: the list sorts and pages them itself, with the semantics of InMemoryDataList . Give a stable collection (a field, not a new list on every render): a new reference loads the list again. A list takes one source: Items , Queryable or Provider . |
+| `Items` | `IEnumerable<TItem>` |  | The rows, kept in memory: the list sorts and pages them itself, with the semantics of InMemoryDataList . Give a stable collection (a field, not a new list on every render): a new reference loads the list again. A list takes one source: Items , Queryable , Provider or Source . |
 | `Label` | `string` |  | The name of the list. Its table is named by it ( Results when it has none), and its pagination landmark is "Pagination, &lt;label&gt;": give the lists of a page distinct labels, because two landmarks with the same name cannot be told apart. |
 | `PagingMode` | `DataListPagingMode` | `DataListPagingMode.Offset` | How the list pages its rows: numbered pages ( Offset , the default), keyset cursor paging ( Cursor , with KlyDataListInfiniteLoader`1 ) or no paging ( None , every matching row at once, for virtualized tables). Changing it after the first render starts the list again from its first rows (page 1, no cursor) and loads it in the new mode; a cursor in the address of a list that does not page by cursor is dropped. Values: `Offset`, `Cursor`, `None`. |
 | `PersistKey` | `string` |  | The key the prerendered result is persisted under, when the list has no UrlKey or two lists share it. The row type is part of the key. It also scopes the localStorage entries of the filters marked WithPersist() (before UrlKey ): lists of one row type whose remembered filters must not share a value need distinct keys. |
@@ -245,6 +283,7 @@ A data list: it loads rows from one source ( Items , Queryable or Provider ) for
 | `Selectable` | `bool?` |  | Shows a checkbox column (a header box that selects the rows of the page, a box per row). null , the default, shows it when the list has a KlyDataListSelectionActions`1 bar or SelectedKeys is bound; false turns selection off whatever else is there. Selection needs a RowKey in the schema and is interactive only: a statically rendered list has no checkbox column (a prerender of an interactive page shows the boxes disabled until the page is interactive). |
 | `SelectedKeys` (`@bind-SelectedKeys`) | `IReadOnlySet<string>` |  | The keys ( RowKey of the schema, as text) of the ticked rows. Bind it with @bind-SelectedKeys to read or set the selection; give a new set when you change it (the list compares references). Keys the list cannot keep (rows that are not on the page of a list over a provider, unless SelectionScope is AcrossPages , and rows the search no longer matches) are dropped and reported through SelectedKeysChanged . |
 | `SelectionScope` | `DataListSelectionScope` | `DataListSelectionScope.Auto` | Whether the ticked rows stay ticked on other pages: see DataListSelectionScope . Values: `Auto`, `Page`, `AcrossPages`. |
+| `Source` | `IDataListSource<TItem>` |  | The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed ( Changed ). Schema is not needed, and wins over the one of the source when it is set. |
 | `State` (`@bind-State`) | `DataListState` |  | The search, filters, sort, page and page size. Bind it with @bind-State to read or set it from outside: a value you set (a reset button) is written to the URL (a history entry) with UrlSync , or loaded directly without it. With UrlSync the URL wins at the start: this value only starts the list when the URL holds none of its keys. |
 | `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
 | `UrlKey` | `string` |  | A prefix for the URL keys of this list ( users gives users.s , users.p ): needed when a page has several lists that sync with the URL. Without it the keys are q , p , ps , s , f.&lt;key> , c and l . |

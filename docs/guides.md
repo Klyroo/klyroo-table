@@ -4,6 +4,7 @@ Each guide solves one task and assumes you finished [Getting started](getting-st
 
 - [Load rows from your own API](#load-rows-from-your-own-api)
 - [Query a database with EF Core](#query-a-database-with-ef-core)
+- [Refresh a list when its data changes](#refresh-a-list-when-its-data-changes)
 - [Pick a kind of column](#pick-a-kind-of-column)
 - [Filter rows and show counts](#filter-rows-and-show-counts), including a [filter row under the header](#filter-from-a-row-under-the-header)
 - [Keep the state in the URL, or set it from code](#keep-the-state-in-the-url-or-set-it-from-code), including [remembered filters](#remember-a-filter-between-visits)
@@ -179,6 +180,45 @@ In the page, create a context for the list and keep the query in a field. A `DbC
 ```
 
 Building the query in `OnInitialized` means it exists before the list first renders. The list rejects an `AsQueryable()` over an in-memory collection, because its expressions would throw on a null along a path where a database returns null: use `Items` for rows that are already in memory. Text filters follow the collation of the database column, while the in-memory executor ignores case and accents.
+
+## Refresh a list when its data changes
+
+Goal: a list that loads again by itself when something else in the app adds, edits or removes a row.
+
+Put the rows behind an `IDataListSource<TItem>`. It holds the schema, loads a page, and raises `Changed`. `DataListSource<TItem>` implements it from a schema and a provider; derive from it, or make one where you register your services:
+
+```csharp
+using Klyroo.Query;
+using Klyroo.Table;
+
+public sealed class OrderSource(OrderStore store)
+    : DataListSource<Order>(OrderSchema.Schema, (request, ct) => store.LoadAsync(request, ct))
+{
+    public async Task AddAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        await store.AddAsync(order, cancellationToken);
+        NotifyChanged();
+    }
+}
+```
+
+Give it to the list. There is no `Schema` to pass and no `RefreshAsync` to call:
+
+```razor
+@inject OrderSource Orders
+
+<KlyDataList TItem="Order" Source="Orders" Label="Orders" />
+<KlyButton OnClick="@(() => Orders.AddAsync(new Order(0, "Acme", "France", 120)))">Add an order</KlyButton>
+```
+
+The list keeps its page, search, filters and selection, and the previous rows stay on screen during the load. Changes that arrive while a load runs lead to one more load, not one each. `NotifyChanged` can be called from any thread, so a SignalR handler or a background service can call it. The list stops listening when it leaves the page.
+
+Two shortcuts cover the sources you already have:
+
+- `DataListSource.FromItems(schema, items)` runs the requests over rows in memory. A list is read again at each load: change it, then call `NotifyChanged()`.
+- `DataListSource.FromQueryable(schema, () => db.Orders, executor)` asks for a new query at each load, so a context with a short life can be created there.
+
+A source registered as a singleton is shared by every user of a server app. Register it as scoped when its rows depend on who is signed in.
 
 ## Pick a kind of column
 

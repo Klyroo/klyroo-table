@@ -9,7 +9,7 @@ namespace Klyroo.Table;
 // prerender reads them from the request and paints the user's columns at once; an interactive render takes them from the prerender (persistent state) or from the browser.
 // An app can keep them elsewhere with an IDataListPreferencesStore: every render then asks it.
 /// <summary>
-/// A data list: it loads rows from one source (<see cref="Items"/>, <see cref="Queryable"/> or <see cref="Provider"/>) for a <c>DataListState</c> (search, filters, sort, page), keeps that state
+/// A data list: it loads rows from one source (<see cref="Items"/>, <see cref="Queryable"/>, <see cref="Provider"/> or <see cref="Source"/>) for a <c>DataListState</c> (search, filters, sort, page), keeps that state
 /// in the URL, and shares it with its parts (<see cref="KlyDataListTable{TItem}"/>, <see cref="KlyDataListPagination{TItem}"/>, <see cref="KlyDataListSearch{TItem}"/>...) through a
 /// <see cref="DataListContext{TItem}"/>. Without child content it renders a default layout: search, result count, refresh, filter tags, error state, table and pagination.
 /// </summary>
