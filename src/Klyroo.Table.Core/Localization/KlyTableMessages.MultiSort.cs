@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>Added to the accessible name of a sort button when the list sorts by several columns. {0} is the place of the column in the sort, from 1.</summary>
     public string SortPriority { get; init; } = "sort order {0}";

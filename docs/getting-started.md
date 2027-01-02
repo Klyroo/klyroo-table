@@ -67,7 +67,7 @@ Nothing else is needed for the table: the package copies the list of classes its
 
 To use the list without compiling Tailwind, install [`Klyroo.Stack`](https://github.com/klyroo/klyroo-stack#installation) instead of `Klyroo.Table`: its precompiled `klyroo-stack.css` styles the list next to `klyroo.css`.
 
-If your app compiles Tailwind with Node or another pipeline, import the table classes yourself after the Klyroo theme, and set `<KlyrooToolsOwnTailwind>true</KlyrooToolsOwnTailwind>` so the build does not warn (`KLYTOOLS001`):
+If your app compiles Tailwind with Node or another pipeline, import the table classes yourself after the Klyroo theme, and set `<KlyrooTableOwnTailwind>true</KlyrooTableOwnTailwind>` so the build does not warn (`KLYTOOLS001`):
 
 ```css
 @import "tailwindcss";

@@ -19,7 +19,7 @@
             var selecting = Context.SelectionVisible;
             var acting = RowActions is { Count: > 0 };
             var detailing = DetailsOn && !Context.SummaryViewActive;
-            var label = Caption ?? AriaLabel ?? Context.Label ?? ToolsMessages.Results;
+            var label = Caption ?? AriaLabel ?? Context.Label ?? TableMessages.Results;
             var empty = Context.Result is not null && Context.Rows.Count == 0 && !Context.HasError;
             var treeActive = Tree is not null && !Context.IsInitial && !empty;
             var summaryActive = !treeActive && Context.SummaryViewActive && RowSummary is not null;
@@ -79,7 +79,7 @@
                             <div class="@_slots["summaryHeader"]" data-slot="summary-header">
                                 <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-(--klyroo-text-muted)">
                                     <DataListSelectAll TItem="TItem" />
-                                    <span>@ToolsMessages.SelectAllRows</span>
+                                    <span>@TableMessages.SelectAllRows</span>
                                 </label>
                             </div>
                         }
@@ -556,7 +556,7 @@
     {
         var label = Context.Schema?.GetRowLabel(row.Item);
         var name = !string.IsNullOrWhiteSpace(label) ? label : "#" + row.Position;
-        return string.Format(FormatCulture, expanded ? ToolsMessages.DetailCollapse : ToolsMessages.DetailExpand, name);
+        return string.Format(FormatCulture, expanded ? TableMessages.DetailCollapse : TableMessages.DetailExpand, name);
     }
 
     private void OnDetailKeyDown(KeyboardEventArgs e, RowEntry row, bool expanded)
@@ -712,8 +712,8 @@
         var activeVirtualized = IsVirtualized && Context.EffectiveLayout == DataListLayout.Table && !Context.SummaryViewActive && GroupBy is null && Tree is null;
         if (activeVirtualized) variants["virtualize"] = "true";
         Context.SetTableVirtualized(activeVirtualized, activeVirtualized ? $"[data-kly-scroll-root='{_scrollId}']" : null);
-        _slots = ResolveSlots(ToolsOptions.DataList, variants, Ui, "tableRoot");
-        _sizedSlots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(variants) { ["sized"] = "true" }, Ui, "tableRoot");
+        _slots = ResolveSlots(TableOptions.DataList, variants, Ui, "tableRoot");
+        _sizedSlots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(variants) { ["sized"] = "true" }, Ui, "tableRoot");
         SyncSummarySelectionSubscription();
         EnsureSummariesResolved();
     }
@@ -752,18 +752,18 @@
     // The state the rows on screen were loaded for: the text of the empty state is about what was searched, not about what is being typed.
     private DataListState Shown => Context.LoadedState ?? Context.State;
 
-    private bool OnlySearch => Shown.Filters.SequenceEqual(Context.ResetState(Shown).Filters);
+    private bool OnlySearch => Shown.EffectiveFilter == Context.ResetState(Shown).EffectiveFilter;
 
     private string FilteredTitle => string.IsNullOrWhiteSpace(Shown.Search)
-        ? ToolsMessages.NoResultsFiltered
-        : string.Format(FormatCulture, ToolsMessages.NoResultsFor, Shown.Search.Trim());
+        ? TableMessages.NoResultsFiltered
+        : string.Format(FormatCulture, TableMessages.NoResultsFor, Shown.Search.Trim());
 
-    private string FilteredDescription => string.IsNullOrWhiteSpace(Shown.Search) ? ToolsMessages.NoResultsDescription : ToolsMessages.NoResultsForDescription;
+    private string FilteredDescription => string.IsNullOrWhiteSpace(Shown.Search) ? TableMessages.NoResultsDescription : TableMessages.NoResultsForDescription;
 
     // A button that takes the search (and the filters) off: interactive it also puts the focus back in the search field, whose clear button is gone with the text; statically it is a link.
     private RenderFragment FilteredAction => builder =>
     {
-        var label = OnlySearch ? ToolsMessages.ClearSearch : ToolsMessages.ResetFilters;
+        var label = OnlySearch ? TableMessages.ClearSearch : TableMessages.ResetFilters;
         if (Context.IsInteractive)
         {
             builder.OpenComponent<KlyButton>(0);
@@ -869,14 +869,14 @@
             var dir = Context.SortDescending(key);
             items.Add(new KlyMenuItem
             {
-                Label = ToolsMessages.ColumnMenuSortAsc,
+                Label = TableMessages.ColumnMenuSortAsc,
                 Value = "sort-asc",
                 Icon = RenderIcon(Options.Icons.ArrowUp, "size-4"),
                 Disabled = dir == false,
             });
             items.Add(new KlyMenuItem
             {
-                Label = ToolsMessages.ColumnMenuSortDesc,
+                Label = TableMessages.ColumnMenuSortDesc,
                 Value = "sort-desc",
                 Icon = RenderIcon(Options.Icons.ArrowDown, "size-4"),
                 Disabled = dir == true,
@@ -885,7 +885,7 @@
             {
                 items.Add(new KlyMenuItem
                 {
-                    Label = ToolsMessages.ColumnMenuClearSort,
+                    Label = TableMessages.ColumnMenuClearSort,
                     Value = "sort-clear",
                     Icon = RenderIcon(Options.Icons.Close, "size-4"),
                 });
@@ -900,7 +900,7 @@
                 {
                     pinAndHide.Add(new KlyMenuItem
                     {
-                        Label = string.Format(FormatCulture, ToolsMessages.ColumnPinStart, column.Title),
+                        Label = string.Format(FormatCulture, TableMessages.ColumnPinStart, column.Title),
                         Value = "pin-start",
                         Icon = RenderIcon("pin", "size-4"),
                     });
@@ -909,7 +909,7 @@
                 {
                     pinAndHide.Add(new KlyMenuItem
                     {
-                        Label = string.Format(FormatCulture, ToolsMessages.ColumnPinEnd, column.Title),
+                        Label = string.Format(FormatCulture, TableMessages.ColumnPinEnd, column.Title),
                         Value = "pin-end",
                         Icon = RenderIcon("pin", "size-4"),
                     });
@@ -918,7 +918,7 @@
                 {
                     pinAndHide.Add(new KlyMenuItem
                     {
-                        Label = string.Format(FormatCulture, ToolsMessages.ColumnUnpin, column.Title),
+                        Label = string.Format(FormatCulture, TableMessages.ColumnUnpin, column.Title),
                         Value = "unpin",
                         Icon = RenderIcon("pin-off", "size-4"),
                     });
@@ -927,7 +927,7 @@
                 {
                     pinAndHide.Add(new KlyMenuItem
                     {
-                        Label = ToolsMessages.ColumnMenuHide,
+                        Label = TableMessages.ColumnMenuHide,
                         Value = "hide",
                         Icon = RenderIcon("eye-off", "size-4"),
                     });
@@ -1008,8 +1008,8 @@
     {
         var label = Context.Schema?.GetRowLabel(row.Item);
         return !string.IsNullOrWhiteSpace(label)
-            ? string.Format(FormatCulture, ToolsMessages.RowOpen, label)
-            : string.Format(FormatCulture, ToolsMessages.RowOpenAt, row.Position);
+            ? string.Format(FormatCulture, TableMessages.RowOpen, label)
+            : string.Format(FormatCulture, TableMessages.RowOpenAt, row.Position);
     }
 
     // The link goes in the first column that is not pinned: a pinned (sticky) cell is a box of its own that the link would stretch over.
@@ -1096,7 +1096,7 @@
             @if (detailing)
             {
                 @* Read by assistive technology only: the cells hold a button that names itself. *@
-                <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)" data-key="detail"><span class="sr-only">@ToolsMessages.DetailColumn</span></th>
+                <th scope="col" rowspan="@rowSpan" class="@SelectClass("th", pinStart)" style="@(pinStart ? "inset-inline-start:0" : null)" data-pinned="@(pinStart ? "start" : null)" data-key="detail"><span class="sr-only">@TableMessages.DetailColumn</span></th>
             }
             @if (selecting)
             {
@@ -1133,7 +1133,7 @@
 
     private RenderFragment EditorContent(RowEntry row, View column, DataListEditCell<TItem> edit) =>
         @<div class="@_slots["cellEditor"]" data-kly-editor data-slot="cell-editor">
-            @column.Source!.Editor(edit, ToolsMessages, FormatCulture)
+            @column.Source!.Editor(edit, TableMessages, FormatCulture)
             @if (edit.Error is { } error)
             {
                 <p id="@edit.ErrorId" role="alert" class="@_slots["cellEditError"]" data-slot="cell-edit-error">@error</p>
@@ -1145,8 +1145,8 @@
                     <p role="alert" class="@_slots["cellEditError"]" data-slot="row-edit-error">@rowError</p>
                 }
                 <div class="@_slots["rowEditActions"]" data-slot="row-edit-actions">
-                    <KlyButton Label="@ToolsMessages.EditSave" Size="KlySize.Xs" OnClick="@(() => CommitEditAsync())" data-slot="row-edit-save" />
-                    <KlyButton Label="@ToolsMessages.EditCancel" Size="KlySize.Xs" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
+                    <KlyButton Label="@TableMessages.EditSave" Size="KlySize.Xs" OnClick="@(() => CommitEditAsync())" data-slot="row-edit-save" />
+                    <KlyButton Label="@TableMessages.EditCancel" Size="KlySize.Xs" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-slot="row-edit-cancel" />
                 </div>
             }
         </div>;
@@ -1231,7 +1231,7 @@
             var refused = false;
             foreach (var (column, cell) in _editCells.Values)
             {
-                cell.Error = cell.Unreadable is not null ? ToolsMessages.EditInvalidValue : await column.CheckEditAsync(item, cell.Draft, Context.LifetimeToken);
+                cell.Error = cell.Unreadable is not null ? TableMessages.EditInvalidValue : await column.CheckEditAsync(item, cell.Draft, Context.LifetimeToken);
                 refused |= cell.Error is not null;
             }
             _editRowError = null;
@@ -1325,7 +1325,7 @@
 
     // The header is read by assistive technology only: the cells hold buttons that name themselves.
     private RenderFragment ActionsHeader(bool pinEnd, int? rowSpan) =>
-        @<th scope="col" rowspan="@rowSpan" class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)" data-key="actions"><span class="sr-only">@ToolsMessages.ActionsMenu</span></th>;
+        @<th scope="col" rowspan="@rowSpan" class="@ActionsClass("th", pinEnd)" style="@(pinEnd ? "inset-inline-end:0" : null)" data-pinned="@(pinEnd ? "end" : null)" data-key="actions"><span class="sr-only">@TableMessages.ActionsMenu</span></th>;
 
     // The header cell of a column: its title or sort button, its menu and its resize handle. Under column groups it has an id (named by the headers of its cells) and spans the rows of the levels it has no group for.
     private RenderFragment ColumnHeader(View col, bool resizing, int? rowSpan, string? id)
@@ -1340,7 +1340,7 @@
                     <div class="@_slots["headerMenu"]" data-slot="header-menu" data-col-key="@col.Key">
                         <KlyDropdownMenu Items="menuItems" OnSelect="@(item => OnHeaderMenuSelect(col, item))" Placement="KlyPlacement.BottomEnd">
                             <button type="button" class="@_slots["headerMenuTrigger"]" data-slot="header-menu-trigger" data-col-key="@col.Key"
-                                    aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMenuOpen, col.Title)">
+                                    aria-label="@string.Format(FormatCulture, TableMessages.ColumnMenuOpen, col.Title)">
                                 @RenderIcon("ellipsis", "size-3.5 shrink-0")
                             </button>
                         </KlyDropdownMenu>
@@ -1354,11 +1354,11 @@
             @if (resizing && col.Resizable && col.Key is not null)
             {
                 @* A separator the keyboard and the pointer both move (js/column-resize.js): the width is changed in the browser and reported once, as the value of kly-change. *@
-                <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnResize, col.Title)"
+                <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="@string.Format(FormatCulture, TableMessages.ColumnResize, col.Title)"
                      aria-valuemin="@col.MinWidth" aria-valuemax="@col.MaxWidth" aria-valuenow="@(col.Width ?? col.DeclaredWidth)"
-                     aria-valuetext="@((col.Width ?? col.DeclaredWidth) is { } known ? string.Format(FormatCulture, ToolsMessages.ColumnWidthPixels, known) : null)"
+                     aria-valuetext="@((col.Width ?? col.DeclaredWidth) is { } known ? string.Format(FormatCulture, TableMessages.ColumnWidthPixels, known) : null)"
                      class="@_slots["colResize"]" data-slot="col-resize" data-col-key="@col.Key" data-min-width="@col.MinWidth" data-max-width="@col.MaxWidth"
-                     data-default-width="@col.DeclaredWidth" data-value-text="@ToolsMessages.ColumnWidthPixels"
+                     data-default-width="@col.DeclaredWidth" data-value-text="@TableMessages.ColumnWidthPixels"
                      @onklychange="@(e => OnResizeReported(col, e))" @onklychange:stopPropagation="true"></div>
             }
         </th>
@@ -1382,7 +1382,7 @@
             }
             @if (selecting)
             {
-                var showCheckbox = row.TreeNode is null || Tree is not { Selectable: DataListTreeSelectionMode.Roots } || row.TreeNode.Depth == 0;
+                var showCheckbox = row.TreeNode is null || Tree is not { SelectionMode: DataListTreeSelectionMode.Roots } || row.TreeNode.Depth == 0;
                 <td class="@SelectClass("td", pinStart)" style="@(pinStart ? SelectInset(detailing) : null)" data-pinned="@(pinStart ? "start" : null)" data-row-ignore>
                     @if (showCheckbox)
                     {
@@ -1488,14 +1488,14 @@
                     @if (status == DataListTreeStatus.Error)
                     {
                         <div class="@_slots["treeError"]" role="alert" data-slot="tree-error">
-                            <span class="@_slots["treeErrorText"]">@string.Format(FormatCulture, ToolsMessages.TreeLoadError, TreeRowName(node, row.Position))</span>
-                            <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" OnClick="@(() => RetryTreeChildrenAsync(node))"
-                                      aria-label="@string.Format(FormatCulture, ToolsMessages.TreeRetry, TreeRowName(node, row.Position))" data-slot="tree-retry" />
+                            <span class="@_slots["treeErrorText"]">@string.Format(FormatCulture, TableMessages.TreeLoadError, TreeRowName(node, row.Position))</span>
+                            <KlyButton Label="@TableMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm" OnClick="@(() => RetryTreeChildrenAsync(node))"
+                                      aria-label="@string.Format(FormatCulture, TableMessages.TreeRetry, TreeRowName(node, row.Position))" data-slot="tree-retry" />
                         </div>
                     }
                     else
                     {
-                        <span class="@_slots["treeStatus"]" role="status" data-slot="tree-status">@string.Format(FormatCulture, status == DataListTreeStatus.Loading ? ToolsMessages.TreeLoading : ToolsMessages.TreeEmpty, TreeRowName(node, row.Position))</span>
+                        <span class="@_slots["treeStatus"]" role="status" data-slot="tree-status">@string.Format(FormatCulture, status == DataListTreeStatus.Loading ? TableMessages.TreeLoading : TableMessages.TreeEmpty, TreeRowName(node, row.Position))</span>
                     }
                 </div>
             </td>
@@ -1525,7 +1525,7 @@
         Context.Schema?.GetRowLabel(node.Item) is { } label && !string.IsNullOrWhiteSpace(label) ? label : "#" + position;
 
     private string TreeToggleLabel(DataListTreeNode<TItem> node, int position, bool expanded) =>
-        string.Format(FormatCulture, expanded ? ToolsMessages.TreeCollapse : ToolsMessages.TreeExpand, TreeRowName(node, position));
+        string.Format(FormatCulture, expanded ? TableMessages.TreeCollapse : TableMessages.TreeExpand, TreeRowName(node, position));
 
     private void OnTreeKeyDown(KeyboardEventArgs e, DataListTreeNode<TItem> node, bool expanded)
     {
@@ -1568,7 +1568,7 @@
     private List<GroupedRowEntries> GroupRowEntries()
     {
         if (GroupBy is null) return [];
-        var built = GroupBy.BuildGroups(Context.Rows, Context.Schema, ToolsMessages, FormatCulture);
+        var built = GroupBy.BuildGroups(Context.Rows, Context.Schema, TableMessages, FormatCulture);
         var flattened = new List<TItem>(Context.Rows.Count);
         foreach (var g in built) flattened.AddRange(g.Items);
         var allEntries = BuildRowEntries(flattened);
@@ -1817,16 +1817,16 @@
             if (!string.IsNullOrWhiteSpace(Summaries?.Label)) return Summaries.Label;
             return scope switch
             {
-                DataListSummaryScope.Page => ToolsMessages.SummaryPage,
-                DataListSummaryScope.Selection => ToolsMessages.SummarySelection,
-                _ => ToolsMessages.SummaryTotal,
+                DataListSummaryScope.Page => TableMessages.SummaryPage,
+                DataListSummaryScope.Selection => TableMessages.SummarySelection,
+                _ => TableMessages.SummaryTotal,
             };
         }
         return scope switch
         {
-            DataListSummaryScope.Page => ToolsMessages.SummaryPage,
-            DataListSummaryScope.Selection => ToolsMessages.SummarySelection,
-            _ => !string.IsNullOrWhiteSpace(Summaries?.Label) ? Summaries.Label : ToolsMessages.SummaryFiltered,
+            DataListSummaryScope.Page => TableMessages.SummaryPage,
+            DataListSummaryScope.Selection => TableMessages.SummarySelection,
+            _ => !string.IsNullOrWhiteSpace(Summaries?.Label) ? Summaries.Label : TableMessages.SummaryFiltered,
         };
     }
 
@@ -1869,7 +1869,7 @@
         var supplied = SuppliedSummary(column.Key, src, scope);
         var rawValue = supplied ?? (src is not null && HoldsRowsOf(scope) ? SummaryOf(src, scope, scopeRows) : default);
         var formatted = src is not null
-            ? src.FormatSummaryValue(rawValue, FormatCulture, ToolsMessages)
+            ? src.FormatSummaryValue(rawValue, FormatCulture, TableMessages)
             : rawValue.Text ?? rawValue.Number?.ToString(null, FormatCulture);
 
         if (src?.SummaryTemplate is { } template)
@@ -2079,12 +2079,12 @@
     {
         var template = (Context.SortIndex(column.Key!) is > 0 ? null : Context.SortDescending(column.Key!)) switch
         {
-            null => ToolsMessages.SortAscending,
-            false => ToolsMessages.SortDescending,
-            true => ToolsMessages.SortClear,
+            null => TableMessages.SortAscending,
+            false => TableMessages.SortDescending,
+            true => TableMessages.SortClear,
         };
         var label = string.Format(FormatCulture, template, column.Title);
-        return SortPosition(column) is { } position ? $"{label}, {string.Format(FormatCulture, ToolsMessages.SortPriority, position)}" : label;
+        return SortPosition(column) is { } position ? $"{label}, {string.Format(FormatCulture, TableMessages.SortPriority, position)}" : label;
     }
 
     // The place of the column in a sort of several keys, from 1; null while the list sorts by one key or less, or not by this column.
@@ -2131,7 +2131,7 @@
             builder.AddAttribute(3, "class", _slots["sortButton"]);
             builder.AddAttribute(4, "aria-label", SortLabel(column));
             builder.AddAttribute(5, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => Context.SetState(s => Context.NextSort(s, key, e.ShiftKey), QueryHistory.Push)));
-            builder.AddAttribute(16, "title", ToolsMessages.SortAppendHint);
+            builder.AddAttribute(16, "title", TableMessages.SortAppendHint);
             builder.AddContent(6, column.Title);
             builder.AddContent(7, icon);
             builder.AddContent(17, SortOrderBadge(column));

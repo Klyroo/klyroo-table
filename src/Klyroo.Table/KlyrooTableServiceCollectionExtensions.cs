@@ -7,7 +7,7 @@ namespace Klyroo.Table;
 public static class KlyrooTableServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers Klyroo.Table, and Klyroo.UI and Klyroo.Query with it. It also registers <see cref="SynchronousDataListQueryExecutor"/> as the <see cref="IDataListQueryExecutor"/>
+    /// Registers Klyroo.Table, and Klyroo.UI and Klyroo.Query with it. It also registers <see cref="SynchronousDataListQueryExecutor"/> as the <see cref="IAsyncQueryExecutor"/>
     /// unless one is registered already. Call it in the <c>Program.cs</c> of the server and of the WebAssembly client, or in <c>MauiProgram.cs</c>.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -22,7 +22,7 @@ public static class KlyrooTableServiceCollectionExtensions
             configure?.Invoke(tools);
         });
         services.AddKlyrooQuery();
-        services.TryAddSingleton<IDataListQueryExecutor>(SynchronousDataListQueryExecutor.Instance);
+        services.TryAddSingleton<IAsyncQueryExecutor>(SynchronousDataListQueryExecutor.Instance);
         services.TryAddSingleton<MissingServerWarning>();
         return services;
     }

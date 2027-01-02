@@ -18,6 +18,12 @@ public partial class KlyDataList<TItem>
     internal string FilterStorageKey(string filterKey) =>
         "klyroo-dl-filter:" + typeof(TItem).FullName + ":" + (PersistKey ?? NormalizedUrlKey ?? "") + ":" + filterKey;
 
+    // A remembered filter is a flat list of rules of one key.
+    private static readonly DataListQueryOptions FlatRules = new() { EncodeFilterGroups = false };
+
+    // A filter with OR or nested groups is a whole of its own: Filters is empty then, which says nothing of each filter.
+    private static bool HasFilterTree(DataListState state) => state.FilterGroup is { Children.Count: > 0 } && state.Filters.Count == 0;
+
     private List<string> RememberedFilterKeys()
     {
         var schema = _schema;
@@ -36,7 +42,7 @@ public partial class KlyDataList<TItem>
         // Only this filter differs from the defaults, so the URL form holds its keys and nothing else.
         var defaults = schema.DefaultState;
         var own = defaults with { Filters = [.. defaults.Filters.Where(r => r.Key != key), .. rules] };
-        return string.Join('&', DataListStateQuery.ToQuery(own, schema).Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
+        return string.Join('&', DataListStateQuery.ToQuery(own, schema, FlatRules).Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
     }
 
     /// <summary>
@@ -91,7 +97,7 @@ public partial class KlyDataList<TItem>
     private async Task<DataListState> RestoreRememberedFiltersAsync(DataListState state, bool fromUrl)
     {
         var keys = RememberedFilterKeys();
-        if (keys.Count == 0 || !RendererInfo.IsInteractive || _schema is null) return state;
+        if (keys.Count == 0 || !RendererInfo.IsInteractive || _schema is null || HasFilterTree(state)) return state;
         var next = state;
         var open = keys.Where(k => !StartsWithFilterValue(k, state, fromUrl)).ToList();
         if (open.Count > 0)
@@ -123,7 +129,7 @@ public partial class KlyDataList<TItem>
     // Every load passes here: a remembered filter whose value changed is stored, and one that was cleared (or set back to its default) is removed.
     private void SaveRememberedFilters(DataListState state)
     {
-        if (_rememberedFilters is null || _schema is not { } schema || _disposed) return;
+        if (_rememberedFilters is null || _schema is not { } schema || _disposed || HasFilterTree(state)) return;
         foreach (var key in _rememberedFilters.Keys.ToList())
         {
             var encoded = EncodeRememberedFilter(schema, state, key);

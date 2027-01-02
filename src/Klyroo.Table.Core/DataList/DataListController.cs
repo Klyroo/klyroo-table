@@ -9,7 +9,7 @@ namespace Klyroo.Table;
 /// </summary>
 /// <remarks>
 /// Exactly one source feeds a list: <c>Items</c> (run in memory by <see cref="InMemoryDataList"/>), a <c>Queryable</c> (a database query, translated by
-/// <see cref="QueryableDataList"/> and run by an <see cref="IDataListQueryExecutor"/>) or a <see cref="DataListProvider{T}"/>.
+/// <see cref="QueryableDataList"/> and run by an <see cref="IAsyncQueryExecutor"/>) or a <see cref="DataListProvider{T}"/>.
 /// </remarks>
 /// <typeparam name="TItem">The row type.</typeparam>
 public sealed class DataListController<TItem> : IDisposable
@@ -26,7 +26,7 @@ public sealed class DataListController<TItem> : IDisposable
 
     /// <summary>Creates a controller.</summary>
     /// <param name="schema">What a request may ask for; also names the sortable fields.</param>
-    /// <param name="provider">Where the rows come from, see <see cref="CreateProvider"/>.</param>
+    /// <param name="provider">Where the rows come from: <c>schema.InMemoryProvider(items)</c>, or the <see cref="IDataListSource{TItem}.LoadAsync"/> of a source.</param>
     public DataListController(DataListSchema<TItem> schema, DataListProvider<TItem> provider)
     {
         ArgumentNullException.ThrowIfNull(schema);
@@ -34,10 +34,6 @@ public sealed class DataListController<TItem> : IDisposable
         Schema = schema;
         Provider = provider;
     }
-
-    /// <summary>Creates a controller over a source. It does not follow <see cref="IDataListSource{TItem}.Changed"/>: call <see cref="RefreshAsync"/> then.</summary>
-    /// <param name="source">The rows, with their schema.</param>
-    public DataListController(IDataListSource<TItem> source) : this((source ?? throw new ArgumentNullException(nameof(source))).Schema, source.LoadAsync) { }
 
     /// <summary>The schema of the rows.</summary>
     public DataListSchema<TItem> Schema { get; }
@@ -150,12 +146,12 @@ public sealed class DataListController<TItem> : IDisposable
     /// <exception cref="InvalidOperationException">None or both were given.</exception>
     /// <param name="queryable">A query of a database provider, run through <see cref="QueryableDataList"/> with <paramref name="executor"/>.</param>
     /// <param name="executor">Runs the queries of <paramref name="queryable"/>; the synchronous one when <see langword="null"/>.</param>
-    public static DataListProvider<TItem> CreateProvider(
+    internal static DataListProvider<TItem> CreateProvider(
         DataListSchema<TItem> schema,
         IEnumerable<TItem>? items,
         DataListProvider<TItem>? provider,
         IQueryable<TItem>? queryable = null,
-        IDataListQueryExecutor? executor = null)
+        IAsyncQueryExecutor? executor = null)
     {
         ArgumentNullException.ThrowIfNull(schema);
         if ((items is not null ? 1 : 0) + (provider is not null ? 1 : 0) + (queryable is not null ? 1 : 0) > 1)
@@ -241,7 +237,7 @@ public sealed class DataListController<TItem> : IDisposable
     /// <param name="loaded">The state it was loaded for (the requested one with the page brought into range).</param>
     /// <param name="request">The request it was loaded with.</param>
     /// <param name="result">The result.</param>
-    public void Adopt(DataListState state, DataListState loaded, DataListRequest request, DataListResult<TItem> result)
+    internal void Adopt(DataListState state, DataListState loaded, DataListRequest request, DataListResult<TItem> result)
     {
         Interlocked.Increment(ref _version);
         Result = result;
@@ -279,13 +275,16 @@ public sealed class DataListController<TItem> : IDisposable
     /// </summary>
     /// <param name="state">The state to load.</param>
     /// <param name="refresh">Whether this is a reload of what is on screen (<see cref="IsRefreshing"/>).</param>
-    public async Task LoadAsync(DataListState state, bool refresh = false)
+    /// <param name="cancellationToken">Stops this load: the rows on screen stay, nothing is loading any more, and the call throws. A load a newer one replaced ends without an exception.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task LoadAsync(DataListState state, bool refresh = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         ObjectDisposedException.ThrowIf(_disposed, this);
+        cancellationToken.ThrowIfCancellationRequested();
         var version = Interlocked.Increment(ref _version);
         var previous = _cts;
-        var cts = _cts = new CancellationTokenSource();
+        var cts = _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         if (previous is not null)
         {
             try
@@ -347,6 +346,12 @@ public sealed class DataListController<TItem> : IDisposable
         catch (OperationCanceledException) when (cts.IsCancellationRequested || version != Volatile.Read(ref _version))
         {
             // Replaced by a newer load, or the list went away: the newer one reports.
+            if (version != Volatile.Read(ref _version)) return;
+            // The caller stopped this one.
+            IsLoading = false;
+            _refreshing = false;
+            Changed?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             return;
         }
         catch (Exception exception)
@@ -440,14 +445,15 @@ public sealed class DataListController<TItem> : IDisposable
     internal void DropFacets() => _dropFacets = true;
 
     /// <summary>Sets the time zone of the request an adopted result stands for, once the browser told it (the prerender ran in UTC).</summary>
-    public void SetLoadedTimeZone(string? timeZone)
+    internal void SetLoadedTimeZone(string? timeZone)
     {
         if (LoadedRequest is { } request) LoadedRequest = request with { TimeZone = timeZone };
     }
 
     /// <summary>Loads the state of the newest load again: the retry after an error and the refresh button.</summary>
-    public Task RefreshAsync() =>
-        RequestedState is { } state ? LoadAsync(state, refresh: Result is not null) : Task.CompletedTask;
+    /// <param name="cancellationToken">Stops this load, as in <see cref="LoadAsync"/>.</param>
+    public Task RefreshAsync(CancellationToken cancellationToken = default) =>
+        RequestedState is { } state ? LoadAsync(state, refresh: Result is not null, cancellationToken) : Task.CompletedTask;
 
     /// <summary>
     /// Replaces a single row in the loaded <see cref="Result"/> in place by matching its schema <c>RowKey</c>, without querying the provider again.
@@ -502,15 +508,18 @@ public sealed class DataListController<TItem> : IDisposable
     /// is no next cursor. A newer <see cref="LoadAsync"/> cancels this load and ignores its result; a failure keeps the rows loaded so far and <see cref="NextCursor"/>, sets
     /// <see cref="LoadMoreError"/> and lets the caller retry.
     /// </summary>
-    public async Task LoadMoreAsync()
+    /// <param name="cancellationToken">Stops this load: the rows loaded so far and <see cref="NextCursor"/> stay, and the call throws.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        cancellationToken.ThrowIfCancellationRequested();
         if (PagingMode != DataListPagingMode.Cursor || IsLoading || IsLoadingMore || Result is not { } previous || LoadedState is not { } state || NextCursor is not { } cursor || cursor.Length == 0)
             return;
 
         var version = Interlocked.Increment(ref _version);
         var previousCts = _cts;
-        var cts = _cts = new CancellationTokenSource();
+        var cts = _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         previousCts?.Dispose();
 
         IsLoadingMore = true;
@@ -547,6 +556,10 @@ public sealed class DataListController<TItem> : IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested || version != Volatile.Read(ref _version))
         {
+            if (version != Volatile.Read(ref _version)) return;
+            IsLoadingMore = false;
+            Changed?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             return;
         }
         catch (Exception exception)

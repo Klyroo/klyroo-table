@@ -34,7 +34,7 @@ public sealed class BackwardPagingTests : BunitContext
     private static async Task<string> SecondPageCursor()
     {
         using var controller = Controller(backward: false);
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 });
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
         return controller.NextCursor!;
     }
 
@@ -62,7 +62,7 @@ public sealed class BackwardPagingTests : BunitContext
     {
         var cursor = await SecondPageCursor();
         using var controller = Controller();
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = cursor });
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = cursor }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(Enumerable.Range(11, 10), controller.Rows.Select(t => t.Id));
         Assert.True(controller.HasPrevious);
 
@@ -72,7 +72,7 @@ public sealed class BackwardPagingTests : BunitContext
         Assert.Null(previous.Cursor);
         Assert.Equal(previousCursor, previous.Before);
         Assert.Equal(controller.Result!.PreviousCursor, previous.Before);
-        await controller.LoadAsync(previous);
+        await controller.LoadAsync(previous, cancellationToken: Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(Enumerable.Range(1, 10), controller.Rows.Select(t => t.Id));
         var paging = Assert.IsType<DataListPaging.Cursor>(controller.LoadedRequest!.Paging);
@@ -84,7 +84,7 @@ public sealed class BackwardPagingTests : BunitContext
         Assert.False(controller.HasPrevious);
         Assert.Null(controller.PreviousPageState(controller.LoadedState!));
 
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(Enumerable.Range(1, 20), controller.Rows.Select(t => t.Id));
     }
 
@@ -93,11 +93,11 @@ public sealed class BackwardPagingTests : BunitContext
     {
         var cursor = await SecondPageCursor();
         using var backward = Controller();
-        await backward.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = cursor });
+        await backward.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = cursor }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
         var previous = backward.PreviousPageState(backward.LoadedState!)!;
 
         using var controller = Controller(backward: false);
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = cursor });
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = cursor }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
 
         // The source gives the cursor; the controller does not offer it.
         Assert.NotNull(controller.Result!.PreviousCursor);
@@ -172,7 +172,7 @@ public sealed class BackwardPagingTests : BunitContext
     {
         // The cursor of the row 20 (the last row of the second page) as a before cursor: rows 10 to 19.
         using var controller = Controller(backward: false);
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = await SecondPageCursor() });
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10, Cursor = await SecondPageCursor() }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
         var lastOfSecond = controller.NextCursor!;
         Navigation.NavigateTo("/?t.ps=10&t.cb=" + Uri.EscapeDataString(lastOfSecond));
 

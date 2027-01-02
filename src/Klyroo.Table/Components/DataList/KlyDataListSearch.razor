@@ -14,7 +14,7 @@
     <div class="@_slots["search"]" data-slot="search" role="search" aria-label="@Name" @attributes="AdditionalAttributes">
         <div class="@_slots["searchField"]">
             @Field(false)
-            <button type="button" class="@_slots["searchClear"]" data-slot="search-clear" aria-label="@ToolsMessages.ClearSearch" @onclick="ClearAsync" @onmousedown:preventDefault="true">
+            <button type="button" class="@_slots["searchClear"]" data-slot="search-clear" aria-label="@TableMessages.ClearSearch" @onclick="ClearAsync" @onmousedown:preventDefault="true">
                 @RenderIcon(Options.Icons.Close, _slots["searchClearIcon"])
             </button>
         </div>
@@ -31,10 +31,10 @@ else if (Context.CanLink)
             @Field(true)
             @if (Context.HrefWith(s => s with { Search = "", Page = 1, Cursor = null, Before = null }) is { } href && !string.IsNullOrEmpty(Context.State.Search))
             {
-                <a href="@href" class="@_slots["searchClear"]" data-slot="search-clear" aria-label="@ToolsMessages.ClearSearch">@RenderIcon(Options.Icons.Close, _slots["searchClearIcon"])</a>
+                <a href="@href" class="@_slots["searchClear"]" data-slot="search-clear" aria-label="@TableMessages.ClearSearch">@RenderIcon(Options.Icons.Close, _slots["searchClearIcon"])</a>
             }
         </div>
-        <KlyButton Type="KlyButtonType.Submit" Label="@ToolsMessages.Search" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Md)" Class="@_slots["searchSubmit"]" data-slot="search-submit" />
+        <KlyButton Type="KlyButtonType.Submit" Label="@TableMessages.Search" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Md)" Class="@_slots["searchSubmit"]" data-slot="search-submit" />
     </form>
 }
 else
@@ -83,9 +83,9 @@ else
     /// <summary>The size of the field. Defaults to medium.</summary>
     [Parameter] public KlySize? Size { get; set; }
 
-    private string Name => AriaLabel ?? (Context.Label is { } label ? string.Format(FormatCulture, ToolsMessages.SearchFor, label) : ToolsMessages.Search);
+    private string Name => AriaLabel ?? (Context.Label is { } label ? string.Format(FormatCulture, TableMessages.SearchFor, label) : TableMessages.Search);
 
-    private int EffectiveDebounce => Math.Max(0, Debounce ?? ToolsOptions.SearchDebounce);
+    private int EffectiveDebounce => Math.Max(0, Debounce ?? TableOptions.SearchDebounce);
 
     private InputUi _inputUi = new();
 
@@ -99,7 +99,7 @@ else
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "search");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "search");
         // The padding that makes room for the clear button has to reach the native input.
         _inputUi = new InputUi { Base = _slots["searchInput"] };
         _syncInput = ChangedElsewhere;
@@ -123,7 +123,7 @@ else
 
     private RenderFragment Field(bool form) => @<KlyInput @ref="_input" Id="@_id" Name="@(form ? Context.FieldName("q") : null)" Type="KlyInputType.Search" Value="@(form ? Context.State.Search : _text)"
                                                        ValueChanged="@(form ? default : TextChanged)" Debounce="@(form ? null : EffectiveDebounce)" ClearOnEscape="true" Size="@(Size ?? KlySize.Md)"
-                                                       Placeholder="@(Placeholder ?? ToolsMessages.SearchPlaceholder)" Disabled="@(!form && !Context.IsInteractive)"
+                                                       Placeholder="@(Placeholder ?? TableMessages.SearchPlaceholder)" Disabled="@(!form && !Context.IsInteractive)"
                                                        LeadingIcon="@RenderIcon(Options.Icons.Search, "size-5")" Ui="_inputUi"
                                                        aria-label="@Name" enterkeyhint="search" autocomplete="off" spellcheck="false"
                                                        minlength="@(form && MinLength > 0 ? MinLength : null)" data-slot="search-input" />;

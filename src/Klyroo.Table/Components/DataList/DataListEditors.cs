@@ -23,7 +23,7 @@ internal static class DataListEditors
 
     public static bool HasDefault(Type type) => KindOf(type) != Kind.None;
 
-    public static RenderFragment? Default<TItem>(Type type, DataListEditCell<TItem> cell, KlyToolsMessages messages, CultureInfo culture)
+    public static RenderFragment? Default<TItem>(Type type, DataListEditCell<TItem> cell, KlyTableMessages messages, CultureInfo culture)
     {
         var underlying = Nullable.GetUnderlyingType(type) ?? type;
         var nullable = !type.IsValueType || Nullable.GetUnderlyingType(type) is not null;

@@ -7,12 +7,12 @@
     Layout switch: toggles the data list between Table view (l=table) and Grid view (l=grid), synced with the URL as a history entry.
     In static rendering the options are links (?l=grid) so switching layouts works without JavaScript.
 *@
-<div class="@_slots["layoutSwitch"]" role="group" aria-label="@(AriaLabel ?? ToolsMessages.LayoutSwitch)" data-slot="layout-switch" @attributes="AdditionalAttributes">
+<div class="@_slots["layoutSwitch"]" role="group" aria-label="@(AriaLabel ?? TableMessages.LayoutSwitch)" data-slot="layout-switch" @attributes="AdditionalAttributes">
     @foreach (var layout in EffectiveOrder)
     {
         var item = layout;
         var active = Context.EffectiveLayout == item;
-        var label = item == DataListLayout.Grid ? ToolsMessages.GridView : ToolsMessages.TableView;
+        var label = item == DataListLayout.Grid ? TableMessages.GridView : TableMessages.TableView;
         var icon = item == DataListLayout.Grid ? GridIcon : TableIcon;
         var key = item == DataListLayout.Grid ? "grid" : "table";
         if (Context.IsInteractive)
@@ -81,6 +81,6 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "layoutSwitch");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "layoutSwitch");
     }
 }

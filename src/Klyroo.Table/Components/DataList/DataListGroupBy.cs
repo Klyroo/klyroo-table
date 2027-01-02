@@ -121,7 +121,7 @@ public abstract class DataListGroupBy<TItem>
     internal abstract IReadOnlyList<DataListGroup<TItem>> BuildGroups(
         IReadOnlyList<TItem> rows,
         DataListSchema<TItem>? schema,
-        KlyToolsMessages messages,
+        KlyTableMessages messages,
         CultureInfo culture);
 
     internal abstract RenderFragment? LabelFragment(DataListGroup<TItem> group);
@@ -163,7 +163,7 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
     public IEqualityComparer<TKey>? Comparer { get; }
 
     /// <summary>
-    /// Formats the heading label of a group. When <see langword="null"/>, formats <see cref="DataListGroup{TItem, TKey}.Value"/> or uses the localized "Other" label (<see cref="KlyToolsMessages.GroupEmpty"/>) for empty values.
+    /// Formats the heading label of a group. When <see langword="null"/>, formats <see cref="DataListGroup{TItem, TKey}.Value"/> or uses the localized "Other" label (<see cref="KlyTableMessages.GroupEmpty"/>) for empty values.
     /// </summary>
     public Func<DataListGroup<TItem, TKey>, string?>? Label { get; set; }
 
@@ -190,7 +190,7 @@ public sealed class DataListGroupBy<TItem, TKey> : DataListGroupBy<TItem>
     internal override IReadOnlyList<DataListGroup<TItem>> BuildGroups(
         IReadOnlyList<TItem> rows,
         DataListSchema<TItem>? schema,
-        KlyToolsMessages messages,
+        KlyTableMessages messages,
         CultureInfo culture)
     {
         if (rows.Count == 0) return [];

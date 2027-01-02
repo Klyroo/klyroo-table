@@ -173,7 +173,7 @@ public class DataListTests
         Assert.Contains("database provider", list.Context.Error!.Message);
     }
 
-    private sealed class CountingExecutor : IDataListQueryExecutor
+    private sealed class CountingExecutor : IAsyncQueryExecutor
     {
         public int Calls;
 
@@ -237,8 +237,8 @@ public class DataListTests
     {
         var list = await TableHarness.Mount();
         Assert.Equal("No results", list.Context.Messages.NoResults);
-        list.Messages = KlyToolsLocales.Fr;
-        Assert.Equal(KlyToolsLocales.Fr.NoResults, list.Context.Messages.NoResults);
+        list.Messages = KlyTableLocales.Fr;
+        Assert.Equal(KlyTableLocales.Fr.NoResults, list.Context.Messages.NoResults);
     }
 
     [Theory]
@@ -248,7 +248,7 @@ public class DataListTests
     [InlineData("sv-SE", "en")]
     public void The_messages_follow_the_language_of_the_user(string culture, string table)
     {
-        Assert.Same(KlyToolsLocales.Tables[table], TableMessages.For(new System.Globalization.CultureInfo(culture)));
+        Assert.Same(KlyTableLocales.Tables[table], TableMessages.For(new System.Globalization.CultureInfo(culture)));
     }
 
     [Fact]

@@ -72,10 +72,35 @@ public sealed class DataListTreeNode<TItem>
     public IReadOnlyList<bool> AncestorContinuations { get; }
 }
 
+/// <summary>What <see cref="DataListTree{TItem}.LoadChildrenAsync"/> is asked for: the children of one row of a tree.</summary>
+/// <typeparam name="TItem">The row type.</typeparam>
+public sealed class DataListTreeLoadContext<TItem>
+{
+    /// <summary>Creates a context; a test of a loader makes its own.</summary>
+    /// <param name="item">The row whose children are wanted.</param>
+    /// <param name="depth">The depth of that row, <c>0</c> for a row of the page.</param>
+    /// <param name="request">The request of the rows on screen.</param>
+    public DataListTreeLoadContext(TItem item, int depth = 0, DataListRequest? request = null)
+    {
+        Item = item;
+        Depth = depth;
+        Request = request;
+    }
+
+    /// <summary>The row whose children are wanted.</summary>
+    public TItem Item { get; }
+
+    /// <summary>The depth of <see cref="Item"/> in the tree: <c>0</c> for a row of the page, so its children are at <c>1</c>.</summary>
+    public int Depth { get; }
+
+    /// <summary>The request the rows on screen were loaded with, to give the children the same sort, or to leave out those its filters do not keep. The list itself neither sorts nor filters what the loader returns.</summary>
+    public DataListRequest? Request { get; }
+}
+
 /// <summary>
 /// Hierarchical tree configuration for <c>KlyDataListTable{TItem}</c>.
 /// Child rows travel with their parent item (<c>Children</c>) or load when their parent is expanded (<c>LoadChildrenAsync</c>), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft)
-/// and visual rail connectors, and participate in row selection according to <c>Selectable</c>.
+/// and visual rail connectors, and participate in row selection according to <c>SelectionMode</c>.
 /// When a tree is configured on <c>KlyDataListTable{TItem}</c>, summary rows and visual groups are disabled on the table.
 /// </summary>
 /// <typeparam name="TItem">The row type.</typeparam>
@@ -91,10 +116,10 @@ public sealed class DataListTree<TItem>
     public Func<TItem, IEnumerable<TItem>?>? Children { get; init; }
 
     /// <summary>
-    /// Loads the children of a row the first time the user expands it. The table shows a loading line under the row, keeps the children for the next time, and on a failure shows a message with a button to try again.
+    /// Loads the children of a row (<see cref="DataListTreeLoadContext{TItem}.Item"/>) the first time the user expands it. The table shows a loading line under the row, keeps the children for the next time, and on a failure shows a message with a button to try again.
     /// The token is cancelled when the list goes away or gets other rows. Needs a <c>RowKey</c> in the schema of the list: the loaded children are kept by it. Only an interactive page loads children.
     /// </summary>
-    public Func<TItem, CancellationToken, ValueTask<IReadOnlyList<TItem>>>? LoadChildrenAsync { get; init; }
+    public Func<DataListTreeLoadContext<TItem>, CancellationToken, ValueTask<IReadOnlyList<TItem>>>? LoadChildrenAsync { get; init; }
 
     /// <summary>
     /// With <see cref="LoadChildrenAsync"/>, whether a row whose children are not loaded has any, so that a leaf shows no chevron (<c>e =&gt; e.ReportCount &gt; 0</c>). Without it every such row can be expanded, and one
@@ -117,7 +142,7 @@ public sealed class DataListTree<TItem>
     /// <summary>
     /// Which rows in the tree display a selection checkbox (<c>DataListTreeSelectionMode.All</c> by default).
     /// </summary>
-    public DataListTreeSelectionMode Selectable { get; init; } = DataListTreeSelectionMode.All;
+    public DataListTreeSelectionMode SelectionMode { get; init; } = DataListTreeSelectionMode.All;
 
     /// <summary>Whether a branch node at <paramref name="depth"/> starts expanded according to the baseline settings.</summary>
     public bool IsDefaultExpanded(int depth) =>

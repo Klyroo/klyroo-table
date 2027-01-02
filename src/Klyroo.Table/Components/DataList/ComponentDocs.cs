@@ -23,7 +23,7 @@ public partial class KlyDataListActionsDropdown<TItem>;
 
 /// <summary>
 /// The add filter button: a menu that lists the filters of the schema that are not on, and opens the editor of the one you pick. With many filters the menu gets a search field
-/// (<see cref="SearchFrom"/>).
+/// (<see cref="SearchThreshold"/>).
 /// </summary>
 /// <typeparam name="TItem">The row type.</typeparam>
 public partial class KlyDataListAddFilter<TItem>;

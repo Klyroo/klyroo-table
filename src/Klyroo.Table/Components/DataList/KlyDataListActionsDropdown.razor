@@ -12,7 +12,7 @@
     {
         <div class="@_slots["actionsDropdown"]" data-slot="actions-dropdown" @attributes="AdditionalAttributes">
             <KlyDropdownMenu Items="Items(visible, describe)" OnSelect="OnSelect" Placement="KlyPlacement.BottomEnd">
-                <KlyButton Label="@(Label ?? ToolsMessages.ActionsMenu)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                <KlyButton Label="@(Label ?? TableMessages.ActionsMenu)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                           Loading="visible.Any(IsRunning)" LeadingIcon="@RenderIcon(Icon, "size-4")" data-slot="actions-trigger" />
             </KlyDropdownMenu>
             @if (Pending is { Confirm: not null })
@@ -35,7 +35,7 @@
     [Parameter] public string Icon { get; set; } = "ellipsis";
 
     protected override void OnParametersSet() =>
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "actionsDropdown");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "actionsDropdown");
 
     private List<KlyMenuItem> Items(List<DataListAction<TItem>> actions, DataListActionContext<TItem> describe) =>
         [.. actions.Select(a => new KlyMenuItem

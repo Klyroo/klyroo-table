@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>Accessible name of the button that opens the detail row of a row. {0} is the label of the row (<c>RowLabel</c> of the schema), or its position (<c>#3</c>) when it has none.</summary>
     public string DetailExpand { get; init; } = "Show details for {0}";

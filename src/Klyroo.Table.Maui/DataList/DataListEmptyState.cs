@@ -15,10 +15,10 @@ public sealed class DataListEmptyState
     /// <summary>Optional icon name overriding the default empty-state icon (or an empty string to hide the icon).</summary>
     public string? Icon { get; init; }
 
-    /// <summary>Optional title overriding the localized <see cref="KlyToolsMessages.NoResults"/>.</summary>
+    /// <summary>Optional title overriding the localized <see cref="KlyTableMessages.NoResults"/>.</summary>
     public string? Title { get; init; }
 
-    /// <summary>Optional description overriding the localized <see cref="KlyToolsMessages.NoResultsDescription"/>.</summary>
+    /// <summary>Optional description overriding the localized <see cref="KlyTableMessages.NoResultsDescription"/>.</summary>
     public string? Description { get; init; }
 
     /// <summary>When <see langword="true"/>, hides the description line on the unfiltered empty state.</summary>

@@ -42,7 +42,7 @@ public abstract class DataListPartBase<TItem> : ContentView, IDataListPart<TItem
     }
 
     /// <summary>The texts of the list, in the language of the user.</summary>
-    protected KlyToolsMessages Messages => _context?.Messages ?? TableMessages.For(System.Globalization.CultureInfo.CurrentUICulture);
+    protected KlyTableMessages Messages => _context?.Messages ?? TableMessages.For(System.Globalization.CultureInfo.CurrentUICulture);
 
     void IDataListPart<TItem>.Bind(DataListContext<TItem>? context) => Bind(context);
 

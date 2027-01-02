@@ -68,8 +68,8 @@ The generic controls are written in C#. In XAML a generic type can only be the r
 ## What the app provides
 
 - A `KlyOverlayHost` above the list for the popovers, the menus and the confirmation dialogs (`KlyDataListFilterTags`, `KlyDataListAddFilter`, `KlyDataListColumnPanel`, `KlyDataListSortMenu`, `KlyDataListActionsDropdown`, `KlyDataListRowActions`, `KlyDataListSelectionActions`, `KlyDataListExport`).
-- Nothing to register in the services: the texts follow `CultureInfo.CurrentUICulture` (the 12 tables of `KlyToolsLocales`), or the `Messages` property of the list.
-- For `Queryable` sources an `IDataListQueryExecutor` set on `Executor`; the default one blocks the UI thread while the database answers.
+- Nothing to register in the services: the texts follow `CultureInfo.CurrentUICulture` (the 12 tables of `KlyTableLocales`), or the `Messages` property of the list.
+- For `Queryable` sources an `IAsyncQueryExecutor` set on `Executor`; the default one blocks the UI thread while the database answers.
 - Export: without a handler for `Exported` the file (CSV, or `.xlsx` with `Format="Xlsx"`) is written to the cache directory and given to the system share sheet (`Share.RequestAsync`), which saves, mails or copies it; MAUI has no file saver built in.
 
 ## Differences from the Blazor controls

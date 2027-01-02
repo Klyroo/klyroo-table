@@ -5,16 +5,16 @@
 @* Shown when the newest load failed. The rows of the previous result, if any, stay in the table under it. *@
 @if (Context.HasError)
 {
-    <KlyAlert Color="KlyColor.Error" Variant="KlyVariant.Soft" Title="@(Title ?? ToolsMessages.ErrorTitle)" Description="@(Description ?? ToolsMessages.ErrorDescription)"
+    <KlyAlert Color="KlyColor.Error" Variant="KlyVariant.Soft" Title="@(Title ?? TableMessages.ErrorTitle)" Description="@(Description ?? TableMessages.ErrorDescription)"
              Icon="@(RenderIcon("triangle-alert", "size-5"))" Class="@_slots["error"]" role="alert" data-slot="error" @attributes="AdditionalAttributes">
         <Actions>
             @if (Context.IsInteractive)
             {
-                <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" OnClick="Retry" data-slot="retry" />
+                <KlyButton Label="@TableMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" OnClick="Retry" data-slot="retry" />
             }
             else if (Context.HrefWith(s => s) is { } href)
             {
-                <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" Href="@href" data-slot="retry" />
+                <KlyButton Label="@TableMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Error" Size="KlySize.Sm" Href="@href" data-slot="retry" />
             }
         </Actions>
     </KlyAlert>
@@ -33,7 +33,7 @@
     [Parameter] public string? Description { get; set; }
 
     protected override void OnParametersSet() =>
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "error");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "error");
 
     private Task Retry() => Context.RefreshAsync();
 }

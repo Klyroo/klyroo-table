@@ -22,32 +22,32 @@
         var sorts = Context.EffectiveSort;
         var editor = Multiple ?? sorts.Count > 1;
         var triggerText = sorts.Count > 1 && editor
-            ? (Label is not null ? $"{Label}: {string.Format(FormatCulture, ToolsMessages.SortMultiple, sorts.Count)}" : string.Format(FormatCulture, ToolsMessages.SortMultiple, sorts.Count))
+            ? (Label is not null ? $"{Label}: {string.Format(FormatCulture, TableMessages.SortMultiple, sorts.Count)}" : string.Format(FormatCulture, TableMessages.SortMultiple, sorts.Count))
             : activeLabel is not null
-                ? (Label is not null ? $"{Label}: {activeLabel}" : string.Format(FormatCulture, ToolsMessages.SortBy, activeLabel))
-                : (Label ?? ToolsMessages.Sort);
+                ? (Label is not null ? $"{Label}: {activeLabel}" : string.Format(FormatCulture, TableMessages.SortBy, activeLabel))
+                : (Label ?? TableMessages.Sort);
         var triggerIcon = active is null || (editor && sorts.Count > 1) ? "arrow-up-down" : descending ? Options.Icons.ArrowDown : Options.Icons.ArrowUp;
 
         <div class="@_slots["sortMenu"]" data-slot="sort-menu" @attributes="AdditionalAttributes">
             <KlyPopover Placement="KlyPlacement.BottomEnd" Ui="_popoverUi">
                 <ChildContent>
-                    <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size"
+                    <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)"
                               Label="@triggerText" LeadingIcon="@RenderIcon(triggerIcon, "size-4")" data-slot="sort-trigger" />
                 </ChildContent>
                 <Content>
                     <div class="@_slots["sortMenuContent"]" data-slot="sort-content">
                         <div class="@_slots["sortMenuHeader"]">
-                            <p class="@_slots["sortMenuTitle"]">@(Label ?? ToolsMessages.Sort)</p>
+                            <p class="@_slots["sortMenuTitle"]">@(Label ?? TableMessages.Sort)</p>
                             @if (Context.IsInteractive)
                             {
                                 <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs"
-                                          Label="@ToolsMessages.SortDefault" Disabled="@isDefault"
+                                          Label="@TableMessages.SortDefault" Disabled="@isDefault"
                                           OnClick="@(() => Context.SetState(Context.ClearSort, QueryHistory.Push))" data-slot="sort-reset" />
                             }
                             else if (!isDefault && Context.CanLink && Context.HrefWith(Context.ClearSort) is { } resetHref)
                             {
                                 <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs"
-                                          Label="@ToolsMessages.SortDefault" Href="@resetHref" data-slot="sort-reset" />
+                                          Label="@TableMessages.SortDefault" Href="@resetHref" data-slot="sort-reset" />
                             }
                         </div>
                         @if (editor)
@@ -56,9 +56,9 @@
                         }
                         else
                         {
-                        <div class="@_slots["sortMenuDirections"]" role="group" aria-label="@(Label ?? ToolsMessages.Sort)" data-slot="sort-directions">
-                            @DirectionControl(targetKey, isDescending: false, active is not null && !descending, ToolsMessages.SortDirectionAscending, Options.Icons.ArrowUp, "asc")
-                            @DirectionControl(targetKey, isDescending: true, active is not null && descending, ToolsMessages.SortDirectionDescending, Options.Icons.ArrowDown, "desc")
+                        <div class="@_slots["sortMenuDirections"]" role="group" aria-label="@(Label ?? TableMessages.Sort)" data-slot="sort-directions">
+                            @DirectionControl(targetKey, isDescending: false, active is not null && !descending, TableMessages.SortDirectionAscending, Options.Icons.ArrowUp, "asc")
+                            @DirectionControl(targetKey, isDescending: true, active is not null && descending, TableMessages.SortDirectionDescending, Options.Icons.ArrowDown, "desc")
                         </div>
                         <ul class="@_slots["sortMenuList"]" data-slot="sort-list">
                             @foreach (var opt in options)
@@ -119,7 +119,7 @@
     [Parameter] public string? Label { get; set; }
 
     /// <summary>Size of the trigger button (small by default).</summary>
-    [Parameter] public KlySize Size { get; set; } = KlySize.Sm;
+    [Parameter] public KlySize? Size { get; set; }
 
     /// <summary>
     /// Explicit sortable field options. When <see langword="null"/>, the menu lists the sortable <see cref="KlyDataListColumnBase{TItem}"/>s in user order followed by any other sortable fields of the schema.
@@ -142,7 +142,7 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "sortMenu");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "sortMenu");
         _popoverUi = new PopoverUi { Content = _slots["sortMenuPopover"] };
     }
 
@@ -154,7 +154,7 @@
         @<text>
             @if (sorts.Count > 0)
             {
-                <p class="@_slots["sortOrderHeading"]" data-slot="sort-order-heading">@ToolsMessages.SortOrderHeading</p>
+                <p class="@_slots["sortOrderHeading"]" data-slot="sort-order-heading">@TableMessages.SortOrderHeading</p>
                 <ol class="@_slots["sortOrderList"]" data-slot="sort-order-list">
                     @for (var i = 0; i < sorts.Count; i++)
                     {
@@ -166,13 +166,13 @@
                             <span class="@_slots["sortOrderIndex"]" aria-hidden="true">@(i + 1)</span>
                             <span class="truncate">@label</span>
                             <span class="@_slots["sortOrderControls"]">
-                                @OrderButton(entry.Descending ? Options.Icons.ArrowDown : Options.Icons.ArrowUp, string.Format(FormatCulture, ToolsMessages.SortReverse, label), "reverse", s => Context.ReverseSort(s, key), disabled: false)
+                                @OrderButton(entry.Descending ? Options.Icons.ArrowDown : Options.Icons.ArrowUp, string.Format(FormatCulture, TableMessages.SortReverse, label), "reverse", s => Context.ReverseSort(s, key), disabled: false)
                                 @if (Context.IsInteractive)
                                 {
-                                    @OrderButton("chevron-up", string.Format(FormatCulture, ToolsMessages.SortMoveEarlier, label), "earlier", s => Context.MoveSort(s, key, -1), disabled: index == 0)
-                                    @OrderButton("chevron-down", string.Format(FormatCulture, ToolsMessages.SortMoveLater, label), "later", s => Context.MoveSort(s, key, 1), disabled: index == sorts.Count - 1)
+                                    @OrderButton("chevron-up", string.Format(FormatCulture, TableMessages.SortMoveEarlier, label), "earlier", s => Context.MoveSort(s, key, -1), disabled: index == 0)
+                                    @OrderButton("chevron-down", string.Format(FormatCulture, TableMessages.SortMoveLater, label), "later", s => Context.MoveSort(s, key, 1), disabled: index == sorts.Count - 1)
                                 }
-                                @OrderButton(Options.Icons.Close, string.Format(FormatCulture, ToolsMessages.SortRemove, label), "remove", s => Context.RemoveSort(s, key), disabled: false)
+                                @OrderButton(Options.Icons.Close, string.Format(FormatCulture, TableMessages.SortRemove, label), "remove", s => Context.RemoveSort(s, key), disabled: false)
                             </span>
                         </li>
                     }
@@ -183,7 +183,7 @@
             }
             @if (addable.Count > 0)
             {
-                <p class="@_slots["sortOrderHeading"]" data-slot="sort-add-heading">@ToolsMessages.SortAddHeading</p>
+                <p class="@_slots["sortOrderHeading"]" data-slot="sort-add-heading">@TableMessages.SortAddHeading</p>
                 <ul class="@_slots["sortMenuList"]" data-slot="sort-list">
                     @foreach (var opt in addable)
                     {

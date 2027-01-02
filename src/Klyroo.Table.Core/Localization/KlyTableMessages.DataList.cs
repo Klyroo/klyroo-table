@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>Title of the empty state of a data list.</summary>
     public string NoResults { get; init; } = "No results";

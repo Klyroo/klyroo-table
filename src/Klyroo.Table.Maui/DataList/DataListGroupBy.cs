@@ -55,7 +55,7 @@ public sealed class DataListGroupBy<TItem>
         return new DataListGroupBy<TItem>(null, fieldKey, order);
     }
 
-    internal IReadOnlyList<DataListGroup<TItem>> BuildGroups(IReadOnlyList<TItem> rows, DataListSchema<TItem>? schema, KlyToolsMessages messages, CultureInfo culture)
+    internal IReadOnlyList<DataListGroup<TItem>> BuildGroups(IReadOnlyList<TItem> rows, DataListSchema<TItem>? schema, KlyTableMessages messages, CultureInfo culture)
     {
         if (rows.Count == 0) return [];
         if (_key is null && (schema is null || string.IsNullOrWhiteSpace(_field))) return [];

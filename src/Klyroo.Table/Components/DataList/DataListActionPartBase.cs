@@ -44,7 +44,7 @@ public abstract class DataListActionPartBase<TItem> : DataListPartBase<TItem>
     {
         var action = Pending!;
         var confirm = action.Confirm!;
-        return (confirm.Title, confirm.Description?.Invoke(Describe()), confirm.ConfirmLabel ?? ToolsMessages.ActionConfirm, confirm.Color ?? action.Color);
+        return (confirm.Title, confirm.Description?.Invoke(Describe()), confirm.ConfirmLabel ?? TableMessages.ActionConfirm, confirm.Color ?? action.Color);
     }
 
     /// <summary>A click on an action: it runs, or asks first when it has a confirmation.</summary>

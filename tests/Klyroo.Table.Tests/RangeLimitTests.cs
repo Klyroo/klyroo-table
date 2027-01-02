@@ -36,7 +36,7 @@ public sealed class RangeLimitTests : TableHarness
     [Fact]
     public void Every_language_has_a_hint_for_one_day()
     {
-        foreach (var (code, messages) in KlyToolsLocales.Tables)
+        foreach (var (code, messages) in KlyTableLocales.Tables)
         {
             Assert.Contains("{0}", messages.FilterMaxRangeOneDay);
             // The languages that decline the noun change it; the others write the number apart or have no plural.

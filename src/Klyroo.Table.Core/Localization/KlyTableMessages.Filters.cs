@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>Accessible name of the list of filter tags. {0} is the number of active filters, so a screen reader announces the count.</summary>
     public string FilterTagsLabel { get; init; } = "Filters, {0} active";

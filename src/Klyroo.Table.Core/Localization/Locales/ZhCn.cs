@@ -1,10 +1,10 @@
 namespace Klyroo.Table;
 
-public static partial class KlyToolsLocales
+public static partial class KlyTableLocales
 {
     // Draft translation, marked for review by a native speaker before a stable release.
     /// <summary>简体中文 (zh-Hans). Needs review.</summary>
-    public static KlyToolsMessages ZhCn { get; } = new KlyToolsMessages
+    public static KlyTableMessages ZhCn { get; } = new KlyTableMessages
     {
         NoResults = "没有结果",
         NoResultsDescription = "请尝试更改搜索条件或筛选器。",

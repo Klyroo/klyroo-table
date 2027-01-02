@@ -15,7 +15,7 @@
     {
         var selecting = Context.SelectionVisible;
         var acting = RowActions is { Count: > 0 };
-        var label = AriaLabel ?? Context.Label ?? ToolsMessages.Results;
+        var label = AriaLabel ?? Context.Label ?? TableMessages.Results;
         var empty = Context.Result is not null && Context.Rows.Count == 0 && !Context.HasError;
         var grouping = GroupBy is not null && !Context.IsInitial && !empty;
         var groups = grouping ? GroupRowEntries() : null;
@@ -61,7 +61,7 @@
                     <div class="@_slots["gridHeader"]" data-slot="grid-header">
                         <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-(--klyroo-text-muted)">
                             <DataListSelectAll TItem="TItem" />
-                            <span>@ToolsMessages.SelectAllRows</span>
+                            <span>@TableMessages.SelectAllRows</span>
                         </label>
                     </div>
                 }
@@ -171,7 +171,7 @@
         _parentRenders++;
         Context.SetGridGroupBy(GroupBy);
         var cols = Math.Clamp(Columns, 1, 4).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?> { ["gridColumns"] = cols }, Ui, "gridRoot");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?> { ["gridColumns"] = cols }, Ui, "gridRoot");
     }
 
     public override void Dispose()
@@ -183,17 +183,17 @@
 
     private DataListState Shown => Context.LoadedState ?? Context.State;
 
-    private bool OnlySearch => Shown.Filters.SequenceEqual(Context.ResetState(Shown).Filters);
+    private bool OnlySearch => Shown.EffectiveFilter == Context.ResetState(Shown).EffectiveFilter;
 
     private string FilteredTitle => string.IsNullOrWhiteSpace(Shown.Search)
-        ? ToolsMessages.NoResultsFiltered
-        : string.Format(FormatCulture, ToolsMessages.NoResultsFor, Shown.Search.Trim());
+        ? TableMessages.NoResultsFiltered
+        : string.Format(FormatCulture, TableMessages.NoResultsFor, Shown.Search.Trim());
 
-    private string FilteredDescription => string.IsNullOrWhiteSpace(Shown.Search) ? ToolsMessages.NoResultsDescription : ToolsMessages.NoResultsForDescription;
+    private string FilteredDescription => string.IsNullOrWhiteSpace(Shown.Search) ? TableMessages.NoResultsDescription : TableMessages.NoResultsForDescription;
 
     private RenderFragment FilteredAction => builder =>
     {
-        var label = OnlySearch ? ToolsMessages.ClearSearch : ToolsMessages.ResetFilters;
+        var label = OnlySearch ? TableMessages.ClearSearch : TableMessages.ResetFilters;
         if (Context.IsInteractive)
         {
             builder.OpenComponent<KlyButton>(0);
@@ -303,7 +303,7 @@
     private List<GroupedRowEntries> GroupRowEntries()
     {
         if (GroupBy is null) return [];
-        var built = GroupBy.BuildGroups(Context.Rows, Context.Schema, ToolsMessages, FormatCulture);
+        var built = GroupBy.BuildGroups(Context.Rows, Context.Schema, TableMessages, FormatCulture);
         var flattened = new List<TItem>(Context.Rows.Count);
         foreach (var g in built) flattened.AddRange(g.Items);
         var allEntries = BuildRowEntries(flattened);

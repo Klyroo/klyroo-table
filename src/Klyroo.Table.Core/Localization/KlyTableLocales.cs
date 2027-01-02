@@ -5,12 +5,12 @@ namespace Klyroo.Table;
 /// of the current <c>KlyLocale.Code</c> with <c>KlyLocales.ResolveCode</c>, so "pt-PT" gets "pt" and an unknown language gets English.
 /// Change a table with <c>KlyrooTableOptions.Messages</c>.
 /// </summary>
-public static partial class KlyToolsLocales
+public static partial class KlyTableLocales
 {
-    private static IReadOnlyDictionary<string, KlyToolsMessages>? _tables;
+    private static IReadOnlyDictionary<string, KlyTableMessages>? _tables;
 
     /// <summary>Every table by locale code: the codes of <c>KlyLocales.All</c>.</summary>
-    public static IReadOnlyDictionary<string, KlyToolsMessages> Tables => _tables ??= new Dictionary<string, KlyToolsMessages>(StringComparer.OrdinalIgnoreCase)
+    public static IReadOnlyDictionary<string, KlyTableMessages> Tables => _tables ??= new Dictionary<string, KlyTableMessages>(StringComparer.OrdinalIgnoreCase)
     {
         ["en"] = En,
         ["fr"] = Fr,

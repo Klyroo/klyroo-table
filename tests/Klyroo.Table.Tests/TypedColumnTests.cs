@@ -48,7 +48,7 @@ public sealed class TypedColumnTests : TableHarness
         // Sum of the salaries (N0), the latest hire year (a DateOnly returned by SummaryValue, formatted yyyy) and the row count of the team field.
         Assert.Contains("413001", new string(footer.Where(char.IsDigit).ToArray()));
         Assert.Contains("2025", footer);
-        var messages = new KlyToolsMessages();
+        var messages = new KlyTableMessages();
         var cells = cut.FindAll("tfoot td").Select(c => c.TextContent.Trim()).ToArray();
         Assert.Single(cells, c => c == string.Format(CultureInfo.CurrentCulture, messages.SummaryRowOther, 4));
     }
@@ -56,7 +56,7 @@ public sealed class TypedColumnTests : TableHarness
     [Fact]
     public void A_count_summary_ignores_a_date_format_and_never_throws()
     {
-        var messages = new KlyToolsMessages();
+        var messages = new KlyTableMessages();
         var column = With(new KlyDataListFieldColumn<Person>(), ("Field", "hired"), ("Format", "d"), ("Summary", DataListSummaryKind.Count));
         var value = column.ComputeSummary(People(), PersonSchema, CultureInfo.InvariantCulture);
         Assert.Equal(string.Format(CultureInfo.InvariantCulture, messages.SummaryRowOther, 4), column.FormatSummaryValue(value, CultureInfo.InvariantCulture, messages));
@@ -68,7 +68,7 @@ public sealed class TypedColumnTests : TableHarness
     [Fact]
     public void Integer_only_formats_apply_to_whole_summaries_and_a_bad_format_falls_back_to_the_default_text()
     {
-        var messages = new KlyToolsMessages();
+        var messages = new KlyTableMessages();
         var inv = CultureInfo.InvariantCulture;
         var min = With(new KlyDataListColumn<Person, int>(), ("Property", (Expression<Func<Person, int>>)(p => p.Id)), ("Format", "D6"), ("Summary", DataListSummaryKind.Min));
         Assert.Equal("000001", min.FormatSummaryValue(min.ComputeSummary(People(), PersonSchema, inv), inv, messages));
@@ -109,8 +109,8 @@ public sealed class TypedColumnTests : TableHarness
         var b = new Dept("y");
         var rows = new[] { (a, 1), (b, 2), (a, 3) };
         var groupBy = DataListGroupBy<(Dept, int)>.By(r => r.Item1);
-        var first = groupBy.BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
-        var second = groupBy.BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
+        var first = groupBy.BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
+        var second = groupBy.BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
         Assert.Equal(2, first.Count);
         Assert.Equal(2, first.Select(g => g.Key).Distinct().Count());
         Assert.Equal(first.Select(g => g.Key).ToArray(), second.Select(g => g.Key).ToArray());
@@ -233,7 +233,7 @@ public sealed class TypedColumnTests : TableHarness
             new Task("a", Priority.Low, 2), new Task("b", Priority.High, 10), new Task("c", Priority.High, 2), new Task("d", null, 1), new Task("e", Priority.Medium, 10),
         };
         var byPriority = DataListGroupBy<Task>.By(t => t.Priority);
-        var groups = byPriority.BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
+        var groups = byPriority.BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
         // Enums order by value, the empty group (a null priority) comes last.
         Assert.Equal(["Low", "Medium", "High", "~empty"], groups.Select(g => g.Key).ToArray());
         var high = Assert.IsType<DataListGroup<Task, Priority?>>(groups[2]);
@@ -243,13 +243,13 @@ public sealed class TypedColumnTests : TableHarness
         Assert.Equal("High", high.Label);
 
         var ordered = DataListGroupBy<Task>.By(t => t.Priority, order: [Priority.High, Priority.Low]);
-        Assert.Equal(["High", "Low", "Medium", "~empty"], ordered.BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture).Select(g => g.Key).ToArray());
+        Assert.Equal(["High", "Low", "Medium", "~empty"], ordered.BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture).Select(g => g.Key).ToArray());
 
         var labelled = DataListGroupBy<Task>.By(t => t.Points);
         labelled.Label = g => $"{g.Value} pts";
         labelled.Summary = g => g.Items.Count == 1 ? "one" : $"{g.Items.Count} tasks";
         labelled.DefaultCollapsed = g => g.Value > 5;
-        var byPoints = labelled.BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
+        var byPoints = labelled.BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
         // Numbers order by value, not by text: 1, 2, 10.
         Assert.Equal(["1 pts", "2 pts", "10 pts"], byPoints.Select(g => g.Label).ToArray());
         Assert.Equal(["one", "2 tasks", "2 tasks"], byPoints.Select(g => g.Summary).ToArray());
@@ -260,7 +260,7 @@ public sealed class TypedColumnTests : TableHarness
     public void A_grouping_uses_the_equality_comparer_it_is_given()
     {
         var rows = new[] { new Task("a", Priority.Low, 1), new Task("A", Priority.Low, 2), new Task("b", Priority.Low, 3) };
-        var groups = DataListGroupBy<Task>.By(t => t.Name, comparer: StringComparer.OrdinalIgnoreCase).BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
+        var groups = DataListGroupBy<Task>.By(t => t.Name, comparer: StringComparer.OrdinalIgnoreCase).BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
         Assert.Equal(2, groups.Count);
         Assert.Equal(2, groups[0].Items.Count);
     }
@@ -269,19 +269,19 @@ public sealed class TypedColumnTests : TableHarness
     public void A_grouping_by_a_field_orders_numbers_and_dates_by_value_and_formats_labels_with_the_culture()
     {
         var byHired = DataListGroupBy<Person>.ByField("hired");
-        var groups = byHired.BuildGroups(People(), PersonSchema, new KlyToolsMessages(), Fr);
+        var groups = byHired.BuildGroups(People(), PersonSchema, new KlyTableMessages(), Fr);
         Assert.Equal([2023, 2024, 2025, 2025], groups.Select(g => int.Parse(g.Items[0].Hired.Year.ToString(), CultureInfo.InvariantCulture)).ToArray());
         Assert.Equal("01/06/2023", groups[0].Label);
 
-        var bySalary = DataListGroupBy<Person>.ByField("salary").BuildGroups(People(), PersonSchema, new KlyToolsMessages(), Fr);
+        var bySalary = DataListGroupBy<Person>.ByField("salary").BuildGroups(People(), PersonSchema, new KlyTableMessages(), Fr);
         Assert.Equal([88_000m, 95_000.5m, 110_000m, 120_000m], bySalary.Select(g => g.Items[0].Salary).ToArray());
         Assert.Equal("95000,5", bySalary[1].Label);
 
-        var byNote = DataListGroupBy<Person>.ByField("note", order: ["Lead"]).BuildGroups(People(), PersonSchema, new KlyToolsMessages(), Fr);
+        var byNote = DataListGroupBy<Person>.ByField("note", order: ["Lead"]).BuildGroups(People(), PersonSchema, new KlyTableMessages(), Fr);
         Assert.Equal("Lead", Assert.IsType<DataListGroup<Person, string>>(byNote[0]).Value);
         Assert.True(byNote[^1].IsEmptyValue);
         // A grouping by a field needs a schema.
-        Assert.Empty(byHired.BuildGroups(People(), null, new KlyToolsMessages(), Fr));
+        Assert.Empty(byHired.BuildGroups(People(), null, new KlyTableMessages(), Fr));
     }
 
     private enum Priority { Low, Medium, High }

@@ -1,10 +1,10 @@
 namespace Klyroo.Table;
 
-public static partial class KlyToolsLocales
+public static partial class KlyTableLocales
 {
     // Draft translation, marked for review by a native speaker before a stable release.
     /// <summary>العربية (ar). Needs review.</summary>
-    public static KlyToolsMessages Ar { get; } = new KlyToolsMessages
+    public static KlyTableMessages Ar { get; } = new KlyTableMessages
     {
         NoResults = "لا توجد نتائج",
         NoResultsDescription = "جرّب تغيير البحث أو عوامل التصفية.",

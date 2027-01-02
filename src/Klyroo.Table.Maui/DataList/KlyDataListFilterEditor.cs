@@ -518,7 +518,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         public override string ToString() => Label;
     }
 
-    private View BuildBoolean(KlyToolsMessages messages)
+    private View BuildBoolean(KlyTableMessages messages)
     {
         var select = new KlySelect { Size = KlySize.Sm, AccessibleName = TableSupport.Format(messages.FilterValueFor, _label) };
         var items = new List<BooleanItem> { new(null, messages.FilterAny), new(true, messages.FilterYes), new(false, messages.FilterNo) };
@@ -532,7 +532,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         return select;
     }
 
-    private View BuildNumber(VerticalStackLayout root, KlyToolsMessages messages, CultureInfo culture)
+    private View BuildNumber(VerticalStackLayout root, KlyTableMessages messages, CultureInfo culture)
     {
         KlyInputNumber Field(decimal? value, string accessible, Action<decimal?> set)
         {
@@ -555,7 +555,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         return root;
     }
 
-    private void BuildDate(VerticalStackLayout root, KlyToolsMessages messages)
+    private void BuildDate(VerticalStackLayout root, KlyTableMessages messages)
     {
         var presets = new List<TableButton>();
         var presetRow = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
@@ -610,7 +610,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         }
     }
 
-    private static string PresetLabel(KlyToolsMessages messages, DatePreset preset) => preset switch
+    private static string PresetLabel(KlyTableMessages messages, DatePreset preset) => preset switch
     {
         DatePreset.Today => messages.DatePresetToday,
         DatePreset.Yesterday => messages.DatePresetYesterday,
@@ -645,7 +645,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
         return choices;
     }
 
-    private View BuildOptions(KlyToolsMessages messages, CultureInfo culture)
+    private View BuildOptions(KlyTableMessages messages, CultureInfo culture)
     {
         var column = new VerticalStackLayout { Spacing = 4 };
         var choices = Choices();
@@ -673,7 +673,7 @@ public class KlyDataListFilterEditor<TItem> : DataListPartBase<TItem>
     private VerticalStackLayout? _optionList;
 
     // The list of options, drawn again when the search or the remote page changes: the search box above it is not touched, so it keeps the focus.
-    private void FillOptions(VerticalStackLayout column, KlyToolsMessages messages, CultureInfo culture, IReadOnlyList<TableFilterChoice> choices)
+    private void FillOptions(VerticalStackLayout column, KlyTableMessages messages, CultureInfo culture, IReadOnlyList<TableFilterChoice> choices)
     {
         column.Children.Clear();
         var remote = _filter!.RemoteOptions;

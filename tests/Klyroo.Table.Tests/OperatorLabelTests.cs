@@ -9,7 +9,7 @@ public sealed class OperatorLabelTests
     [Fact]
     public void Every_operator_has_a_label_in_every_locale()
     {
-        foreach (var (code, messages) in KlyToolsLocales.Tables)
+        foreach (var (code, messages) in KlyTableLocales.Tables)
         {
             foreach (var op in Enum.GetValues<FilterOperator>())
             {
@@ -23,9 +23,9 @@ public sealed class OperatorLabelTests
     [Fact]
     public void The_text_operators_that_are_opt_in_read_as_words()
     {
-        Assert.Equal("starts with", KlyToolsLocales.En.OperatorLabel(FilterOperator.StartsWith));
-        Assert.Equal("ends with", KlyToolsLocales.En.OperatorLabel(FilterOperator.EndsWith, forTag: true));
-        Assert.Equal("commence par", KlyToolsLocales.Fr.OperatorLabel(FilterOperator.StartsWith));
-        Assert.Equal("se termine par", KlyToolsLocales.Fr.OperatorLabel(FilterOperator.EndsWith));
+        Assert.Equal("starts with", KlyTableLocales.En.OperatorLabel(FilterOperator.StartsWith));
+        Assert.Equal("ends with", KlyTableLocales.En.OperatorLabel(FilterOperator.EndsWith, forTag: true));
+        Assert.Equal("commence par", KlyTableLocales.Fr.OperatorLabel(FilterOperator.StartsWith));
+        Assert.Equal("se termine par", KlyTableLocales.Fr.OperatorLabel(FilterOperator.EndsWith));
     }
 }

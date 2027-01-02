@@ -1,6 +1,6 @@
 @namespace Klyroo.Table
 @typeparam TItem
-@inherits KlyToolsComponentBase
+@inherits KlyTableComponentBase
 @implements IDisposable
 @using Microsoft.Extensions.Logging
 @using Microsoft.JSInterop
@@ -43,7 +43,7 @@
                         var item = action;
                         var state = states[item];
                         @* The reason a button is disabled is its title (the tooltip) and its accessible description. *@
-                        <KlyButton Label="@item.Label" Variant="KlyButtonVariant.Ghost" Color="item.Color" Size="Size" Loading="state.Loading" Disabled="@state.Disabled"
+                        <KlyButton Label="@item.Label" Variant="KlyButtonVariant.Ghost" Color="item.Color" Size="@(Size ?? KlySize.Sm)" Loading="state.Loading" Disabled="@state.Disabled"
                                   Href="@(state.Disabled ? null : state.Href)" LeadingIcon="@(item.Icon is null ? null : RenderIcon(item.Icon, "size-4"))"
                                   OnClick="@(() => RequestAsync(item))" title="@(state.Disabled ? state.Reason : null)" aria-description="@(state.Disabled ? state.Reason : null)"
                                   data-slot="row-action" data-action="@item.Key" data-row-action-anchor />
@@ -54,7 +54,7 @@
             {
                 <div class="@_slots["rowActionsMenu"]" data-slot="row-actions-menu">
                     <KlyDropdownMenu Items="MenuItems(overflow, context)" OnSelect="OnMenuSelect" Placement="KlyPlacement.BottomEnd">
-                        <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="Size" Square="true" aria-label="@label"
+                        <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Square="true" aria-label="@label"
                                   LeadingIcon="@RenderIcon("ellipsis", "size-4")" data-slot="row-actions-trigger" data-row-action-anchor />
                     </KlyDropdownMenu>
                 </div>
@@ -62,7 +62,7 @@
             @* The body is given only while the sheet is open: Open follows the browser (it opens the sheet from the trigger and closes it with Escape, the backdrop, the close button or an entry). *@
             <KlySlideover Title="@label" Side="KlySlideoverSide.Bottom" Open="_sheetOpen" OpenChanged="OnSheetOpenChanged" Body="@(_sheetOpen ? SheetBody(ordered, context) : null)" data-slot="row-actions-sheet">
                 <ChildContent>
-                    <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="Size" Square="true" Class="@_slots["rowActionsPhone"]" aria-label="@label"
+                    <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Square="true" Class="@_slots["rowActionsPhone"]" aria-label="@label"
                               LeadingIcon="@RenderIcon("ellipsis", "size-4")" data-slot="row-actions-phone" data-row-action-anchor />
                 </ChildContent>
             </KlySlideover>
@@ -70,7 +70,7 @@
             {
                 var confirm = _pending.Confirm;
                 <DataListActionDialog Open="_confirmOpen" OpenChanged="OnConfirmOpenChanged" Title="@confirm.Title" Description="@confirm.Description?.Invoke(context)"
-                                      ConfirmLabel="@(confirm.ConfirmLabel ?? ToolsMessages.ActionConfirm)" Color="confirm.Color ?? _pending.Color" OnConfirm="ConfirmAsync" />
+                                      ConfirmLabel="@(confirm.ConfirmLabel ?? TableMessages.ActionConfirm)" Color="confirm.Color ?? _pending.Color" OnConfirm="ConfirmAsync" />
             }
         </div>
     }
@@ -105,7 +105,7 @@
     [Parameter] public int MaxVisible { get; set; } = 3;
 
     /// <summary>The size of the buttons.</summary>
-    [Parameter] public KlySize Size { get; set; } = KlySize.Sm;
+    [Parameter] public KlySize? Size { get; set; }
 
     /// <summary>Raised when an action threw or reported a failure; the list is not refreshed and nothing is rethrown. Without a handler an exception is logged.</summary>
     [Parameter] public EventCallback<DataListRowActionFailure<TItem>> OnError { get; set; }
@@ -116,7 +116,7 @@
     protected override void OnParametersSet()
     {
         if (Context is null) throw new InvalidOperationException($"{nameof(KlyDataListRowActions<TItem>)} must be placed inside a {nameof(KlyDataList<TItem>)}.");
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "rowActions");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "rowActions");
         _key = Context.CreateRowActionContext(Item, Position).Key;
     }
 
@@ -137,8 +137,8 @@
     private string AccessibleName()
     {
         var label = Context.Schema?.GetRowLabel(Item);
-        if (!string.IsNullOrWhiteSpace(label)) return string.Format(FormatCulture, ToolsMessages.RowActionsLabel, label);
-        return Position > 0 ? string.Format(FormatCulture, ToolsMessages.RowActionsLabelAt, Position) : ToolsMessages.ActionsMenu;
+        if (!string.IsNullOrWhiteSpace(label)) return string.Format(FormatCulture, TableMessages.RowActionsLabel, label);
+        return Position > 0 ? string.Format(FormatCulture, TableMessages.RowActionsLabelAt, Position) : TableMessages.ActionsMenu;
     }
 
     // The actions of a static page: the links among the action and its children, each with the actions it sits under.

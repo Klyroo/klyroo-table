@@ -11,7 +11,7 @@
 @if (Context.HasRowSummary && Context.EffectiveLayout == DataListLayout.Table && (Context.IsInteractive || Context.WillBeInteractive))
 {
     var active = Context.SummaryViewActive;
-    var label = Label ?? ToolsMessages.SummaryView;
+    var label = Label ?? TableMessages.SummaryView;
     <button type="button" class="@_slots["viewToggle"]"
             disabled="@(!Context.IsInteractive)"
             aria-pressed="@(active ? "true" : "false")"
@@ -45,6 +45,6 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "viewToggle");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "viewToggle");
     }
 }

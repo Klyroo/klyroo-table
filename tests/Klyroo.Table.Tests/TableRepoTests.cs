@@ -29,7 +29,7 @@ public sealed class TableRepoTests : BunitContext
         Assert.Equal(1, allNodes[1].Depth);
 
         var groupBy = DataListGroupBy<Employee>.By(e => e.Department);
-        var groups = groupBy.BuildGroups(allNodes.Select(n => n.Item).ToList(), null, new KlyToolsMessages(), System.Globalization.CultureInfo.InvariantCulture);
+        var groups = groupBy.BuildGroups(allNodes.Select(n => n.Item).ToList(), null, new KlyTableMessages(), System.Globalization.CultureInfo.InvariantCulture);
         Assert.Single(groups);
         Assert.Equal("Engineering", groups[0].Key);
         Assert.Equal(2, groups[0].Items.Count);

@@ -24,39 +24,39 @@
         <div @ref="_root" class="@_slots["columnsPanel"]" data-slot="columns-panel" @attributes="AdditionalAttributes">
             @if (!Context.IsInteractive)
             {
-                <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size" Disabled="true"
-                          Label="@(Label ?? ToolsMessages.Columns)" LeadingIcon="@RenderIcon("columns-3", "size-4")" data-slot="columns-trigger" />
+                <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Disabled="true"
+                          Label="@(Label ?? TableMessages.Columns)" LeadingIcon="@RenderIcon("columns-3", "size-4")" data-slot="columns-trigger" />
             }
             else
             {
                 <KlyPopover Placement="KlyPlacement.BottomEnd" Ui="_popoverUi">
                     <ChildContent>
-                        <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="Size"
-                                  Label="@(Label ?? ToolsMessages.Columns)" LeadingIcon="@RenderIcon("columns-3", "size-4")" data-slot="columns-trigger" />
+                        <KlyButton Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)"
+                                  Label="@(Label ?? TableMessages.Columns)" LeadingIcon="@RenderIcon("columns-3", "size-4")" data-slot="columns-trigger" />
                     </ChildContent>
                     <Content>
                         <div @ref="_content" class="@_slots["columnsContent"]" data-slot="columns-content">
                             <div class="@_slots["columnsHeader"]">
                                 <div class="min-w-0">
-                                    <p class="@_slots["columnsTitle"]">@(Label ?? ToolsMessages.Columns)</p>
-                                    <p class="@_slots["columnsCount"]" data-slot="columns-count">@string.Format(FormatCulture, ToolsMessages.ColumnsVisible, visibleCount, all.Count)</p>
+                                    <p class="@_slots["columnsTitle"]">@(Label ?? TableMessages.Columns)</p>
+                                    <p class="@_slots["columnsCount"]" data-slot="columns-count">@string.Format(FormatCulture, TableMessages.ColumnsVisible, visibleCount, all.Count)</p>
                                 </div>
                                 <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs"
-                                          Label="@ToolsMessages.ColumnsReset" Disabled="@(!Context.HasCustomColumnPreferences)"
+                                          Label="@TableMessages.ColumnsReset" Disabled="@(!Context.HasCustomColumnPreferences)"
                                           OnClick="@(() => Run(() => Context.ResetColumns(), "[data-slot=columns-reset]", "input[data-col-toggle]"))" data-slot="columns-reset" />
                             </div>
                             <div class="@_slots["columnsAll"]">
-                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@ToolsMessages.ColumnsShowAll"
+                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@TableMessages.ColumnsShowAll"
                                           Disabled="@(configurable.All(c => c.Visible))"
                                           OnClick="@(() => Run(() => Context.SetAllColumnsVisible(true), "[data-slot=columns-hide-all]", "input[data-col-toggle]"))" data-slot="columns-show-all" />
-                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@ToolsMessages.ColumnsHideAll"
+                                <KlyButton Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Xs" Label="@TableMessages.ColumnsHideAll"
                                           Disabled="@(configurable.All(c => !c.Visible || lastVisible))"
                                           OnClick="@(() => Run(() => Context.SetAllColumnsVisible(false), "[data-slot=columns-show-all]", "input[data-col-toggle]"))" data-slot="columns-hide-all" />
                             </div>
                             @if (configurable.Count >= SearchThreshold && SearchThreshold >= 0)
                             {
-                                <input type="search" value="@_query" @oninput="OnSearch" placeholder="@ToolsMessages.ColumnsSearch"
-                                       aria-label="@ToolsMessages.ColumnsSearch" class="@_slots["columnsSearch"]" data-slot="columns-search" />
+                                <input type="search" value="@_query" @oninput="OnSearch" placeholder="@TableMessages.ColumnsSearch"
+                                       aria-label="@TableMessages.ColumnsSearch" class="@_slots["columnsSearch"]" data-slot="columns-search" />
                             }
                             <ul class="@_slots["columnsList"]" data-slot="columns-list">
                                 @foreach (var col in filtered)
@@ -79,12 +79,12 @@
                                                 <span class="@_slots["columnsGrip"]" aria-hidden="true" data-col-grip="@key"
                                                       @onklychange="@(e => OnGripDrop(key, e))" @onklychange:stopPropagation="true">@RenderIcon("grip-vertical", "size-4")</span>
                                                 <button type="button" class="@_slots["columnsIconBtn"]" disabled="@(pos <= 0)"
-                                                        aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMoveUp, col.Title)"
+                                                        aria-label="@string.Format(FormatCulture, TableMessages.ColumnMoveUp, col.Title)"
                                                         data-col-up="@key" @onclick="@(() => Run(() => Context.MoveColumn(key, -1), Sel("col-up", key), Sel("col-down", key)))">
                                                     @RenderIcon("arrow-up", "size-3.5")
                                                 </button>
                                                 <button type="button" class="@_slots["columnsIconBtn"]" disabled="@(pos < 0 || pos >= configurable.Count - 1)"
-                                                        aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnMoveDown, col.Title)"
+                                                        aria-label="@string.Format(FormatCulture, TableMessages.ColumnMoveDown, col.Title)"
                                                         data-col-down="@key" @onclick="@(() => Run(() => Context.MoveColumn(key, 1), Sel("col-down", key), Sel("col-up", key)))">
                                                     @RenderIcon("arrow-down", "size-3.5")
                                                 </button>
@@ -94,14 +94,14 @@
                                                 <span class="@_slots["columnsPinGroup"]">
                                                     <button type="button" class="@(_slots["columnsIconBtn"] + (pinnedStart ? " " + _slots["columnsIconBtnActive"] : ""))"
                                                             aria-pressed="@(pinnedStart ? "true" : "false")"
-                                                            aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnPinStart, col.Title)"
+                                                            aria-label="@string.Format(FormatCulture, TableMessages.ColumnPinStart, col.Title)"
                                                             data-col-pin-start="@key"
                                                             @onclick="@(() => Run(() => Context.SetColumnPinned(key, pinnedStart ? DataListPin.None : DataListPin.Start), Sel("col-pin-start", key)))">
                                                         @RenderIcon(pinnedStart ? "pin-off" : "pin", "size-3.5")
                                                     </button>
                                                     <button type="button" class="@(_slots["columnsIconBtn"] + (pinnedEnd ? " " + _slots["columnsIconBtnActive"] : ""))"
                                                             aria-pressed="@(pinnedEnd ? "true" : "false")"
-                                                            aria-label="@string.Format(FormatCulture, ToolsMessages.ColumnPinEnd, col.Title)"
+                                                            aria-label="@string.Format(FormatCulture, TableMessages.ColumnPinEnd, col.Title)"
                                                             data-col-pin-end="@key"
                                                             @onclick="@(() => Run(() => Context.SetColumnPinned(key, pinnedEnd ? DataListPin.None : DataListPin.End), Sel("col-pin-end", key)))">
                                                         @RenderIcon("panel-left", "size-3.5 rotate-180")
@@ -114,7 +114,7 @@
                             </ul>
                             @if (lastVisible)
                             {
-                                <p class="@_slots["columnsHint"]" data-slot="columns-hint">@ToolsMessages.ColumnsKeepOne</p>
+                                <p class="@_slots["columnsHint"]" data-slot="columns-hint">@TableMessages.ColumnsKeepOne</p>
                             }
                         </div>
                     </Content>
@@ -142,7 +142,7 @@
     [Parameter] public string? Label { get; set; }
 
     /// <summary>Size of the trigger button (small by default).</summary>
-    [Parameter] public KlySize Size { get; set; } = KlySize.Sm;
+    [Parameter] public KlySize? Size { get; set; }
 
     /// <summary>Shows the drag grip and the Move up / Move down buttons to reorder columns (true by default).</summary>
     [Parameter] public bool AllowReorder { get; set; } = true;
@@ -155,7 +155,7 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "columnsPanel");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "columnsPanel");
         _popoverUi = new PopoverUi { Content = _slots["columnsPopover"] };
     }
 

@@ -38,7 +38,7 @@ public sealed partial class DataListContext<TItem>
     public string? Label => _owner.Label;
 
     /// <summary>The texts of the parts, in the language of the user (or the <c>Messages</c> of the list).</summary>
-    public KlyToolsMessages Messages => _owner.Messages ?? TableMessages.For(CultureInfo.CurrentUICulture);
+    public KlyTableMessages Messages => _owner.Messages ?? TableMessages.For(CultureInfo.CurrentUICulture);
 
     /// <summary>The culture numbers and dates are written in.</summary>
     public CultureInfo Culture => CultureInfo.CurrentCulture;
@@ -114,7 +114,7 @@ public sealed partial class DataListContext<TItem>
 
     /// <summary>Whether <paramref name="state"/> has a search or filters applied.</summary>
     public bool IsFilteredFor(DataListState state) =>
-        !string.IsNullOrWhiteSpace(state.Search) || (_schema is not null && !state.Filters.SequenceEqual(_schema.DefaultState.Filters));
+        !string.IsNullOrWhiteSpace(state.Search) || (_schema is not null && state.EffectiveFilter != _schema.DefaultState.EffectiveFilter);
 
     /// <summary>
     /// Changes the state: <paramref name="change"/> receives the current one and returns the new one. The list loads the rows of the new state, unless only the layout changed.
@@ -230,6 +230,7 @@ public sealed partial class DataListContext<TItem>
     internal void SourceChanged()
     {
         if (Controller is null) return;
+        DataListSource.CheckSchema(_owner.Source, _schema, nameof(KlyDataList<TItem>), "");
         Controller.Provider = DataListController<TItem>.CreateProvider(_schema!, _owner.Items, _owner.Source is { } source ? source.LoadAsync : _owner.Provider, _owner.Queryable, _owner.Executor);
         Controller.DropFacets();
         WatchItems(_owner.Items);
@@ -274,6 +275,7 @@ public sealed partial class DataListContext<TItem>
         var sources = (_owner.Items is not null ? 1 : 0) + (_owner.Queryable is not null ? 1 : 0) + (_owner.Provider is not null ? 1 : 0) + (_owner.Source is not null ? 1 : 0);
         if (sources > 1) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} takes one source: give it Items, a Queryable, a Provider or a Source, not several.");
         if (sources == 0) throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a source: give it Items, a Queryable, a Provider or a Source.");
+        DataListSource.CheckSchema(_owner.Source, _owner.Schema, nameof(KlyDataList<TItem>), "");
         if ((_owner.Schema ?? _owner.Source?.Schema) is { } explicitSchema) return explicitSchema;
         if (_owner.Provider is not null || _owner.Queryable is not null)
         {

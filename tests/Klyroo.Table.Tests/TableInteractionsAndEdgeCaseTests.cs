@@ -46,7 +46,7 @@ public sealed class TableInteractionsAndEdgeCaseTests : BunitContext
         {
             Children = t => t.Subtasks,
             DefaultExpandedDepth = 1,
-            Selectable = DataListTreeSelectionMode.Roots
+            SelectionMode = DataListTreeSelectionMode.Roots
         };
 
         var (emptyRoots, emptyAll) = tree.BuildTree([], Schema);
@@ -65,7 +65,7 @@ public sealed class TableInteractionsAndEdgeCaseTests : BunitContext
         Assert.True(roots[0].HasChildren);
         Assert.False(roots[1].HasChildren);
         Assert.Equal(2, all.Single(n => n.Item.Id == 3).Depth);
-        Assert.Equal(DataListTreeSelectionMode.Roots, tree.Selectable);
+        Assert.Equal(DataListTreeSelectionMode.Roots, tree.SelectionMode);
     }
 
     [Fact]
@@ -222,12 +222,12 @@ public sealed class TableInteractionsAndEdgeCaseTests : BunitContext
     }
 
     [Fact]
-    public void KlyToolsLocales_provides_English_and_French_messages()
+    public void KlyTableLocales_provides_English_and_French_messages()
     {
-        Assert.NotNull(KlyToolsLocales.En);
-        Assert.NotNull(KlyToolsLocales.Fr);
-        Assert.NotEmpty(KlyToolsLocales.En.NoResults);
-        Assert.NotEmpty(KlyToolsLocales.Fr.NoResults);
-        Assert.NotEqual(KlyToolsLocales.En.NoResults, KlyToolsLocales.Fr.NoResults);
+        Assert.NotNull(KlyTableLocales.En);
+        Assert.NotNull(KlyTableLocales.Fr);
+        Assert.NotEmpty(KlyTableLocales.En.NoResults);
+        Assert.NotEmpty(KlyTableLocales.Fr.NoResults);
+        Assert.NotEqual(KlyTableLocales.En.NoResults, KlyTableLocales.Fr.NoResults);
     }
 }

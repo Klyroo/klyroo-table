@@ -18,7 +18,7 @@
     }
     else
     {
-        var name = string.Format(FormatCulture, ToolsMessages.FilterValueFor, Label);
+        var name = string.Format(FormatCulture, TableMessages.FilterValueFor, Label);
         var summary = rule is not null && !Shows(rule) ? Summary(rule) : null;
         <div class="@_slots["filterRowField"]" data-slot="filter-row-field" data-key="@Key">
             @switch (_filter.Kind)
@@ -35,17 +35,17 @@
                     <KlyInputDate TValue="DateOnly?" Value="@DateOf(rule)" ValueChanged="@OnDate" Size="KlySize.Sm" aria-label="@name" title="@summary" data-slot="filter-row-input" />
                     break;
                 case FilterKind.Boolean:
-                    <KlySelect TValue="string" Items="BooleanItems" Value="@BooleanOf(rule)" ValueChanged="@OnBoolean" Size="KlySize.Sm" Placeholder="@(summary ?? ToolsMessages.FilterAny)"
+                    <KlySelect TValue="string" Items="BooleanItems" Value="@BooleanOf(rule)" ValueChanged="@OnBoolean" Size="KlySize.Sm" Placeholder="@(summary ?? TableMessages.FilterAny)"
                                aria-label="@name" data-slot="filter-row-input" />
                     break;
                 case FilterKind.Option:
-                    <KlySelect TValue="string" Items="OptionItems(rule)" Value="@OptionOf(rule)" ValueChanged="@OnOption" Size="KlySize.Sm" Placeholder="@(summary ?? ToolsMessages.FilterAny)"
+                    <KlySelect TValue="string" Items="OptionItems(rule)" Value="@OptionOf(rule)" ValueChanged="@OnOption" Size="KlySize.Sm" Placeholder="@(summary ?? TableMessages.FilterAny)"
                                aria-label="@name" data-slot="filter-row-input" />
                     break;
             }
             @if (rule is not null)
             {
-                <button type="button" class="@_slots["filterRowClear"]" data-slot="filter-row-clear" aria-label="@string.Format(FormatCulture, ToolsMessages.RemoveFilter, Label)" @onclick="Clear">
+                <button type="button" class="@_slots["filterRowClear"]" data-slot="filter-row-clear" aria-label="@string.Format(FormatCulture, TableMessages.RemoveFilter, Label)" @onclick="Clear">
                     @RenderIcon(Options.Icons.Close, _slots["filterRowClearIcon"])
                 </button>
             }
@@ -74,11 +74,11 @@
     /// <summary>Replaces the field.</summary>
     [Parameter] public RenderFragment<DataListFilterCellContext<TItem>>? Template { get; set; }
 
-    private int Debounce => Math.Max(0, ToolsOptions.SearchDebounce);
+    private int Debounce => Math.Max(0, TableOptions.SearchDebounce);
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "filterRowField");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "filterRowField");
         _filter = Context.FilterOf(Key) is { } filter && DataListContext<TItem>.HasEditor(filter) ? filter : null;
         _syncInput = ChangedElsewhere;
     }
@@ -116,7 +116,7 @@
 
     private string Summary(FilterRule rule)
     {
-        var (op, value) = Context.Summarize(rule, ToolsMessages, FormatCulture);
+        var (op, value) = Context.Summarize(rule, TableMessages, FormatCulture);
         return string.IsNullOrEmpty(value) ? op : $"{op} {value}";
     }
 
@@ -139,15 +139,15 @@
 
     private IReadOnlyList<IKlySelectItem<string>> BooleanItems =>
     [
-        new KlySelectItem(Any, ToolsMessages.FilterAny),
-        new KlySelectItem("true", ToolsMessages.FilterYes),
-        new KlySelectItem("false", ToolsMessages.FilterNo),
+        new KlySelectItem(Any, TableMessages.FilterAny),
+        new KlySelectItem("true", TableMessages.FilterYes),
+        new KlySelectItem("false", TableMessages.FilterNo),
     ];
 
     private IReadOnlyList<IKlySelectItem<string>> OptionItems(FilterRule? rule)
     {
         var selected = OptionOf(rule) is { } one ? [one] : Array.Empty<string>();
-        var items = new List<IKlySelectItem<string>> { new KlySelectItem(Any, ToolsMessages.FilterAny) };
+        var items = new List<IKlySelectItem<string>> { new KlySelectItem(Any, TableMessages.FilterAny) };
         foreach (var choice in Context.FilterChoices(Key, selected, FormatCulture))
         {
             items.Add(new KlySelectItem(choice.Value, choice.Label) { Count = choice.Count });

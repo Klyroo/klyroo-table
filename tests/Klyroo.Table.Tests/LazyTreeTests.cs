@@ -24,11 +24,11 @@ public sealed class LazyTreeTests : TableHarness
     {
         DefaultExpanded = defaultExpanded,
         HasChildren = hasChildren,
-        LoadChildrenAsync = (person, token) =>
+        LoadChildrenAsync = (parent, token) =>
         {
-            _calls.Add(person.Id);
+            _calls.Add(parent.Item.Id);
             _tokens.Add(token);
-            return new ValueTask<IReadOnlyList<Person>>((_pending[person.Id] = new()).Task);
+            return new ValueTask<IReadOnlyList<Person>>((_pending[parent.Item.Id] = new()).Task);
         },
     };
 
@@ -85,7 +85,7 @@ public sealed class LazyTreeTests : TableHarness
     [Fact]
     public void A_loader_that_answers_at_once_shows_the_children_in_the_same_render()
     {
-        var cut = MountTree(new DataListTree<Person> { LoadChildrenAsync = (p, _) => ValueTask.FromResult<IReadOnlyList<Person>>(p.Id < 10 ? [Child(p.Id * 10, p.Name + " junior")] : []) });
+        var cut = MountTree(new DataListTree<Person> { LoadChildrenAsync = (p, _) => ValueTask.FromResult<IReadOnlyList<Person>>(p.Item.Id < 10 ? [Child(p.Item.Id * 10, p.Item.Name + " junior")] : []) });
 
         Toggle(cut, 2).Click();
 

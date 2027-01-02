@@ -336,7 +336,7 @@ public partial class KlyDataList<TItem>
     {
         if (ActiveGroupBy is not { } groupBy) return [];
         var rows = Controller?.Rows ?? [];
-        return groupBy.BuildGroups(rows, _schema, ToolsMessages, CurrentLocale.Culture);
+        return groupBy.BuildGroups(rows, _schema, TableMessages, CurrentLocale.Culture);
     }
 
     internal bool IsGroupCollapsed(string groupKey, bool defaultCollapsed)
@@ -633,7 +633,7 @@ public partial class KlyDataList<TItem>
         if (EffectiveColumnVisible(col) == visible) return;
         if (!visible && !CanHideColumn(col)) return;
         WriteVisibility(col, key, visible);
-        Announce(Format(visible ? ToolsMessages.ColumnShown : ToolsMessages.ColumnHidden, col.ResolvedTitle));
+        Announce(Format(visible ? TableMessages.ColumnShown : TableMessages.ColumnHidden, col.ResolvedTitle));
         PersistColumnPreferences();
         _context.NotifyChanged();
     }
@@ -652,7 +652,7 @@ public partial class KlyDataList<TItem>
             changed = true;
         }
         if (!changed) return;
-        Announce(visible ? ToolsMessages.ColumnsAllShown : ToolsMessages.ColumnsAllHidden);
+        Announce(visible ? TableMessages.ColumnsAllShown : TableMessages.ColumnsAllHidden);
         PersistColumnPreferences();
         _context.NotifyChanged();
     }
@@ -675,9 +675,9 @@ public partial class KlyDataList<TItem>
         }
         Announce(Format(pin switch
         {
-            DataListPin.Start => ToolsMessages.ColumnPinnedToStart,
-            DataListPin.End => ToolsMessages.ColumnPinnedToEnd,
-            _ => ToolsMessages.ColumnUnpinned,
+            DataListPin.Start => TableMessages.ColumnPinnedToStart,
+            DataListPin.End => TableMessages.ColumnPinnedToEnd,
+            _ => TableMessages.ColumnUnpinned,
         }, col.ResolvedTitle));
         PersistColumnPreferences();
         _context.NotifyChanged();
@@ -689,7 +689,7 @@ public partial class KlyDataList<TItem>
         _columnPrefs.Order.Clear();
         if (!keys.SequenceEqual(defaultKeys, StringComparer.Ordinal)) _columnPrefs.Order.AddRange(keys);
         var position = keys.IndexOf(movedKey) + 1;
-        Announce(Format(ToolsMessages.ColumnMoved, FindColumn(movedKey)?.ResolvedTitle ?? movedKey, position, keys.Count));
+        Announce(Format(TableMessages.ColumnMoved, FindColumn(movedKey)?.ResolvedTitle ?? movedKey, position, keys.Count));
         PersistColumnPreferences();
         _context.NotifyChanged();
     }
@@ -740,8 +740,8 @@ public partial class KlyDataList<TItem>
         }
         // Said even when nothing was stored: the browser already showed the new width, and a reset to a width that was never stored is still a reset.
         WidthAnnouncement = clamped is { } now && clamped != defaultWidth
-            ? Format(ToolsMessages.ColumnWidthChanged, col.ResolvedTitle, now)
-            : Format(ToolsMessages.ColumnWidthReset, col.ResolvedTitle);
+            ? Format(TableMessages.ColumnWidthChanged, col.ResolvedTitle, now)
+            : Format(TableMessages.ColumnWidthReset, col.ResolvedTitle);
         if (changed) PersistColumnPreferences();
         _context.NotifyChanged();
     }
@@ -750,7 +750,7 @@ public partial class KlyDataList<TItem>
     {
         if (!_columnPrefs.HasColumnOverrides) return;
         _columnPrefs.ClearColumns();
-        Announce(ToolsMessages.ColumnsWereReset);
+        Announce(TableMessages.ColumnsWereReset);
         PersistColumnPreferences();
         _context.NotifyChanged();
     }

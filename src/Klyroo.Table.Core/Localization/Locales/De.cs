@@ -1,9 +1,9 @@
 namespace Klyroo.Table;
 
-public static partial class KlyToolsLocales
+public static partial class KlyTableLocales
 {
     /// <summary>Deutsch. Reviewed.</summary>
-    public static KlyToolsMessages De { get; } = new KlyToolsMessages
+    public static KlyTableMessages De { get; } = new KlyTableMessages
     {
         NoResults = "Keine Ergebnisse",
         NoResultsDescription = "Passen Sie Ihre Suche oder Filter an.",

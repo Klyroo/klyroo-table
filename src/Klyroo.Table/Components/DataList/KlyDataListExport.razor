@@ -14,13 +14,13 @@
         @if (scopes.Count > 1)
         {
             <KlyDropdownMenu Items="MenuItems(scopes)" OnSelect="OnSelect" Placement="KlyPlacement.BottomEnd">
-                <KlyButton Label="@(Label ?? ToolsMessages.ExportLabel)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                <KlyButton Label="@(Label ?? TableMessages.ExportLabel)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                           Loading="_busy" LeadingIcon="@RenderIcon(Icon, "size-4")" data-slot="export-trigger" />
             </KlyDropdownMenu>
         }
         else
         {
-            <KlyButton Label="@(Label ?? ToolsMessages.ExportLabel)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+            <KlyButton Label="@(Label ?? TableMessages.ExportLabel)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                       Loading="_busy" Disabled="@(scopes.Count == 0)" LeadingIcon="@RenderIcon(Icon, "size-4")" data-slot="export-trigger"
                       OnClick="@(() => RunAsync(scopes[0]))" />
         }
@@ -90,7 +90,7 @@
     [Parameter] public EventCallback<Exception> OnError { get; set; }
 
     protected override void OnParametersSet() =>
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "export");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "export");
 
     private List<DataListExportScope> AvailableScopes()
     {
@@ -111,11 +111,11 @@
 
     private string ScopeText(DataListExportScope scope) => scope switch
     {
-        DataListExportScope.Selection => string.Format(FormatCulture, ToolsMessages.ExportSelection, Context.SelectedCount.ToString("N0", FormatCulture)),
+        DataListExportScope.Selection => string.Format(FormatCulture, TableMessages.ExportSelection, Context.SelectedCount.ToString("N0", FormatCulture)),
         DataListExportScope.All => Context.MatchingCount is { } total
-            ? string.Format(FormatCulture, ToolsMessages.ExportAll, total.ToString("N0", FormatCulture))
-            : ToolsMessages.ExportAllUnknown,
-        _ => ToolsMessages.ExportPage,
+            ? string.Format(FormatCulture, TableMessages.ExportAll, total.ToString("N0", FormatCulture))
+            : TableMessages.ExportAllUnknown,
+        _ => TableMessages.ExportPage,
     };
 
     private List<KlyMenuItem> MenuItems(List<DataListExportScope> scopes) =>
@@ -141,7 +141,7 @@
         }
         catch (DataListExportTooLargeException tooLarge)
         {
-            _refused = string.Format(FormatCulture, ToolsMessages.ExportTooLarge, tooLarge.Count.ToString("N0", FormatCulture), tooLarge.Limit.ToString("N0", FormatCulture));
+            _refused = string.Format(FormatCulture, TableMessages.ExportTooLarge, tooLarge.Count.ToString("N0", FormatCulture), tooLarge.Limit.ToString("N0", FormatCulture));
             if (OnError.HasDelegate) await OnError.InvokeAsync(tooLarge);
         }
         catch (Exception exception) when (!(exception is OperationCanceledException && Context.LifetimeToken.IsCancellationRequested))

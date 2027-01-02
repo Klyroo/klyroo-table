@@ -59,7 +59,7 @@ internal static class DataListDates
     }
 
     /// <summary>The text of a preset.</summary>
-    public static string Label(DatePreset preset, KlyToolsMessages messages) => preset switch
+    public static string Label(DatePreset preset, KlyTableMessages messages) => preset switch
     {
         DatePreset.Today => messages.DatePresetToday,
         DatePreset.Yesterday => messages.DatePresetYesterday,

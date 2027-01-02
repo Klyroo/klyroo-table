@@ -12,12 +12,12 @@
 {
     @if (Context.IsInteractive)
     {
-        <KlyButton Label="@(Label ?? ToolsMessages.ClearFilters)" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Class="@_slots["clearFilters"]"
+        <KlyButton Label="@(Label ?? TableMessages.ClearFilters)" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Class="@_slots["clearFilters"]"
                   OnClick="Clear" data-slot="clear-filters" @attributes="AdditionalAttributes" />
     }
     else if (Context.HrefWith(DataListContext<TItem>.WithoutFilters) is { } href)
     {
-        <KlyButton Label="@(Label ?? ToolsMessages.ClearFilters)" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Class="@_slots["clearFilters"]"
+        <KlyButton Label="@(Label ?? TableMessages.ClearFilters)" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Class="@_slots["clearFilters"]"
                   Href="@href" data-slot="clear-filters" @attributes="AdditionalAttributes" />
     }
 }
@@ -35,7 +35,7 @@
     [Parameter] public KlySize? Size { get; set; }
 
     protected override void OnParametersSet() =>
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "clearFilters");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "clearFilters");
 
     private void Clear(MouseEventArgs e)
     {

@@ -61,7 +61,7 @@ public sealed class KlyDataListColumn<TItem, TValue> : KlyDataListColumnBase<TIt
 
     internal override object? ReadEditValue(TItem item) => TryRead(item, out var value) ? value : null;
 
-    internal override RenderFragment? Editor(DataListEditCell<TItem> cell, KlyToolsMessages messages, CultureInfo culture) =>
+    internal override RenderFragment? Editor(DataListEditCell<TItem> cell, KlyTableMessages messages, CultureInfo culture) =>
         EditTemplate is { } template ? template(new DataListCellEditor<TItem, TValue>(cell)) : DataListEditors.Default(typeof(TValue), cell, messages, culture);
 
     internal override async ValueTask<string?> CheckEditAsync(TItem item, object? value, CancellationToken cancellationToken)

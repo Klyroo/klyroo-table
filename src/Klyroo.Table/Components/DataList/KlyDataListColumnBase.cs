@@ -203,7 +203,7 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
     };
 
     /// <summary>The text of a summary footer cell for an aggregated value.</summary>
-    internal string? FormatSummaryValue(DataListSummaryValue value, CultureInfo culture, KlyToolsMessages messages)
+    internal string? FormatSummaryValue(DataListSummaryValue value, CultureInfo culture, KlyTableMessages messages)
     {
         if (value.IsEmpty) return null;
         if (value.Text is { } text) return text;
@@ -226,7 +226,7 @@ public abstract class KlyDataListColumnBase<TItem> : ComponentBase, IDisposable
 
     internal virtual object? ReadEditValue(TItem item) => null;
 
-    internal virtual RenderFragment? Editor(DataListEditCell<TItem> cell, KlyToolsMessages messages, CultureInfo culture) => null;
+    internal virtual RenderFragment? Editor(DataListEditCell<TItem> cell, KlyTableMessages messages, CultureInfo culture) => null;
 
     internal virtual ValueTask<string?> CheckEditAsync(TItem item, object? value, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
 

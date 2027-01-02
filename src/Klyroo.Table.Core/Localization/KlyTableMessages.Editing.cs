@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>The button that commits an edited row (<c>EditMode="Row"</c>).</summary>
     public string EditSave { get; init; } = "Save";

@@ -27,7 +27,7 @@ public class KlyDataList<TItem> : ContentView
     /// <summary>Identifies <see cref="Source"/>.</summary>
     public static readonly BindableProperty SourceProperty = BindableProperty.Create(nameof(Source), typeof(IDataListSource<TItem>), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.SourceChanged());
     /// <summary>Identifies <see cref="Executor"/>.</summary>
-    public static readonly BindableProperty ExecutorProperty = BindableProperty.Create(nameof(Executor), typeof(IDataListQueryExecutor), typeof(KlyDataList<TItem>), null);
+    public static readonly BindableProperty ExecutorProperty = BindableProperty.Create(nameof(Executor), typeof(IAsyncQueryExecutor), typeof(KlyDataList<TItem>), null);
     /// <summary>Identifies <see cref="State"/>.</summary>
     public static readonly BindableProperty StateProperty = BindableProperty.Create(nameof(State), typeof(DataListState), typeof(KlyDataList<TItem>), null, BindingMode.TwoWay, propertyChanged: (b, _, v) => ((KlyDataList<TItem>)b).OnStateSet((DataListState?)v));
     /// <summary>Identifies <see cref="Density"/>.</summary>
@@ -39,7 +39,7 @@ public class KlyDataList<TItem> : ContentView
     /// <summary>Identifies <see cref="Label"/>.</summary>
     public static readonly BindableProperty LabelProperty = BindableProperty.Create(nameof(Label), typeof(string), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, v) => SemanticProperties.SetDescription((KlyDataList<TItem>)b, (string?)v));
     /// <summary>Identifies <see cref="Messages"/>.</summary>
-    public static readonly BindableProperty MessagesProperty = BindableProperty.Create(nameof(Messages), typeof(KlyToolsMessages), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.NotifyChanged());
+    public static readonly BindableProperty MessagesProperty = BindableProperty.Create(nameof(Messages), typeof(KlyTableMessages), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.NotifyChanged());
     /// <summary>Identifies <see cref="Selectable"/>.</summary>
     public static readonly BindableProperty SelectableProperty = BindableProperty.Create(nameof(Selectable), typeof(bool?), typeof(KlyDataList<TItem>), null, propertyChanged: (b, _, _) => ((KlyDataList<TItem>)b).Context.NotifyChanged());
     /// <summary>Identifies <see cref="SelectionScope"/>.</summary>
@@ -97,12 +97,12 @@ public class KlyDataList<TItem> : ContentView
 
     /// <summary>
     /// The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed
-    /// (<see cref="IDataListSource{TItem}.Changed"/>). <see cref="Schema"/> is not needed, and wins over the one of the source when it is set.
+    /// (<see cref="IDataListSource{TItem}.Changed"/>). The list uses the schema of the source: leave <see cref="Schema"/> out. The list never disposes a source.
     /// </summary>
     public IDataListSource<TItem>? Source { get => (IDataListSource<TItem>?)GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
 
     /// <summary>Runs the queries of <see cref="Queryable"/>; the synchronous one when <see langword="null"/>, which blocks the UI thread while the database answers: give an asynchronous one for a real database.</summary>
-    public IDataListQueryExecutor? Executor { get => (IDataListQueryExecutor?)GetValue(ExecutorProperty); set => SetValue(ExecutorProperty, value); }
+    public IAsyncQueryExecutor? Executor { get => (IAsyncQueryExecutor?)GetValue(ExecutorProperty); set => SetValue(ExecutorProperty, value); }
 
     /// <summary>The search, filters, sort, page and page size. Two-way bindable: a value you set (a reset button) loads the list.</summary>
     public DataListState? State { get => (DataListState?)GetValue(StateProperty); set => SetValue(StateProperty, value); }
@@ -125,8 +125,8 @@ public class KlyDataList<TItem> : ContentView
     /// <summary>The name of the list. Its table is named by it (<c>Results</c> when it has none), and its pagination is "Pagination, label".</summary>
     public string? Label { get => (string?)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
 
-    /// <summary>The texts of the parts. Without it the table of the language of the user (<see cref="KlyToolsLocales"/>); build a variant with a <c>with</c> expression.</summary>
-    public KlyToolsMessages? Messages { get => (KlyToolsMessages?)GetValue(MessagesProperty); set => SetValue(MessagesProperty, value); }
+    /// <summary>The texts of the parts. Without it the table of the language of the user (<see cref="KlyTableLocales"/>); build a variant with a <c>with</c> expression.</summary>
+    public KlyTableMessages? Messages { get => (KlyTableMessages?)GetValue(MessagesProperty); set => SetValue(MessagesProperty, value); }
 
     /// <summary>
     /// Shows a checkbox column (a header box that selects the rows of the page, a box per row). <see langword="null"/>, the default, shows it when the list has a

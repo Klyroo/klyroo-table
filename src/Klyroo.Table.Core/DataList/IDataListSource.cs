@@ -29,7 +29,7 @@ public interface IDataListSource<TItem>
 }
 
 /// <summary>
-/// An <see cref="IDataListSource{TItem}"/> made from a <see cref="DataListProvider{T}"/>. Use <see cref="DataListSource.FromItems"/> for rows in memory and <see cref="DataListSource.FromQueryable"/> for a query.
+/// An <see cref="IDataListSource{TItem}"/> made from a <see cref="DataListProvider{T}"/>. Use <see cref="DataListSource.FromItems"/> for rows in memory and <see cref="DataListSource.FromQueryable{TItem}(DataListSchema{TItem}, Func{IQueryable{TItem}}, IAsyncQueryExecutor)"/> for a query.
 /// </summary>
 /// <typeparam name="TItem">The row type.</typeparam>
 public class DataListSource<TItem> : IDataListSource<TItem>
@@ -63,6 +63,14 @@ public class DataListSource<TItem> : IDataListSource<TItem>
 /// <summary>Makes an <see cref="IDataListSource{TItem}"/> from rows in memory or from a query.</summary>
 public static class DataListSource
 {
+    // The one check of both list components: a source answers with its own schema, so the list must show that one.
+    internal static void CheckSchema<TItem>(IDataListSource<TItem>? source, DataListSchema<TItem>? schema, string list, string change)
+    {
+        if (source is null || schema is null || ReferenceEquals(source.Schema, schema)) return;
+        throw new InvalidOperationException(
+            $"The Source of this {list} has another schema than the list. Leave Schema out, since the list takes the one of its Source. When the Source changes, give the new one the same schema instance (a static field){change}.");
+    }
+
     /// <summary>A source over rows in memory. After you change a <see cref="List{T}"/> you gave, call <see cref="DataListSource{TItem}.NotifyChanged"/>.</summary>
     /// <param name="schema">What a request may ask for.</param>
     /// <param name="items">The rows. A list is read again on each load; any other sequence is read once, now.</param>
@@ -73,11 +81,39 @@ public static class DataListSource
     /// </summary>
     /// <param name="schema">What a request may ask for.</param>
     /// <param name="query">Gives the query, with the filters that are not the user's already applied.</param>
-    /// <param name="executor">Runs the queries; the synchronous one when <see langword="null"/>, which blocks the thread while the database answers.</param>
-    public static DataListSource<TItem> FromQueryable<TItem>(DataListSchema<TItem> schema, Func<IQueryable<TItem>> query, IDataListQueryExecutor? executor = null)
+    /// <param name="executor">Runs the queries: <c>EfAsyncQueryExecutor.Instance</c> for EF Core. <see cref="SynchronousDataListQueryExecutor"/> blocks the thread while the database answers.</param>
+    /// <remarks>Nothing here disposes a context that <paramref name="query"/> creates: for a context per load, use the overload that takes a context.</remarks>
+    public static DataListSource<TItem> FromQueryable<TItem>(DataListSchema<TItem> schema, Func<IQueryable<TItem>> query, IAsyncQueryExecutor executor)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return new(schema, (request, cancellationToken) => DataListQueryableProvider.Create(schema, query(), executor ?? SynchronousDataListQueryExecutor.Instance)(request, cancellationToken));
+        ArgumentNullException.ThrowIfNull(executor);
+        return new(schema, (request, cancellationToken) => DataListQueryableProvider.Create(schema, query(), executor)(request, cancellationToken));
+    }
+
+    /// <summary>
+    /// A source over a query of a context that lives for one load: it is created before the load and disposed after it, also when the load fails or is cancelled. With EF Core, <paramref name="createContext"/> is
+    /// <c>factory.CreateDbContext</c>, so two lists of a page never share a context.
+    /// </summary>
+    /// <param name="schema">What a request may ask for.</param>
+    /// <param name="createContext">Creates the context of one load.</param>
+    /// <param name="query">Gives the query of a context, with the filters that are not the user's already applied.</param>
+    /// <param name="executor">Runs the queries: <c>EfAsyncQueryExecutor.Instance</c> for EF Core.</param>
+    /// <typeparam name="TItem">The row type.</typeparam>
+    /// <typeparam name="TContext">The context, such as a <c>DbContext</c>.</typeparam>
+    public static DataListSource<TItem> FromQueryable<TItem, TContext>(DataListSchema<TItem> schema, Func<TContext> createContext, Func<TContext, IQueryable<TItem>> query, IAsyncQueryExecutor executor)
+        where TContext : IAsyncDisposable
+    {
+        ArgumentNullException.ThrowIfNull(createContext);
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(executor);
+        return new(schema, async (request, cancellationToken) =>
+        {
+            var context = createContext();
+            await using (context.ConfigureAwait(false))
+            {
+                return await DataListQueryableProvider.Create(schema, query(context), executor)(request, cancellationToken).ConfigureAwait(false);
+            }
+        });
     }
 }
 

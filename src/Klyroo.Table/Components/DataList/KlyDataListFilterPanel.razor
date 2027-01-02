@@ -19,19 +19,19 @@
     <div class="@_slots["filterPanel"]" data-slot="filter-panel" role="group" aria-labelledby="@_titleId" @attributes="AdditionalAttributes">
         <div class="@_slots["filterPanelHeader"]" data-slot="filter-panel-header">
             @* What a screen reader adds to the name is a block for the accessibility tree: the name reads "Filters 2 active". *@
-            <p id="@_titleId" class="@_slots["filterPanelTitle"]" data-slot="filter-panel-title"><span>@ToolsMessages.FilterPanelTitle</span>@if (Context.ActiveFilters.Count > 0)
+            <p id="@_titleId" class="@_slots["filterPanelTitle"]" data-slot="filter-panel-title"><span>@TableMessages.FilterPanelTitle</span>@if (Context.ActiveFilters.Count > 0)
                 {
-                    <span class="@_slots["filterPanelCount"]" data-slot="filter-panel-count" aria-hidden="true">@Context.ActiveFilters.Count.ToString(FormatCulture)</span><span class="sr-only">@string.Format(FormatCulture, ToolsMessages.FilterPanelActive, Context.ActiveFilters.Count.ToString(FormatCulture))</span>
+                    <span class="@_slots["filterPanelCount"]" data-slot="filter-panel-count" aria-hidden="true">@Context.ActiveFilters.Count.ToString(FormatCulture)</span><span class="sr-only">@string.Format(FormatCulture, TableMessages.FilterPanelActive, Context.ActiveFilters.Count.ToString(FormatCulture))</span>
                 }</p>
             @if (Context.IsInteractive)
             {
                 var idle = Context.ActiveFilters.Count == 0 && !_scope.HasPending;
-                <KlyButton Label="@ToolsMessages.ClearFilters" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(idle ? "opacity-60" : null)" aria-disabled="@(idle ? "true" : null)"
+                <KlyButton Label="@TableMessages.ClearFilters" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(idle ? "opacity-60" : null)" aria-disabled="@(idle ? "true" : null)"
                           OnClick="ClearAll" data-slot="filter-panel-clear" />
             }
             else if (Context.ActiveFilters.Count > 0 && Context.HrefWith(DataListContext<TItem>.WithoutFilters) is { } clearHref)
             {
-                <KlyButton Label="@ToolsMessages.ClearFilters" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Href="@clearHref" data-slot="filter-panel-clear" />
+                <KlyButton Label="@TableMessages.ClearFilters" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Href="@clearHref" data-slot="filter-panel-clear" />
             }
         </div>
         @if (Description is { Length: > 0 })
@@ -40,11 +40,11 @@
         }
         @if (Context.Result?.TotalCount is { } total)
         {
-            <p class="@_slots["filterPanelResults"]" role="status" aria-live="polite" aria-atomic="true" data-slot="filter-panel-results">@string.Format(FormatCulture, ToolsMessages.FilterPanelResults, total.ToString("N0", FormatCulture))</p>
+            <p class="@_slots["filterPanelResults"]" role="status" aria-live="polite" aria-atomic="true" data-slot="filter-panel-results">@string.Format(FormatCulture, TableMessages.FilterPanelResults, total.ToString("N0", FormatCulture))</p>
         }
         @if (keys.Count == 0)
         {
-            <p class="@_slots["filterPanelEmpty"]" data-slot="filter-panel-empty">@ToolsMessages.FilterPanelNone</p>
+            <p class="@_slots["filterPanelEmpty"]" data-slot="filter-panel-empty">@TableMessages.FilterPanelNone</p>
         }
         else if (Context.IsInteractive)
         {
@@ -56,9 +56,9 @@
             @if (Submit)
             {
                 <div class="@_slots["filterPanelFooter"]" data-slot="filter-panel-footer">
-                    <KlyButton Label="@ToolsMessages.FilterReset" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
+                    <KlyButton Label="@TableMessages.FilterReset" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
                               OnClick="Reset" data-slot="filter-panel-reset" />
-                    <KlyButton Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
+                    <KlyButton Label="@TableMessages.FilterApply" Size="KlySize.Sm" Class="@(_scope.HasPending ? null : "opacity-60")" aria-disabled="@(_scope.HasPending ? null : "true")"
                               OnClick="Apply" data-kly-close="@(CloseOnApply ? "" : null)" data-slot="filter-panel-apply" />
                 </div>
             }
@@ -75,7 +75,7 @@
                         @Sections(keys)
                     </div>
                     <div class="@_slots["filterPanelFooter"]" data-slot="filter-panel-footer">
-                        <KlyButton Type="KlyButtonType.Submit" Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" data-kly-close="@(CloseOnApply ? "" : null)" data-slot="filter-panel-apply" />
+                        <KlyButton Type="KlyButtonType.Submit" Label="@TableMessages.FilterApply" Size="KlySize.Sm" data-kly-close="@(CloseOnApply ? "" : null)" data-slot="filter-panel-apply" />
                     </div>
                 </form>
             </CascadingValue>
@@ -118,7 +118,7 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "filterPanel");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "filterPanel");
         _sectionUi = new CollapsibleUi { Root = _slots["filterPanelSection"], Trigger = _slots["filterPanelTrigger"], Content = _slots["filterPanelContent"] };
         _editorUi = new DataListUi { FilterEditor = new() { Root = _slots["filterPanelEditor"] } };
         _scope.Deferred = Submit;
@@ -230,7 +230,7 @@
                     <Trigger>
                         <span class="min-w-0 flex-1 truncate">@Context.FilterLabel(section)</span>@if (count > 0)
                         {
-                            <span class="@_slots["filterPanelCount"]" data-slot="filter-panel-section-count" aria-hidden="true">@count.ToString(FormatCulture)</span><span class="sr-only">@string.Format(FormatCulture, ToolsMessages.FilterPanelActive, count.ToString(FormatCulture))</span>
+                            <span class="@_slots["filterPanelCount"]" data-slot="filter-panel-section-count" aria-hidden="true">@count.ToString(FormatCulture)</span><span class="sr-only">@string.Format(FormatCulture, TableMessages.FilterPanelActive, count.ToString(FormatCulture))</span>
                         }
                     </Trigger>
                     <ChildContent>

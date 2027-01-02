@@ -17,8 +17,8 @@ public sealed partial class KlyrooTableOptions : Klyroo.UI.Theming.IKlyThemeExte
     public KlyrooTableOptions() { }
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, List<Func<KlyToolsMessages, KlyToolsMessages>>> _messageChanges = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<string, KlyToolsMessages> _resolved = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<Func<KlyTableMessages, KlyTableMessages>>> _messageChanges = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, KlyTableMessages> _resolved = new(StringComparer.OrdinalIgnoreCase);
     private volatile bool _frozen;
 
     /// <summary>
@@ -29,7 +29,7 @@ public sealed partial class KlyrooTableOptions : Klyroo.UI.Theming.IKlyThemeExte
     /// read-only the first time a component resolves a text.
     /// </summary>
     /// <exception cref="InvalidOperationException">A component has already resolved a text.</exception>
-    public KlyrooTableOptions Messages(string localeCode, Func<KlyToolsMessages, KlyToolsMessages> change)
+    public KlyrooTableOptions Messages(string localeCode, Func<KlyTableMessages, KlyTableMessages> change)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(localeCode);
         ArgumentNullException.ThrowIfNull(change);
@@ -49,7 +49,7 @@ public sealed partial class KlyrooTableOptions : Klyroo.UI.Theming.IKlyThemeExte
     }
 
     /// <summary>The texts for a locale code (<see cref="KlyLocale.Code"/>), cached per code. The first call makes <see cref="Messages"/> read-only.</summary>
-    internal KlyToolsMessages ResolveMessages(string localeCode)
+    internal KlyTableMessages ResolveMessages(string localeCode)
     {
         // Read on every render: take the lock only the first time.
         if (!_frozen)
@@ -59,9 +59,9 @@ public sealed partial class KlyrooTableOptions : Klyroo.UI.Theming.IKlyThemeExte
         return _resolved.GetOrAdd(localeCode, static (code, self) => self.Compute(code), this);
     }
 
-    private KlyToolsMessages Compute(string localeCode)
+    private KlyTableMessages Compute(string localeCode)
     {
-        var tables = KlyToolsLocales.Tables;
+        var tables = KlyTableLocales.Tables;
         var tableCode = KlyLocales.ResolveCode(localeCode, tables.Keys);
         var messages = tables[tableCode];
         foreach (var key in new[] { tableCode, localeCode }.Distinct(StringComparer.OrdinalIgnoreCase))

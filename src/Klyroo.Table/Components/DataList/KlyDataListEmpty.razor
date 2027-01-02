@@ -1,12 +1,12 @@
 @namespace Klyroo.Table
-@inherits KlyToolsComponentBase
+@inherits KlyTableComponentBase
 
 <div class="@_slots["root"]" data-slot="root" @attributes="AdditionalAttributes">
     @if (!string.IsNullOrEmpty(_icon))
     {
         @RenderIcon(_icon, _slots["icon"])
     }
-    <p class="@_slots["title"]" data-slot="title">@(Title ?? ToolsMessages.NoResults)</p>
+    <p class="@_slots["title"]" data-slot="title">@(Title ?? TableMessages.NoResults)</p>
     @if (!string.IsNullOrEmpty(_description))
     {
         <p class="@_slots["description"]" data-slot="description">@_description</p>
@@ -44,7 +44,7 @@
     protected override void OnParametersSet()
     {
         _icon = Icon ?? "search-x";
-        _description = Description ?? ToolsMessages.NoResultsDescription;
-        _slots = ResolveSlots(ToolsOptions.DataListEmpty, new Dictionary<string, string?>(), Ui, "root");
+        _description = Description ?? TableMessages.NoResultsDescription;
+        _slots = ResolveSlots(TableOptions.DataListEmpty, new Dictionary<string, string?>(), Ui, "root");
     }
 }

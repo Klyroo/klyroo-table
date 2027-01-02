@@ -12,20 +12,20 @@
     private SlotSet _slots = default!;
 
     protected override void OnParametersSet() =>
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "resultCount");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "resultCount");
 
     // The rows on screen, not the ones being loaded: the text changes when they do.
     private string Text
     {
         get
         {
-            if (Context.IsInitial) return ToolsMessages.Loading;
+            if (Context.IsInitial) return TableMessages.Loading;
             if (Context.Result is not { } result) return "";
             if (result.Items.Count == 0)
             {
                 // Said once the search matched nothing: the polite region is what tells a screen reader, which cannot see the empty state appear.
                 var search = (Context.LoadedState ?? Context.State).Search.Trim();
-                return search.Length > 0 ? string.Format(FormatCulture, ToolsMessages.NoResultsFor, search) : ToolsMessages.NoResults;
+                return search.Length > 0 ? string.Format(FormatCulture, TableMessages.NoResultsFor, search) : TableMessages.NoResults;
             }
             var loaded = Context.LoadedState ?? Context.State;
             // Numbers are written with the group separator of the culture.
@@ -34,14 +34,14 @@
             {
                 // A cursor page loaded directly from the address (static SSR): the 1-based start offset is unknown.
                 return result.TotalCount is { } cursorTotal
-                    ? string.Format(FormatCulture, ToolsMessages.ResultCountLoaded, Number(result.Items.Count), Number(cursorTotal))
-                    : string.Format(FormatCulture, ToolsMessages.ResultCountShown, Number(result.Items.Count));
+                    ? string.Format(FormatCulture, TableMessages.ResultCountLoaded, Number(result.Items.Count), Number(cursorTotal))
+                    : string.Format(FormatCulture, TableMessages.ResultCountShown, Number(result.Items.Count));
             }
             var first = Context.PagingMode == DataListPagingMode.Offset ? (long)(loaded.Page - 1) * loaded.PageSize + 1 : 1;
             var last = first + result.Items.Count - 1;
             return result.TotalCount is { } total
-                ? string.Format(FormatCulture, ToolsMessages.ResultCount, Number(first), Number(last), Number(total))
-                : string.Format(FormatCulture, ToolsMessages.ResultRange, Number(first), Number(last));
+                ? string.Format(FormatCulture, TableMessages.ResultCount, Number(first), Number(last), Number(total))
+                : string.Format(FormatCulture, TableMessages.ResultRange, Number(first), Number(last));
         }
     }
 }

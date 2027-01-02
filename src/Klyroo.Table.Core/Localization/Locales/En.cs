@@ -1,7 +1,7 @@
 namespace Klyroo.Table;
 
-public static partial class KlyToolsLocales
+public static partial class KlyTableLocales
 {
     /// <summary>English. Reviewed.</summary>
-    public static KlyToolsMessages En { get; } = new KlyToolsMessages();
+    public static KlyTableMessages En { get; } = new KlyTableMessages();
 }

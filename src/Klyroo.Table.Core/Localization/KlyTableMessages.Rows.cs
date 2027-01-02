@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>Accessible name of the link that covers a row of a table with <c>RowHref</c>. {0} is the label of the row (<c>RowLabel</c> of the schema).</summary>
     public string RowOpen { get; init; } = "Open {0}";

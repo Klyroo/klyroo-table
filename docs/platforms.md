@@ -16,7 +16,7 @@ CI builds `Klyroo.Table.Core` with the AOT and trimming analyzers on every chang
 | Render mode | What the list does | Limits |
 | :--- | :--- | :--- |
 | Static server rendering | The server loads the list for each request. Sort, page, layout and filter controls are links that carry the new state in the address, and search, the filter panel and the page size picker are GET forms. | No checkbox column, no selection bar, no actions menu, and only the row actions that are links. No virtualization. Controls that need script (popovers) use the script of Klyroo.UI. |
-| Interactive Server | Everything. State changes go through `QueryState` without a page load. | A `Queryable` source blocks the circuit thread unless you register an asynchronous `IDataListQueryExecutor`. |
+| Interactive Server | Everything. State changes go through `QueryState` without a page load. | A `Queryable` source blocks the circuit thread unless you register an asynchronous `IAsyncQueryExecutor`. |
 | Interactive WebAssembly | Everything. | The list runs in the browser, so it cannot reach a database: use `Items` or a `Provider` that calls your API. |
 | Interactive Auto | Everything. The first load runs in whichever render mode the page starts in. | `AddKlyrooTable()` must be called in the server project and in the client project, and a `Provider` has to work in both places. |
 | .NET MAUI Blazor Hybrid | See [below](#net-maui-blazor-hybrid). | Not run by any test in this repository. |
