@@ -57,6 +57,8 @@
     private IEnumerable<TItem>? _lastItems;
     private IQueryable<TItem>? _lastQueryable;
     private DataListProvider<TItem>? _lastProvider;
+    private IDataListSource<TItem>? _lastSource;
+    private DataListSourceWatch<TItem>? _sourceWatch;
     private Task? _init;
     private QueryClaim? _claim;
     private IDisposable? _subscription;
@@ -99,7 +101,7 @@
 
     /// <summary>
     /// The rows, kept in memory: the list sorts and pages them itself, with the semantics of <see cref="InMemoryDataList"/>. Give a stable collection (a field, not a new list on every render): a new reference loads the list again.
-    /// A list takes one source: <see cref="Items"/>, <see cref="Queryable"/> or <see cref="Provider"/>.
+    /// A list takes one source: <see cref="Items"/>, <see cref="Queryable"/>, <see cref="Provider"/> or <see cref="Source"/>.
     /// </summary>
     [Parameter] public IEnumerable<TItem>? Items { get; set; }
 
@@ -113,6 +115,12 @@
 
     /// <summary>Loads a page of rows for a request, from a database, an HTTP API or anything else. It receives a token that is cancelled when a newer request replaces it.</summary>
     [Parameter] public DataListProvider<TItem>? Provider { get; set; }
+
+    /// <summary>
+    /// The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed
+    /// (<see cref="IDataListSource{TItem}.Changed"/>). <see cref="Schema"/> is not needed, and wins over the one of the source when it is set.
+    /// </summary>
+    [Parameter] public IDataListSource<TItem>? Source { get; set; }
 
     /// <summary>
     /// The search, filters, sort, page and page size. Bind it with <c>@bind-State</c> to read or set it from outside: a value you set (a reset button) is written to the URL
@@ -259,14 +267,14 @@
 
     protected override void OnInitialized()
     {
-        var sources = (Items is not null ? 1 : 0) + (Queryable is not null ? 1 : 0) + (Provider is not null ? 1 : 0);
+        var sources = (Items is not null ? 1 : 0) + (Queryable is not null ? 1 : 0) + (Provider is not null ? 1 : 0) + (Source is not null ? 1 : 0);
         if (sources > 1)
         {
-            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} takes one source: give it Items, a Queryable or a Provider, not several.");
+            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} takes one source: give it Items, a Queryable, a Provider or a Source, not several.");
         }
         if (sources == 0)
         {
-            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a source: give it Items, a Queryable or a Provider.");
+            throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} needs a source: give it Items, a Queryable, a Provider or a Source.");
         }
         if ((Provider is not null || Queryable is not null) && Schema is null)
         {
@@ -274,7 +282,7 @@
         }
         UpdateSlots();
         InitializeColumnPreferences();
-        _schema = Schema;
+        _schema = Schema ?? Source?.Schema;
         _executor = Services.GetService(typeof(IDataListQueryExecutor)) as IDataListQueryExecutor;
         if (UrlSync)
         {
@@ -301,7 +309,7 @@
         // The columns the user chose are known before the rows: an interactive render that no prerender handed them to asks the browser first, so the rows never show up in other columns.
         await LoadColumnPreferencesAsync();
         // A list without a schema waits for its table: the columns describe the schema, and they exist once the table rendered.
-        if (Schema is not null) await EnsureLoadedAsync();
+        if (_schema is not null) await EnsureLoadedAsync();
     }
 
     // Also from OnInitialized: with a source that loads asynchronously the first render happens before the first OnParametersSet.
@@ -374,16 +382,18 @@
                 reload = true;
             }
         }
-        if (!ReferenceEquals(Items, _lastItems) || !ReferenceEquals(Queryable, _lastQueryable) || !ReferenceEquals(Provider, _lastProvider))
+        if (!ReferenceEquals(Items, _lastItems) || !ReferenceEquals(Queryable, _lastQueryable) || !ReferenceEquals(Provider, _lastProvider) || !ReferenceEquals(Source, _lastSource))
         {
             // A provider is usually a lambda or a method group, new on every render of the parent: it replaces the old one without loading again. New rows or a new query load again.
-            var sourceChanged = !ReferenceEquals(Items, _lastItems) || !ReferenceEquals(Queryable, _lastQueryable);
+            var sourceChanged = !ReferenceEquals(Items, _lastItems) || !ReferenceEquals(Queryable, _lastQueryable) || !ReferenceEquals(Source, _lastSource);
             _lastItems = Items;
             _lastQueryable = Queryable;
             _lastProvider = Provider;
-            if (Items is not null || Queryable is not null || Provider is not null)
+            _lastSource = Source;
+            WatchSource();
+            if (Items is not null || Queryable is not null || Provider is not null || Source is not null)
             {
-                controller.Provider = DataListController<TItem>.CreateProvider(controller.Schema, Items, Provider, Queryable, _executor);
+                controller.Provider = DataListController<TItem>.CreateProvider(controller.Schema, Items, EffectiveProvider, Queryable, _executor);
                 reload = sourceChanged;
                 // Other rows: the counts of the old ones do not hold.
                 if (sourceChanged)
@@ -423,13 +433,23 @@
         if (reload) await LoadAsync(_state);
     }
 
+    private DataListProvider<TItem>? EffectiveProvider => Source is { } source ? source.LoadAsync : Provider;
+
+    // A static render ends with its first page: there is nobody to show a change to.
+    private void WatchSource()
+    {
+        if (ReferenceEquals(_sourceWatch?.Source, Source)) return;
+        _sourceWatch?.Dispose();
+        _sourceWatch = Source is { } source && RendererInfo.IsInteractive ? new DataListSourceWatch<TItem>(source, RefreshAsync) : null;
+    }
+
     /// <summary>Loads the list once, the first time something asks: the list itself, or its table once the columns registered.</summary>
     internal Task EnsureLoadedAsync() => _init ??= InitializeAsync();
 
     private async Task InitializeAsync()
     {
         _schema ??= BuildImplicitSchema();
-        var controller = Controller = new DataListController<TItem>(_schema, DataListController<TItem>.CreateProvider(_schema, Items, Provider, Queryable, _executor))
+        var controller = Controller = new DataListController<TItem>(_schema, DataListController<TItem>.CreateProvider(_schema, Items, EffectiveProvider, Queryable, _executor))
         {
             PagingMode = PagingMode,
             BackwardPaging = BackwardPaging,
@@ -438,6 +458,8 @@
         _lastItems = Items;
         _lastQueryable = Queryable;
         _lastProvider = Provider;
+        _lastSource = Source;
+        WatchSource();
         _lastStateParam = State;
         // The time zone of the user cuts the days of the date filters, and a date-time of the URL without an offset is read in it. A static render and a prerender have the one the browser left in its cookie (UTC on the first visit); an interactive render asks the browser.
         if (!RendererInfo.IsInteractive)
@@ -852,6 +874,7 @@
         _subscription?.Dispose();
         _claim?.Dispose();
         _persistSubscription?.Dispose();
+        _sourceWatch?.Dispose();
         DisposeColumnPreferences();
         DisposeFilterStorage();
         _persistedKeyClaim?.Dispose();

@@ -12,7 +12,7 @@ Troubleshooting first (symptom, cause, fix), then known limitations, then freque
 
 ### `InvalidOperationException`: `KlyDataList` takes one source or needs a source
 
-**Cause.** A list takes exactly one of `Items`, `Queryable` and `Provider`.
+**Cause.** A list takes exactly one of `Items`, `Queryable`, `Provider` and `Source`.
 
 **Fix.** Pass one. Do not keep an old `Items` next to a new `Provider`.
 

@@ -284,7 +284,7 @@ public sealed class RemoteDataTests : TableHarness
     }
 
     // A queryable the list takes for one of a database: it refuses an AsQueryable() over a list.
-    private sealed class DatabaseQuery<T>(IQueryable<T> rows) : IOrderedQueryable<T>, IQueryProvider
+    internal sealed class DatabaseQuery<T>(IQueryable<T> rows) : IOrderedQueryable<T>, IQueryProvider
     {
         public Type ElementType => typeof(T);
         public Expression Expression => rows.Expression;

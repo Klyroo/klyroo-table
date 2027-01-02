@@ -55,15 +55,16 @@ The keys in the query string are `q` (search), `p` (page), `ps` (page size), `s`
 
 While a load runs, the rows of the previous result stay on screen and `IsReplacing` is true, so the table dims instead of flashing empty; the first load shows placeholders (`IsInitial`). A failed load keeps the previous rows, sets `HasError`, and shows the error state with a Retry button. A page past the last one is replaced by the last page, and the URL is corrected without a history entry.
 
-## Three sources, one request shape
+## Four sources, one request shape
 
-`Items`, `Queryable` and `Provider` all end up as a `DataListProvider<T>`: a function from a `DataListRequest` and a cancellation token to a `DataListResult<T>`.
+`Items`, `Queryable`, `Provider` and `Source` all end up as a `DataListProvider<T>`: a function from a `DataListRequest` and a cancellation token to a `DataListResult<T>`.
 
 - `Items` is run by the in-memory executor of Klyroo.Query. The list compares the collection by reference: a new reference loads the list again, so give it a field and not a new list on every render.
 - `Queryable` is a database query. The list applies the request to it with the schema (`schema.Apply`) and runs the count and the page through the `IDataListQueryExecutor` of the container. The default executor is synchronous and blocks the calling thread; register an executor that awaits your database client.
 - `Provider` is yours. It receives the token that is cancelled when a newer request replaces this one, so pass it to the HTTP call or the query.
+- `Source` is an `IDataListSource<T>`: an object with the schema, the function that loads, and an event that says the rows changed. The list loads again when it hears the event, one load at a time. A list that is rendered statically never listens.
 
-A list takes exactly one source, and a provider or a queryable also needs a schema, because it is the schema that drops what a request must not ask for. Both mistakes throw an `InvalidOperationException` when the component initializes.
+A list takes exactly one source, and a provider or a queryable also needs a schema (a `Source` brings its own), because it is the schema that drops what a request must not ask for. Both mistakes throw an `InvalidOperationException` when the component initializes.
 
 ## Render modes and what runs where
 

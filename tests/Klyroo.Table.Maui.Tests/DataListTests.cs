@@ -309,3 +309,44 @@ public class DataListTests
         Assert.Empty(((VerticalStackLayout)list.Content!).Descendants<KlyDataListFilterTags<Person>>());
     }
 }
+
+/// <summary>A list that takes its schema, its rows and the news of their changes from one object.</summary>
+public sealed class DataListSourceTests
+{
+    [Fact]
+    public async Task A_source_brings_its_schema_and_tells_its_changes()
+    {
+        List<Person> rows = [.. TableHarness.People()];
+        var source = DataListSource.FromItems(TableHarness.PersonSchema, rows);
+        var list = new KlyDataList<Person> { Source = source, Content = new VerticalStackLayout() };
+        await list.LoadAsync();
+        Assert.Equal(["Alice Martin", "Bob Chen"], list.Context.Rows.Select(p => p.Name));
+
+        rows.RemoveAt(0);
+        source.NotifyChanged();
+        await list.Context.WhenLoaded();
+        Assert.Equal(["Bob Chen", "Claire Petit"], list.Context.Rows.Select(p => p.Name));
+
+        // Off the page the source does not hold the list, and back on it the list catches up.
+        list.Context.Stop();
+        rows.RemoveAt(0);
+        source.NotifyChanged();
+        Assert.Equal("Bob Chen", list.Context.Rows[0].Name);
+        list.Context.Start();
+        await list.Context.WhenLoaded();
+        Assert.Equal("Claire Petit", list.Context.Rows[0].Name);
+    }
+
+    [Fact]
+    public async Task Another_source_replaces_the_rows()
+    {
+        var list = new KlyDataList<Person> { Source = DataListSource.FromItems(TableHarness.PersonSchema, TableHarness.People()), Content = new VerticalStackLayout() };
+        await list.LoadAsync();
+
+        list.Source = DataListSource.FromItems(TableHarness.PersonSchema, TableHarness.People()[3..]);
+        await list.Context.WhenLoaded();
+
+        Assert.Equal(["David Kim", "Emma Stone"], list.Context.Rows.Select(p => p.Name));
+        Assert.Throws<InvalidOperationException>(() => new KlyDataList<Person> { Source = list.Source, Items = [] }.Context.Start());
+    }
+}

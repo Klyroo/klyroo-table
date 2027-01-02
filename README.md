@@ -40,7 +40,7 @@ The [playground](https://klyroo.xyz/playground/table/) runs the real component i
 
 ## Features
 
-- **Three row sources**: pass in-memory `Items`, a database `Queryable` run by a replaceable `IDataListQueryExecutor`, or a `Provider` delegate that loads a page from an API.
+- **Four row sources**: pass in-memory `Items`, a database `Queryable` run by a replaceable `IDataListQueryExecutor`, a `Provider` delegate that loads a page from an API, or a `Source` object that loads the rows and says when they changed.
 - **One schema for search, filters and sort**: a `DataListSchema<T>` declares which fields sort, filter and search, and requests are sanitized against it before they reach the data.
 - **State in the URL**: search, filters, sort, page, page size and layout are written to the query string by default, so Back, shared links and static server rendering work; `@bind-State` reads and sets it from your code.
 - **Table, card grid and phone summary rows**: the same list renders as a table, as cards, or as compact rows below the `md` breakpoint.
