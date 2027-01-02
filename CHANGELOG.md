@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0-preview.2]
+
 ### Breaking
 
 The last changes of the public API before it freezes at `1.0.0-rc.1`. The [migration notes](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md#migrate-from-020-preview1) show each one.
@@ -173,7 +175,8 @@ The last changes of the public API before it freezes at `1.0.0-rc.1`. The [migra
 - Prerender hand-over (`ResultJson`) so an interactive list adopts the result of its prerender, and a time zone aware render for date filters in static, prerendered and interactive modes.
 - Twelve message tables (English and French reviewed), per-instance and global theming through `DataListUi` and `KlyrooTableOptions`, and `AddKlyrooTable()` registration.
 
-[Unreleased]: https://github.com/klyroo/klyroo-table/compare/v0.2.0-preview.1...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-table/compare/v0.2.0-preview.2...HEAD
+[0.2.0-preview.2]: https://github.com/klyroo/klyroo-table/compare/v0.2.0-preview.1...v0.2.0-preview.2
 [0.2.0-preview.1]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.4...v0.2.0-preview.1
 [0.1.0-preview.4]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.3...v0.1.0-preview.4
 [0.1.0-preview.3]: https://github.com/klyroo/klyroo-table/compare/v0.1.0-preview.2...v0.1.0-preview.3
