@@ -13,8 +13,8 @@
     var selectable = Selectable ?? Context.SelectionVisible;
     var toggleLabel = !string.IsNullOrWhiteSpace(ToggleLabel)
         ? ToggleLabel
-        : string.Format(FormatCulture, ToolsMessages.GroupToggle, Group.Label);
-    var selectLabel = string.Format(FormatCulture, ToolsMessages.GroupSelect, Group.Label);
+        : string.Format(FormatCulture, TableMessages.GroupToggle, Group.Label);
+    var selectLabel = string.Format(FormatCulture, TableMessages.GroupSelect, Group.Label);
     var selectionState = selectable ? Context.GetGroupSelection(Group) : false;
 }
 <div class="@_slots["groupHeader"]" data-slot="group-header" data-group-key="@Group.Key" data-collapsed="@(collapsed ? "true" : null)" @attributes="AdditionalAttributes">
@@ -69,7 +69,7 @@
     /// <summary>Overrides whether the group header displays a select-all-in-group checkbox. Defaults to <see cref="DataListContext{TItem}.SelectionVisible"/>.</summary>
     [Parameter] public bool? Selectable { get; set; }
 
-    /// <summary>Accessible name of the fold/unfold button. Defaults to the localized <see cref="KlyToolsMessages.GroupToggle"/> formatted with <see cref="DataListGroup{TItem}.Label"/>.</summary>
+    /// <summary>Accessible name of the fold/unfold button. Defaults to the localized <see cref="KlyTableMessages.GroupToggle"/> formatted with <see cref="DataListGroup{TItem}.Label"/>.</summary>
     [Parameter] public string? ToggleLabel { get; set; }
 
     protected override void OnParametersSet()
@@ -80,7 +80,7 @@
             _subscribedSelection = Context;
             Context.SelectionChanged += OnSelectionUpdated;
         }
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "groupHeader");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "groupHeader");
     }
 
     private void OnSelectionUpdated()

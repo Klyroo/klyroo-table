@@ -23,12 +23,12 @@ public sealed partial class LocalizationTests
     {
         Assert.Equal(
             KlyLocales.All.Select(l => l.Code).Order(StringComparer.OrdinalIgnoreCase),
-            KlyToolsLocales.Tables.Keys.Order(StringComparer.OrdinalIgnoreCase));
+            KlyTableLocales.Tables.Keys.Order(StringComparer.OrdinalIgnoreCase));
 
-        var properties = typeof(KlyToolsMessages).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var properties = typeof(KlyTableMessages).GetProperties(BindingFlags.Public | BindingFlags.Instance);
         Assert.NotEmpty(properties);
 
-        var english = KlyToolsLocales.Tables["en"];
+        var english = KlyTableLocales.Tables["en"];
         var expectedPlaceholders = new Dictionary<string, string[]>(properties.Length, StringComparer.Ordinal);
         foreach (var property in properties)
         {
@@ -38,7 +38,7 @@ public sealed partial class LocalizationTests
             expectedPlaceholders[property.Name] = Placeholders(enValue!);
         }
 
-        foreach (var (code, messages) in KlyToolsLocales.Tables)
+        foreach (var (code, messages) in KlyTableLocales.Tables)
         {
             foreach (var property in properties)
             {
@@ -65,8 +65,8 @@ public sealed partial class LocalizationTests
     [Fact]
     public void Every_non_English_table_translates_core_messages()
     {
-        var english = KlyToolsLocales.En;
-        foreach (var (code, messages) in KlyToolsLocales.Tables)
+        var english = KlyTableLocales.En;
+        foreach (var (code, messages) in KlyTableLocales.Tables)
         {
             if (string.Equals(code, "en", StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -81,8 +81,8 @@ public sealed partial class LocalizationTests
     [Fact]
     public void No_message_of_any_locale_holds_a_literal_unicode_escape()
     {
-        var properties = typeof(KlyToolsMessages).GetProperties(BindingFlags.Public | BindingFlags.Instance);
-        foreach (var (code, messages) in KlyToolsLocales.Tables)
+        var properties = typeof(KlyTableMessages).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        foreach (var (code, messages) in KlyTableLocales.Tables)
         {
             foreach (var property in properties)
             {
@@ -95,9 +95,9 @@ public sealed partial class LocalizationTests
     [Fact]
     public void Reviewed_codes_are_in_the_tables_and_include_English_French_and_German()
     {
-        Assert.Contains("en", KlyToolsLocales.ReviewedCodes);
-        Assert.Contains("fr", KlyToolsLocales.ReviewedCodes);
-        Assert.Contains("de", KlyToolsLocales.ReviewedCodes);
-        Assert.All(KlyToolsLocales.ReviewedCodes, code => Assert.True(KlyToolsLocales.Tables.ContainsKey(code), code));
+        Assert.Contains("en", KlyTableLocales.ReviewedCodes);
+        Assert.Contains("fr", KlyTableLocales.ReviewedCodes);
+        Assert.Contains("de", KlyTableLocales.ReviewedCodes);
+        Assert.All(KlyTableLocales.ReviewedCodes, code => Assert.True(KlyTableLocales.Tables.ContainsKey(code), code));
     }
 }

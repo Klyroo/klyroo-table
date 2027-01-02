@@ -26,8 +26,8 @@ public sealed class CursorPagingTests
         };
         using var controller = new DataListController<Ticket>(schema, provider) { PagingMode = DataListPagingMode.Cursor };
 
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 });
-        for (var i = 0; i < 5; i++) await controller.LoadMoreAsync();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        for (var i = 0; i < 5; i++) await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(60, controller.Rows.Count);
         Assert.Equal(Enumerable.Range(1, 60), controller.Rows.Select(t => t.Id));
@@ -47,9 +47,9 @@ public sealed class CursorPagingTests
         ]);
         using var controller = new DataListController<Ticket>(schema, (_, _) => ValueTask.FromResult(pages.Dequeue())) { PagingMode = DataListPagingMode.Cursor };
 
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 });
-        await controller.LoadMoreAsync();
-        await controller.LoadMoreAsync();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "a", "b", "c", "d" }, controller.Rows.Select(t => t.Title));
     }
@@ -73,8 +73,8 @@ public sealed class CursorPagingTests
     public async Task An_appended_page_keeps_what_comes_before_the_first_page_and_takes_what_comes_after_it()
     {
         using var controller = Bounded();
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 });
-        await controller.LoadMoreAsync();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
 
         var result = controller.Result!;
         Assert.Equal(4, result.Items.Count);
@@ -83,7 +83,7 @@ public sealed class CursorPagingTests
         Assert.Equal("4", result.NextCursor);
         Assert.True(result.HasNextPage);
 
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Null(controller.Result!.NextCursor);
         Assert.False(controller.Result.HasNextPage);
         Assert.Equal("before-0", controller.Result.PreviousCursor);
@@ -93,9 +93,9 @@ public sealed class CursorPagingTests
     public async Task A_refresh_of_several_pages_keeps_the_cursors_of_its_ends()
     {
         using var controller = Bounded();
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 });
-        await controller.LoadMoreAsync();
-        await controller.RefreshAsync();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 2 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
+        await controller.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
 
         var result = controller.Result!;
         Assert.Equal(4, result.Items.Count);
@@ -124,13 +124,13 @@ public sealed class CursorPagingTests
     {
         var (controller, all) = Hundred();
         using var _ = controller;
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 });
-        await controller.LoadMoreAsync();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         var earlier = controller.Result!;
         var rows = controller.Rows;
 
-        await controller.LoadMoreAsync();
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
 
         // The pages share their rows (nothing is copied per page), but a result keeps the rows it had: a snapshot, as before.
         Assert.Equal(20, rows.Count);
@@ -149,10 +149,10 @@ public sealed class CursorPagingTests
     {
         var (controller, all) = Hundred();
         using var _ = controller;
-        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 });
-        await controller.LoadMoreAsync();
+        await controller.LoadAsync(DataListState.Initial with { PageSize = 10 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(1, controller.UpdateRows([new Ticket(5, "five", "me")]));
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(30, controller.Rows.Count);
         Assert.Equal("five", controller.Rows[4].Title);

@@ -40,7 +40,7 @@ The [playground](https://klyroo.xyz/playground/table/) runs the real component i
 
 ## Features
 
-- **Four row sources**: pass in-memory `Items`, a database `Queryable` run by a replaceable `IDataListQueryExecutor`, a `Provider` delegate that loads a page from an API, or a `Source` object that loads the rows and says when they changed.
+- **Four row sources**: pass in-memory `Items`, a database `Queryable` run by a replaceable `IAsyncQueryExecutor`, a `Provider` delegate that loads a page from an API, or a `Source` object that loads the rows and says when they changed.
 - **One schema for search, filters and sort**: a `DataListSchema<T>` declares which fields sort, filter and search, and requests are sanitized against it before they reach the data.
 - **State in the URL**: search, filters, sort, page, page size and layout are written to the query string by default, so Back, shared links and static server rendering work; `@bind-State` reads and sets it from your code.
 - **Table, card grid and phone summary rows**: the same list renders as a table, as cards, or as compact rows below the `md` breakpoint.
@@ -204,7 +204,7 @@ Klyroo is a family of independent .NET libraries that compose. Each one has its 
 Klyroo.Table is built in the open, and a contribution of any size helps, from a typo in a guide to a new kind of column. A few places to start:
 
 - **Pick a [good first issue](https://github.com/Klyroo/klyroo-table/issues?q=is%3Aopen+label%3A%22good+first+issue%22).** Each one names the files to touch and how to check the result, and you can ask questions on the issue itself.
-- **Review a translation.** Only the English, French and German message tables have been reviewed by a native speaker (`KlyToolsLocales.ReviewedCodes`). If you read Arabic, Chinese, Dutch, Italian, Japanese, Portuguese, Russian or Spanish, a review of one file in `src/Klyroo.Table.Core/Localization/Locales` is a complete pull request.
+- **Review a translation.** Only the English, French and German message tables have been reviewed by a native speaker (`KlyTableLocales.ReviewedCodes`). If you read Arabic, Chinese, Dutch, Italian, Japanese, Portuguese, Russian or Spanish, a review of one file in `src/Klyroo.Table.Core/Localization/Locales` is a complete pull request.
 - **Improve the documentation.** Every page of [table.klyroo.xyz](https://table.klyroo.xyz/) has an "Edit this page" link to its Markdown file in `docs/`.
 - **Join the community on [Discord](https://klyroo.xyz/discord/).** Ask for help, show what you build with Klyroo, and talk with the people who write it.
 - **Report what surprised you.** A bug report with a minimal reproduction, or a question in [Discussions](https://github.com/Klyroo/klyroo-table/discussions), shows us where the library or its docs fall short.

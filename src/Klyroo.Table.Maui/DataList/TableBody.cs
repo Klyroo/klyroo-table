@@ -41,7 +41,7 @@ internal static class TableBody
         var search = shown.Search.Trim();
         if (context.IsFilteredFor(shown))
         {
-            var onlySearch = shown.Filters.SequenceEqual(context.ResetState(shown).Filters);
+            var onlySearch = shown.EffectiveFilter == context.ResetState(shown).EffectiveFilter;
             var reset = new TableButton(onlySearch ? messages.ClearSearch : messages.ResetFilters, null, KlyButtonVariant.Outline, KlyColor.Neutral, KlySize.Sm) { HorizontalOptions = LayoutOptions.Center };
             reset.Clicked += (_, _) => context.Reset();
             return new KlyDataListEmpty

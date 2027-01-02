@@ -7,7 +7,7 @@ namespace Klyroo.Table;
 /// Derive from it to write a part of your own.
 /// </summary>
 /// <typeparam name="TItem">The row type.</typeparam>
-public abstract class DataListPartBase<TItem> : KlyToolsComponentBase, IDisposable
+public abstract class DataListPartBase<TItem> : KlyTableComponentBase, IDisposable
 {
     private DataListContext<TItem>? _subscribed;
 

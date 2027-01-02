@@ -100,7 +100,7 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
         _popover.PanelContent = BuildPanel(context, messages, label);
     }
 
-    private View BuildPanel(DataListContext<TItem> context, KlyToolsMessages messages, string label)
+    private View BuildPanel(DataListContext<TItem> context, KlyTableMessages messages, string label)
     {
         var states = context.ColumnStates;
         var panel = new VerticalStackLayout { Spacing = 6, Padding = new Thickness(12), MinimumWidthRequest = 260 };
@@ -203,7 +203,7 @@ public class KlyDataListColumnPanel<TItem> : DataListPartBase<TItem>
         return panel;
     }
 
-    private void Move(DataListContext<TItem> context, string key, string title, int delta, KlyToolsMessages messages)
+    private void Move(DataListContext<TItem> context, string key, string title, int delta, KlyTableMessages messages)
     {
         context.MoveColumn(key, delta);
         var states = context.ColumnStates;

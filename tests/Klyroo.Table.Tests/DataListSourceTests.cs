@@ -44,17 +44,6 @@ public sealed class DataListSourceTests : TableHarness
     }
 
     [Fact]
-    public void The_schema_of_the_list_wins_over_the_one_of_the_source()
-    {
-        var byId = DataListSchema.For<Person>(s => s.RowKey(p => p.Id).Field(p => p.Name, f => f.Key("name").Sortable()).DefaultSort(p => p.Name, descending: true));
-
-        var cut = Mount(DataListSource.FromItems(byId, _rows), list: p => p.Add(x => x.Schema, PersonSchema));
-
-        // The request carries the sort of the schema in effect.
-        Assert.Equal("Alice Martin", Names(cut)[0]);
-    }
-
-    [Fact]
     public void A_change_from_any_thread_loads_the_page_again()
     {
         var source = DataListSource.FromItems(PersonSchema, _rows);
@@ -153,13 +142,78 @@ public sealed class DataListSourceTests : TableHarness
     public async Task A_query_is_created_for_each_load()
     {
         var created = 0;
-        var source = DataListSource.FromQueryable(PersonSchema, () => { created++; return new RemoteDataTests.DatabaseQuery<Person>(_rows.AsQueryable()); });
-        using var controller = new DataListController<Person>(source);
+        var source = DataListSource.FromQueryable(PersonSchema, () => { created++; return new RemoteDataTests.DatabaseQuery<Person>(_rows.AsQueryable()); }, SynchronousDataListQueryExecutor.Instance);
+        using var controller = new DataListController<Person>(source.Schema, source.LoadAsync);
 
-        await controller.LoadAsync(PersonSchema.DefaultState);
-        await controller.RefreshAsync();
+        await controller.LoadAsync(PersonSchema.DefaultState, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await controller.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(4, controller.Rows.Count);
         Assert.Equal(2, created);
+    }
+
+    private sealed class Context(List<string> log) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync()
+        {
+            log.Add("disposed");
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_context_lives_for_one_load_also_when_the_load_fails()
+    {
+        var log = new List<string>();
+        var fails = false;
+        var source = DataListSource.FromQueryable(
+            PersonSchema,
+            () => { log.Add("created"); return new Context(log); },
+            _ => fails ? throw new InvalidOperationException("offline") : new RemoteDataTests.DatabaseQuery<Person>(_rows.AsQueryable()),
+            SynchronousDataListQueryExecutor.Instance);
+        using var controller = new DataListController<Person>(source.Schema, source.LoadAsync);
+
+        await controller.LoadAsync(PersonSchema.DefaultState, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal(4, controller.Rows.Count);
+        Assert.Equal(["created", "disposed"], log);
+
+        fails = true;
+        await controller.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal("offline", controller.Error?.Message);
+        Assert.Equal(["created", "disposed", "created", "disposed"], log);
+    }
+
+    [Fact]
+    public async Task A_caller_can_stop_a_load_and_the_rows_on_screen_stay()
+    {
+        var answers = new Queue<TaskCompletionSource<DataListResult<Person>>>();
+        using var controller = new DataListController<Person>(PersonSchema, async (_, token) =>
+        {
+            var answer = new TaskCompletionSource<DataListResult<Person>>();
+            answers.Enqueue(answer);
+            return await answer.Task.WaitAsync(token);
+        });
+        var first = controller.LoadAsync(PersonSchema.DefaultState, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        answers.Dequeue().SetResult(PersonSchema.ExecuteInMemory(_rows, PersonSchema.DefaultState.ToRequest()));
+        await first;
+
+        using var stop = new CancellationTokenSource();
+        var second = controller.RefreshAsync(stop.Token);
+        Assert.True(controller.IsLoading);
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+
+        Assert.False(controller.IsLoading);
+        Assert.False(controller.HasError);
+        Assert.Equal(4, controller.Rows.Count);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.LoadAsync(PersonSchema.DefaultState, cancellationToken: stop.Token));
+    }
+
+    [Fact]
+    public void A_schema_that_is_not_the_one_of_the_source_is_an_error()
+    {
+        var other = DataListSchema.For<Person>(s => s.RowKey(p => p.Id).Field(p => p.Name));
+        Assert.Contains("another schema", Assert.Throws<InvalidOperationException>(() => Mount(new MinimalSource(_rows), list: p => p.Add(x => x.Schema, other))).Message, StringComparison.Ordinal);
+        Mount(new MinimalSource(_rows), list: p => p.Add(x => x.Schema, PersonSchema));
     }
 }

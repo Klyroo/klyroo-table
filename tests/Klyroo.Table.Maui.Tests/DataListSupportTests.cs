@@ -153,8 +153,8 @@ public class DataListSupportTests
     public void A_group_without_a_schema_or_rows_has_no_groups()
     {
         var grouping = DataListGroupBy<Person>.ByField("team");
-        Assert.Empty(grouping.BuildGroups([], TableHarness.PersonSchema, KlyToolsLocales.En, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Empty(grouping.BuildGroups(TableHarness.People(), null, KlyToolsLocales.En, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Empty(grouping.BuildGroups([], TableHarness.PersonSchema, KlyTableLocales.En, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Empty(grouping.BuildGroups(TableHarness.People(), null, KlyTableLocales.En, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Throws<ArgumentException>(() => DataListGroupBy<Person>.ByField(" "));
         Assert.Throws<ArgumentNullException>(() => DataListGroupBy<Person>.By<string>(null!));
     }

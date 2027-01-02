@@ -444,7 +444,7 @@ public class DataListFilterTests
     [Fact]
     public async Task The_add_button_says_when_every_filter_is_in_use_and_can_search_the_filters()
     {
-        var add = new KlyDataListAddFilter<Person> { SearchFrom = 3 };
+        var add = new KlyDataListAddFilter<Person> { SearchThreshold = 3 };
         var list = await TableHarness.Mount(s => s.Children.Add(add));
         var panel = (VerticalStackLayout)add.Popover.PanelContent!;
         Assert.Contains(panel.Children, c => c is KlyInput);

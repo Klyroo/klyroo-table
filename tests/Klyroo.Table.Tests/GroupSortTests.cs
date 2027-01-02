@@ -27,7 +27,7 @@ public sealed class GroupSortTests
         // Every group twice, in an order the sort has work to do on.
         var rows = Enumerable.Range(0, 400).Select(i => new Row(i, codes[(i * 7919) % 200])).ToList();
 
-        var groups = DataListGroupBy<Row>.By(r => r.Code).BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
+        var groups = DataListGroupBy<Row>.By(r => r.Code).BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
 
         Assert.Equal(200, groups.Count);
         Assert.Equal(Enumerable.Range(0, 200).Select(i => $"Code {i:D3}"), groups.Select(g => g.Label));
@@ -43,7 +43,7 @@ public sealed class GroupSortTests
         var codes = Enumerable.Range(0, 5).Select(i => new Code(i, formats)).ToArray();
         var rows = Enumerable.Reverse(codes).Select((c, i) => new Row(i, c)).ToList();
 
-        var groups = DataListGroupBy<Row>.By(r => r.Code, order: [codes[3], codes[1]]).BuildGroups(rows, null, new KlyToolsMessages(), CultureInfo.InvariantCulture);
+        var groups = DataListGroupBy<Row>.By(r => r.Code, order: [codes[3], codes[1]]).BuildGroups(rows, null, new KlyTableMessages(), CultureInfo.InvariantCulture);
 
         Assert.Equal(["Code 003", "Code 001", "Code 000", "Code 002", "Code 004"], groups.Select(g => g.Label));
     }

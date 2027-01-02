@@ -1,6 +1,6 @@
 namespace Klyroo.Table;
 
-public sealed partial record KlyToolsMessages
+public sealed partial record KlyTableMessages
 {
     /// <summary>Label of the button that exports a data list as a CSV file.</summary>
     public string ExportLabel { get; init; } = "Export";

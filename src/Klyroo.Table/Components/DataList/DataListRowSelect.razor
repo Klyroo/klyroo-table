@@ -1,7 +1,7 @@
 @namespace Klyroo.Table
 @attribute [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 @typeparam TItem
-@inherits KlyToolsComponentBase
+@inherits KlyTableComponentBase
 @implements IDisposable
 
 @* The box of a row. It listens to the selection only, not to every change of the list: a table of hundreds of rows must not render all of them when one box is ticked. *@
@@ -35,8 +35,8 @@
         _selected = Context.IsKeySelected(_key);
         var label = Context.Schema?.GetRowLabel(Item);
         _label = string.IsNullOrWhiteSpace(label)
-            ? string.Format(FormatCulture, ToolsMessages.SelectRowAt, Position)
-            : string.Format(FormatCulture, ToolsMessages.SelectRow, label);
+            ? string.Format(FormatCulture, TableMessages.SelectRowAt, Position)
+            : string.Format(FormatCulture, TableMessages.SelectRow, label);
     }
 
     private void OnSelectionChanged()

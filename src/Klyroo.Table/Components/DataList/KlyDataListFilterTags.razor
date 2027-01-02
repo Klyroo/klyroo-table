@@ -14,17 +14,17 @@
     <div id="@_id" class="@_slots["filters"]" data-slot="filters" tabindex="-1" @attributes="AdditionalAttributes">
         @if (_active.Count > 0)
         {
-            <ul id="@_listId" class="@_slots["filterTags"]" data-slot="filter-tags" tabindex="-1" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterTagsLabel, _active.Count.ToString(FormatCulture))">
+            <ul id="@_listId" class="@_slots["filterTags"]" data-slot="filter-tags" tabindex="-1" aria-label="@string.Format(FormatCulture, TableMessages.FilterTagsLabel, _active.Count.ToString(FormatCulture))">
                 @foreach (var rule in _active)
                 {
                     var key = rule.Key;
                     var label = Context.FilterLabel(key);
-                    var (op, value) = Context.Summarize(rule, ToolsMessages, FormatCulture);
+                    var (op, value) = Context.Summarize(rule, TableMessages, FormatCulture);
                     var editable = Context.FilterOf(key) is { } filter && DataListContext<TItem>.HasEditor(filter);
                     <li class="@_slots["filterTag"]" data-slot="filter-tag" data-filter="@key" @key="key">
                         @if (editable)
                         {
-                            <KlyPopover Open="@IsOpen(key)" OpenChanged="@(open => OnOpen(key, open))" Placement="KlyPlacement.BottomStart" AriaLabel="@string.Format(FormatCulture, ToolsMessages.EditFilter, label)"
+                            <KlyPopover Open="@IsOpen(key)" OpenChanged="@(open => OnOpen(key, open))" Placement="KlyPlacement.BottomStart" AriaLabel="@string.Format(FormatCulture, TableMessages.EditFilter, label)"
                                        Ui="@(IsDate(key) ? _popoverWideUi : _popoverUi)">
                                 <ChildContent>
                                     <button type="button" class="@_slots["filterTagButton"]" data-slot="filter-tag-button">
@@ -44,13 +44,13 @@
                         }
                         @if (Context.IsInteractive)
                         {
-                            <button type="button" class="@_slots["filterTagRemove"]" data-slot="filter-tag-remove" aria-label="@string.Format(FormatCulture, ToolsMessages.RemoveFilter, label)" @onclick="@(() => Remove(key))">
+                            <button type="button" class="@_slots["filterTagRemove"]" data-slot="filter-tag-remove" aria-label="@string.Format(FormatCulture, TableMessages.RemoveFilter, label)" @onclick="@(() => Remove(key))">
                                 @RenderIcon(Options.Icons.Close, _slots["filterTagRemoveIcon"])
                             </button>
                         }
                         else if (Context.HrefWith(s => DataListContext<TItem>.WithFilter(s, key, null)) is { } href)
                         {
-                            <a href="@href" class="@_slots["filterTagRemove"]" data-slot="filter-tag-remove" aria-label="@string.Format(FormatCulture, ToolsMessages.RemoveFilter, label)">
+                            <a href="@href" class="@_slots["filterTagRemove"]" data-slot="filter-tag-remove" aria-label="@string.Format(FormatCulture, TableMessages.RemoveFilter, label)">
                                 @RenderIcon(Options.Icons.Close, _slots["filterTagRemoveIcon"])
                             </a>
                         }
@@ -104,7 +104,7 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "filters");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "filters");
         _popoverUi = new PopoverUi { Content = _slots["filterPopover"] };
         _popoverWideUi = new PopoverUi { Content = _slots["filterPopoverWide"] };
     }

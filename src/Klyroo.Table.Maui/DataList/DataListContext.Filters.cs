@@ -229,7 +229,7 @@ public sealed partial class DataListContext<TItem>
         return (op, text);
     }
 
-    private static string ListText(IReadOnlyList<string> labels, KlyToolsMessages messages, CultureInfo culture)
+    private static string ListText(IReadOnlyList<string> labels, KlyTableMessages messages, CultureInfo culture)
     {
         const int shown = 2;
         var text = string.Join(", ", labels.Take(shown));

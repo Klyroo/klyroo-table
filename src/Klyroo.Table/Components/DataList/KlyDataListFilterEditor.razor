@@ -85,11 +85,11 @@
 
     private IReadOnlyList<FilterOperator> Operators => Context.EditorOperators(Key, Rule?.Operator ?? _op);
 
-    private int EffectiveDebounce => Math.Max(0, ToolsOptions.SearchDebounce);
+    private int EffectiveDebounce => Math.Max(0, TableOptions.SearchDebounce);
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "filterEditor");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "filterEditor");
         SyncDraft();
         SyncRemote();
     }
@@ -453,10 +453,10 @@
             @if (_filter!.Kind != FilterKind.Boolean && Operators.Count > 1)
             {
                 <div class="@_slots["filterField"]">
-                    <select class="@_slots["filterOperator"]" data-slot="filter-operator" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterOperatorFor, _label)" @onchange="OnOperator">
+                    <select class="@_slots["filterOperator"]" data-slot="filter-operator" aria-label="@string.Format(FormatCulture, TableMessages.FilterOperatorFor, _label)" @onchange="OnOperator">
                         @foreach (var op in Operators)
                         {
-                            <option value="@DataListStateQuery.OperatorName(op)" selected="@(op == _op)">@ToolsMessages.OperatorLabel(op)</option>
+                            <option value="@DataListStateQuery.OperatorName(op)" selected="@(op == _op)">@TableMessages.OperatorLabel(op)</option>
                         }
                     </select>
                 </div>
@@ -465,8 +465,8 @@
             {
                 case FilterKind.Text:
                     <div class="@_slots["filterField"]">
-                        <KlyInput @ref="_input" Value="@_text" ValueChanged="@OnText" Debounce="@EffectiveDebounce" ClearOnEscape="true" Placeholder="@ToolsMessages.FilterTextPlaceholder"
-                                 aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" autocomplete="off" data-slot="filter-input" />
+                        <KlyInput @ref="_input" Value="@_text" ValueChanged="@OnText" Debounce="@EffectiveDebounce" ClearOnEscape="true" Placeholder="@TableMessages.FilterTextPlaceholder"
+                                 aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" autocomplete="off" data-slot="filter-input" />
                     </div>
                     break;
                 case FilterKind.Option:
@@ -474,7 +474,7 @@
                     break;
                 case FilterKind.Boolean:
                     <div class="@_slots["filterField"]">
-                        <KlyToggleGroup Items="@BoolItems" Value="@BoolValue" ValueChanged="@OnBool" AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-slot="filter-boolean" />
+                        <KlyToggleGroup Items="@BoolItems" Value="@BoolValue" ValueChanged="@OnBool" AriaLabel="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-slot="filter-boolean" />
                     </div>
                     break;
                 case FilterKind.Number:
@@ -487,8 +487,8 @@
             @if (!Live)
             {
                 <div class="@_slots["filterActions"]" data-slot="filter-actions">
-                    <KlyButton Label="@ToolsMessages.FilterCancel" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" OnClick="CancelAsync" data-slot="filter-cancel" />
-                    <KlyButton Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" OnClick="ApplyAsync" data-slot="filter-apply" />
+                    <KlyButton Label="@TableMessages.FilterCancel" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" OnClick="CancelAsync" data-slot="filter-cancel" />
+                    <KlyButton Label="@TableMessages.FilterApply" Size="KlySize.Sm" OnClick="ApplyAsync" data-slot="filter-apply" />
                 </div>
             }
         </text>;
@@ -497,13 +497,13 @@
     [
         new KlyToggleItem("true", BoolLabel(true)),
         new KlyToggleItem("false", BoolLabel(false)),
-        new KlyToggleItem("any", ToolsMessages.FilterAny),
+        new KlyToggleItem("any", TableMessages.FilterAny),
     ];
 
     // Yes and No, with how many rows have each when the filter has counts: "Yes (12)".
     private string BoolLabel(bool value)
     {
-        var label = value ? ToolsMessages.FilterYes : ToolsMessages.FilterNo;
+        var label = value ? TableMessages.FilterYes : TableMessages.FilterNo;
         return Context.CountOf(Key, value ? "true" : "false") is { } count ? $"{label} ({count.ToString("N0", FormatCulture)})" : label;
     }
 
@@ -526,11 +526,11 @@
                 <div class="@_slots["filterField"]" data-slot="filter-number">
                     @if (UsesInput)
                     {
-                        <KlyInputNumber TNumber="decimal?" Value="@_from" ValueChanged="@OnFrom" Min="_filter.Min" Max="_filter.Max" Step="step" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" />
+                        <KlyInputNumber TNumber="decimal?" Value="@_from" ValueChanged="@OnFrom" Min="_filter.Min" Max="_filter.Max" Step="step" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" />
                     }
                     @if (UsesSlider)
                     {
-                        <KlySlider TNumber="double" Value="@((double)(_from ?? _filter.Min ?? 0))" ValueChanged="@OnSlider" Min="min" Max="max" Step="sliderStep" AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterSliderFor, _label)" />
+                        <KlySlider TNumber="double" Value="@((double)(_from ?? _filter.Min ?? 0))" ValueChanged="@OnSlider" Min="min" Max="max" Step="sliderStep" AriaLabel="@string.Format(FormatCulture, TableMessages.FilterSliderFor, _label)" />
                     }
                 </div>
             }
@@ -540,19 +540,19 @@
                     @if (UsesInput)
                     {
                         <div class="@_slots["filterField"]">
-                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterFrom</span>
-                            <KlyInputNumber TNumber="decimal?" Value="@_from" ValueChanged="@OnFrom" Min="_filter.Min" Max="_filter.Max" Step="step" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterFromFor, _label)" />
+                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterFrom</span>
+                            <KlyInputNumber TNumber="decimal?" Value="@_from" ValueChanged="@OnFrom" Min="_filter.Min" Max="_filter.Max" Step="step" aria-label="@string.Format(FormatCulture, TableMessages.FilterFromFor, _label)" />
                         </div>
                         <div class="@_slots["filterField"]">
-                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterTo</span>
-                            <KlyInputNumber TNumber="decimal?" Value="@_to" ValueChanged="@OnTo" Min="_filter.Min" Max="_filter.Max" Step="step" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterToFor, _label)" />
+                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterTo</span>
+                            <KlyInputNumber TNumber="decimal?" Value="@_to" ValueChanged="@OnTo" Min="_filter.Min" Max="_filter.Max" Step="step" aria-label="@string.Format(FormatCulture, TableMessages.FilterToFor, _label)" />
                         </div>
                     }
                     @if (UsesSlider)
                     {
                         <div class="@_slots["filterRangeSlider"]">
                             <KlyRangeSlider Value="@(new[] { (double)(_from ?? _filter.Min ?? 0), (double)(_to ?? _filter.Max ?? 100) })" ValueChanged="@OnRangeSlider" Min="min" Max="max" Step="sliderStep"
-                                           AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterSliderFor, _label)" />
+                                           AriaLabel="@string.Format(FormatCulture, TableMessages.FilterSliderFor, _label)" />
                         </div>
                     }
                 </div>
@@ -561,23 +561,23 @@
 
     private RenderFragment DateFields =>
         @<text>
-            <div class="@_slots["filterPresets"]" role="group" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterPresetsFor, _label)" data-slot="filter-presets">
+            <div class="@_slots["filterPresets"]" role="group" aria-label="@string.Format(FormatCulture, TableMessages.FilterPresetsFor, _label)" data-slot="filter-presets">
                 @foreach (var preset in DataListDates.PresetsFor(_op))
                 {
                     var current = preset;
-                    <KlyButton Label="@DataListDates.Label(preset, ToolsMessages)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Xs" OnClick="@(() => ApplyPreset(current))" data-slot="filter-preset" />
+                    <KlyButton Label="@DataListDates.Label(preset, TableMessages)" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Xs" OnClick="@(() => ApplyPreset(current))" data-slot="filter-preset" />
                 }
             </div>
             @if (!IsRange)
             {
                 <div class="@_slots["filterRange"]" data-slot="filter-date">
                     <div class="@_slots["filterField"]">
-                        <KlyInputDate TValue="DateOnly?" Value="@_day" ValueChanged="@OnDay" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" />
+                        <KlyInputDate TValue="DateOnly?" Value="@_day" ValueChanged="@OnDay" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" />
                     </div>
                     @if (Timed)
                     {
                         <div class="@_slots["filterField"]">
-                            <KlyInputTime Value="@_time" ValueChanged="@OnTime" Step="@(_filter!.Granularity == DateGranularity.Hour ? 60 : 1)" AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterTimeFor, _label)" />
+                            <KlyInputTime Value="@_time" ValueChanged="@OnTime" Step="@(_filter!.Granularity == DateGranularity.Hour ? 60 : 1)" AriaLabel="@string.Format(FormatCulture, TableMessages.FilterTimeFor, _label)" />
                         </div>
                     }
                 </div>
@@ -588,24 +588,24 @@
                 var picking = _day is not null && _dayTo is null;
                 <KlyCalendar Mode="KlyCalendarMode.Range" Range="@(new KlyDateRange(_day, _dayTo))" RangeChanged="@OnRange" Culture="FormatCulture"
                             Min="@(limit is { } n && picking ? _day!.Value.AddDays(1 - n) : null)" Max="@(limit is { } m && picking ? _day!.Value.AddDays(m - 1) : null)"
-                            AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterCalendarFor, _label)" data-slot="filter-calendar" />
+                            AriaLabel="@string.Format(FormatCulture, TableMessages.FilterCalendarFor, _label)" data-slot="filter-calendar" />
                 @if (Timed)
                 {
                     <div class="@_slots["filterRange"]" data-slot="filter-times">
                         <div class="@_slots["filterField"]">
-                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterFrom</span>
-                            <KlyInputTime Value="@_time" ValueChanged="@OnTime" Step="@(_filter.Granularity == DateGranularity.Hour ? 60 : 1)" AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterFromTimeFor, _label)" />
+                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterFrom</span>
+                            <KlyInputTime Value="@_time" ValueChanged="@OnTime" Step="@(_filter.Granularity == DateGranularity.Hour ? 60 : 1)" AriaLabel="@string.Format(FormatCulture, TableMessages.FilterFromTimeFor, _label)" />
                         </div>
                         <div class="@_slots["filterField"]">
-                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterTo</span>
-                            <KlyInputTime Value="@_timeTo" ValueChanged="@OnTimeTo" Step="@(_filter.Granularity == DateGranularity.Hour ? 60 : 1)" AriaLabel="@string.Format(FormatCulture, ToolsMessages.FilterToTimeFor, _label)" />
+                            <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterTo</span>
+                            <KlyInputTime Value="@_timeTo" ValueChanged="@OnTimeTo" Step="@(_filter.Granularity == DateGranularity.Hour ? 60 : 1)" AriaLabel="@string.Format(FormatCulture, TableMessages.FilterToTimeFor, _label)" />
                         </div>
                     </div>
                 }
                 <p class="@_slots["filterHint"]" data-slot="filter-range-text" aria-live="polite">@RangeText()</p>
                 @if (limit is { } days)
                 {
-                    <p class="@_slots["filterHint"]" data-slot="filter-range-limit">@string.Format(FormatCulture, days == 1 ? ToolsMessages.FilterMaxRangeOneDay : ToolsMessages.FilterMaxRangeDays, days.ToString(FormatCulture))</p>
+                    <p class="@_slots["filterHint"]" data-slot="filter-range-limit">@string.Format(FormatCulture, days == 1 ? TableMessages.FilterMaxRangeOneDay : TableMessages.FilterMaxRangeDays, days.ToString(FormatCulture))</p>
                 }
             }
         </text>;
@@ -650,11 +650,11 @@
             @if (choices.Count > 8 || _search.Length > 0)
             {
                 <div class="@_slots["filterField"]">
-                    <KlyInput Value="@_search" ValueChanged="@OnSearch" Debounce="150" ClearOnEscape="true" Type="KlyInputType.Search" Placeholder="@ToolsMessages.FilterOptionsSearch"
-                             aria-label="@ToolsMessages.FilterOptionsSearch" autocomplete="off" LeadingIcon="@RenderIcon(Options.Icons.Search, "size-4")" data-slot="filter-options-search" />
+                    <KlyInput Value="@_search" ValueChanged="@OnSearch" Debounce="150" ClearOnEscape="true" Type="KlyInputType.Search" Placeholder="@TableMessages.FilterOptionsSearch"
+                             aria-label="@TableMessages.FilterOptionsSearch" autocomplete="off" LeadingIcon="@RenderIcon(Options.Icons.Search, "size-4")" data-slot="filter-options-search" />
                 </div>
             }
-            <div role="group" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)">
+            <div role="group" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)">
             <ul class="@_slots["filterOptions"]" data-slot="filter-options">
                 @foreach (var choice in shown)
                 {
@@ -664,12 +664,12 @@
             </div>
             @if (hidden > 0)
             {
-                <KlyButton Label="@string.Format(FormatCulture, ToolsMessages.FilterOptionsMore, hidden.ToString("N0", FormatCulture))" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                <KlyButton Label="@string.Format(FormatCulture, TableMessages.FilterOptionsMore, hidden.ToString("N0", FormatCulture))" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm"
                           OnClick="ShowAllOptions" data-slot="filter-options-more" />
             }
             @if (visible.Count == 0)
             {
-                <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@(choices.Count == 0 ? ToolsMessages.FilterNoOptions : ToolsMessages.FilterNoOptionsMatch)</p>
+                <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@(choices.Count == 0 ? TableMessages.FilterNoOptions : TableMessages.FilterNoOptionsMatch)</p>
             }
         </text>;
 
@@ -682,10 +682,10 @@
                 var choices = RemoteChoices();
             }
             <div class="@_slots["filterField"]">
-                <KlyInput Value="@_search" ValueChanged="@OnRemoteSearch" Debounce="@RemoteDebounce" ClearOnEscape="true" Type="KlyInputType.Search" Placeholder="@ToolsMessages.FilterOptionsSearch"
-                         aria-label="@ToolsMessages.FilterOptionsSearch" autocomplete="off" LeadingIcon="@RenderIcon(Options.Icons.Search, "size-4")" data-slot="filter-options-search" />
+                <KlyInput Value="@_search" ValueChanged="@OnRemoteSearch" Debounce="@RemoteDebounce" ClearOnEscape="true" Type="KlyInputType.Search" Placeholder="@TableMessages.FilterOptionsSearch"
+                         aria-label="@TableMessages.FilterOptionsSearch" autocomplete="off" LeadingIcon="@RenderIcon(Options.Icons.Search, "size-4")" data-slot="filter-options-search" />
             </div>
-            <div role="group" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" aria-busy="@(remote.Busy ? "true" : null)" data-slot="filter-remote">
+            <div role="group" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" aria-busy="@(remote.Busy ? "true" : null)" data-slot="filter-remote">
                 <ul id="@ScrollerId" class="@_slots["filterOptions"]" data-slot="filter-options">
                     @foreach (var choice in choices)
                     {
@@ -710,7 +710,7 @@
                 }
                 else if (status == KlyRemoteStatus.Loaded && remote.Items.Count == 0)
                 {
-                    <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@(_search.Length > 0 ? ToolsMessages.FilterNoOptionsMatch : ToolsMessages.FilterNoOptions)</p>
+                    <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@(_search.Length > 0 ? TableMessages.FilterNoOptionsMatch : TableMessages.FilterNoOptions)</p>
                 }
                 else if (status == KlyRemoteStatus.Error)
                 {
@@ -726,7 +726,7 @@
     {
         KlyRemoteStatus.Loading => Messages.RemoteOptionsLoading,
         KlyRemoteStatus.TooShort => string.Format(FormatCulture, Messages.RemoteOptionsMinLength, remote.MinLength),
-        KlyRemoteStatus.Loaded when count == 0 => _search.Length > 0 ? ToolsMessages.FilterNoOptionsMatch : ToolsMessages.FilterNoOptions,
+        KlyRemoteStatus.Loaded when count == 0 => _search.Length > 0 ? TableMessages.FilterNoOptionsMatch : TableMessages.FilterNoOptions,
         _ => "",
     };
 
@@ -734,10 +734,10 @@
     private RenderFragment IncludeEmptySwitch =>
         Context.MissingCountOf(Key) is { } missing
             ? @<div class="@_slots["filterOption"]" data-slot="filter-include-empty-row">
-                <KlySwitch Value="@_includeEmpty" ValueChanged="@OnIncludeEmpty" Label="@ToolsMessages.FilterIncludeEmpty" Description="@CountText(missing)" Ui="_switchCountUi" data-slot="filter-include-empty" />
+                <KlySwitch Value="@_includeEmpty" ValueChanged="@OnIncludeEmpty" Label="@TableMessages.FilterIncludeEmpty" Description="@CountText(missing)" Ui="_switchCountUi" data-slot="filter-include-empty" />
                 <span class="@_slots["filterOptionCount"]" data-slot="filter-option-count" aria-hidden="true">@missing.ToString("N0", FormatCulture)</span>
             </div>
-            : @<KlySwitch Value="@_includeEmpty" ValueChanged="@OnIncludeEmpty" Label="@ToolsMessages.FilterIncludeEmpty" data-slot="filter-include-empty" />;
+            : @<KlySwitch Value="@_includeEmpty" ValueChanged="@OnIncludeEmpty" Label="@TableMessages.FilterIncludeEmpty" data-slot="filter-include-empty" />;
 
     // ---- the static editor: links and a GET form
 
@@ -752,7 +752,7 @@
 
     private RenderFragment StaticValueless =>
         @<text>
-            <p class="@_slots["filterHint"]" data-slot="filter-valueless">@ToolsMessages.OperatorLabel(Rule!.Operator)</p>
+            <p class="@_slots["filterHint"]" data-slot="filter-valueless">@TableMessages.OperatorLabel(Rule!.Operator)</p>
             <input type="hidden" name="@Context.FilterFieldName(Key, Rule.Operator)" value="@DataListStateQuery.IncludeEmptyToken" />
         </text>;
 
@@ -764,10 +764,10 @@
             }
             @if (_filter!.Kind != FilterKind.Boolean && rule is not null && Operators.Count > 1)
             {
-                <div class="@_slots["filterChoices"]" role="group" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterOperatorFor, _label)" data-slot="filter-operators">
+                <div class="@_slots["filterChoices"]" role="group" aria-label="@string.Format(FormatCulture, TableMessages.FilterOperatorFor, _label)" data-slot="filter-operators">
                     @foreach (var candidate in Operators)
                     {
-                        @Link(Href(WithOperator(rule, candidate)), ToolsMessages.OperatorLabel(candidate), candidate == op)
+                        @Link(Href(WithOperator(rule, candidate)), TableMessages.OperatorLabel(candidate), candidate == op)
                     }
                 </div>
             }
@@ -784,7 +784,7 @@
                         @EmbeddedOptions(rule, op, selected, choices)
                         break;
                     }
-                    <ul class="@_slots["filterOptions"]" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-slot="filter-options">
+                    <ul class="@_slots["filterOptions"]" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-slot="filter-options">
                         @foreach (var choice in choices)
                         {
                             var on = selected.Contains(choice.Value);
@@ -803,17 +803,17 @@
                         }
                         @if (choices.Count == 0 && !IsRemote)
                         {
-                            <li class="@_slots["filterEmpty"]">@ToolsMessages.FilterNoOptions</li>
+                            <li class="@_slots["filterEmpty"]">@TableMessages.FilterNoOptions</li>
                         }
                         @if (IsRemote)
                         {
-                            <li class="@_slots["filterEmpty"]" data-slot="filter-options-script">@ToolsMessages.FilterOptionsNeedScript</li>
+                            <li class="@_slots["filterEmpty"]" data-slot="filter-options-script">@TableMessages.FilterOptionsNeedScript</li>
                         }
                         <li>
                             <a href="@Href(OptionRule(Key, op, selected, !(rule?.IncludeEmpty ?? false)))" class="@_slots["filterOptionLink"]" aria-current="@((rule?.IncludeEmpty ?? false) ? "true" : null)" data-slot="filter-include-empty">
                                 <span class="inline-flex min-w-0 items-center gap-2">
                                     <span class="@((rule?.IncludeEmpty ?? false) ? "" : "invisible")" aria-hidden="true">@RenderIcon(Options.Icons.Check, _slots["filterOptionCheck"])</span>
-                                    <span class="truncate">@ToolsMessages.FilterIncludeEmpty</span>
+                                    <span class="truncate">@TableMessages.FilterIncludeEmpty</span>
                                 </span>
                                 @if (Context.MissingCountOf(Key) is { } missing)
                                 {
@@ -829,24 +829,24 @@
                         @EmbeddedBoolean(rule)
                         break;
                     }
-                    <div class="@_slots["filterChoices"]" role="group" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-slot="filter-boolean">
+                    <div class="@_slots["filterChoices"]" role="group" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-slot="filter-boolean">
                         @{
                             var current = rule?.Value is FilterValue.Boolean b ? (rule.Operator == FilterOperator.IsNot ? !b.Value : b.Value) : (bool?)null;
                         }
                         @Link(Href(new FilterRule(Key, FilterOperator.Is, new FilterValue.Boolean(true))), BoolLabel(true), current == true)
                         @Link(Href(new FilterRule(Key, FilterOperator.Is, new FilterValue.Boolean(false))), BoolLabel(false), current == false)
-                        @Link(Href(null), ToolsMessages.FilterAny, current is null)
+                        @Link(Href(null), TableMessages.FilterAny, current is null)
                     </div>
                     break;
                 case FilterKind.Number:
                     @Shell(StaticNumberFields)
                     break;
                 case FilterKind.Date:
-                    <div class="@_slots["filterChoices"]" role="group" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterPresetsFor, _label)" data-slot="filter-presets">
+                    <div class="@_slots["filterChoices"]" role="group" aria-label="@string.Format(FormatCulture, TableMessages.FilterPresetsFor, _label)" data-slot="filter-presets">
                         @foreach (var preset in DataListDates.PresetsFor(op))
                         {
                             var presetRule = PresetRule(op, preset);
-                            @Link(Href(presetRule), DataListDates.Label(preset, ToolsMessages), presetRule is not null && Equals(presetRule, rule))
+                            @Link(Href(presetRule), DataListDates.Label(preset, TableMessages), presetRule is not null && Equals(presetRule, rule))
                         }
                     </div>
                     @Shell(StaticDateFields)
@@ -869,14 +869,14 @@
             {
                 <input type="hidden" name="@name" value="" />
             }
-            <ul class="@_slots["filterOptions"]" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-slot="filter-options">
+            <ul class="@_slots["filterOptions"]" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-slot="filter-options">
                 @if (op == FilterOperator.Is)
                 {
                     @* Radios cannot be unticked: "Any" is the way to take a single choice off. Its blank value leaves the address unless the filter has a default rule to remove. *@
                     <li class="@_slots["filterOption"]">
                         <label class="@_slots["filterNativeLabel"]">
                             <input type="radio" name="@name" value="" checked="@(selected.Count == 0)" data-kly-prune="@Prune" class="@_slots["filterNativeInput"]" data-slot="filter-option-none" />
-                            <span class="truncate">@ToolsMessages.FilterAny</span>
+                            <span class="truncate">@TableMessages.FilterAny</span>
                         </label>
                     </li>
                 }
@@ -895,16 +895,16 @@
                 }
                 @if (choices.Count == 0 && !IsRemote)
                 {
-                    <li class="@_slots["filterEmpty"]">@ToolsMessages.FilterNoOptions</li>
+                    <li class="@_slots["filterEmpty"]">@TableMessages.FilterNoOptions</li>
                 }
                 @if (IsRemote)
                 {
-                    <li class="@_slots["filterEmpty"]" data-slot="filter-options-script">@ToolsMessages.FilterOptionsNeedScript</li>
+                    <li class="@_slots["filterEmpty"]" data-slot="filter-options-script">@TableMessages.FilterOptionsNeedScript</li>
                 }
                 <li class="@_slots["filterOption"]">
                     <label class="@_slots["filterNativeLabel"]">
                         <input type="checkbox" name="@name" value="@DataListStateQuery.IncludeEmptyToken" checked="@includeEmpty" aria-describedby="@(Context.MissingCountOf(Key) is null ? null : CountId(-1))" class="@_slots["filterNativeInput"]" data-slot="filter-include-empty" />
-                        <span class="truncate">@ToolsMessages.FilterIncludeEmpty</span>
+                        <span class="truncate">@TableMessages.FilterIncludeEmpty</span>
                     </label>
                     @if (Context.MissingCountOf(Key) is { } missing)
                     {
@@ -920,10 +920,10 @@
     {
         var name = Context.FilterFieldName(Key, FilterOperator.Is);
         var current = rule?.Value is FilterValue.Boolean b ? (rule.Operator == FilterOperator.IsNot ? !b.Value : b.Value) : (bool?)null;
-        return @<div class="@_slots["filterChoices"]" role="radiogroup" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-slot="filter-boolean">
+        return @<div class="@_slots["filterChoices"]" role="radiogroup" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-slot="filter-boolean">
             <label class="@_slots["filterNativeLabel"]"><input type="radio" name="@name" value="true" checked="@(current == true)" class="@_slots["filterNativeInput"]" />@BoolLabel(true)</label>
             <label class="@_slots["filterNativeLabel"]"><input type="radio" name="@name" value="false" checked="@(current == false)" class="@_slots["filterNativeInput"]" />@BoolLabel(false)</label>
-            <label class="@_slots["filterNativeLabel"]"><input type="radio" name="@name" value="" checked="@(current is null)" data-kly-prune="@Prune" class="@_slots["filterNativeInput"]" />@ToolsMessages.FilterAny</label>
+            <label class="@_slots["filterNativeLabel"]"><input type="radio" name="@name" value="" checked="@(current is null)" data-kly-prune="@Prune" class="@_slots["filterNativeInput"]" />@TableMessages.FilterAny</label>
         </div>;
     }
 
@@ -942,7 +942,7 @@
             }
             @fields
             <div class="@_slots["filterActions"]">
-                <KlyButton Type="KlyButtonType.Submit" Label="@ToolsMessages.FilterApply" Size="KlySize.Sm" data-slot="filter-apply" />
+                <KlyButton Type="KlyButtonType.Submit" Label="@TableMessages.FilterApply" Size="KlySize.Sm" data-slot="filter-apply" />
             </div>
         </form>;
     }
@@ -954,7 +954,7 @@
 
     private RenderFragment StaticTextFields =>
         @<text><input type="text" name="@Context.FilterFieldName(Key, StaticOperator)" value="@(Rule?.Value is FilterValue.Text text ? text.Value : "")" class="@_slots["filterInput"]"
-                placeholder="@ToolsMessages.FilterTextPlaceholder" aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" autocomplete="off" data-kly-prune="@Prune" data-slot="filter-input" />
+                placeholder="@TableMessages.FilterTextPlaceholder" aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" autocomplete="off" data-kly-prune="@Prune" data-slot="filter-input" />
         @IncludeEmptyField(Context.FilterFieldName(Key, StaticOperator))</text>;
 
     private RenderFragment StaticNumberFields =>
@@ -964,21 +964,21 @@
                 var range = FilterBounds.Read(Rule?.Value);
                 <div class="@_slots["filterRange"]">
                     <div class="@_slots["filterField"]">
-                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterFrom</span>
+                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterFrom</span>
                         <input type="number" name="@Context.FieldName("f." + Key + ".from")" value="@NumberText(range?.From)" min="@NumberText(_filter!.Min)" max="@NumberText(_filter.Max)" step="any" class="@_slots["filterInput"]"
-                               aria-label="@string.Format(FormatCulture, ToolsMessages.FilterFromFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
+                               aria-label="@string.Format(FormatCulture, TableMessages.FilterFromFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
                     </div>
                     <div class="@_slots["filterField"]">
-                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterTo</span>
+                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterTo</span>
                         <input type="number" name="@Context.FieldName("f." + Key + ".to")" value="@NumberText(range?.To)" min="@NumberText(_filter.Min)" max="@NumberText(_filter.Max)" step="any" class="@_slots["filterInput"]"
-                               aria-label="@string.Format(FormatCulture, ToolsMessages.FilterToFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
+                               aria-label="@string.Format(FormatCulture, TableMessages.FilterToFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
                     </div>
                 </div>
             }
             else
             {
                 <input type="number" name="@Context.FilterFieldName(Key, StaticOperator)" value="@NumberText(Rule?.Value)" min="@NumberText(_filter!.Min)" max="@NumberText(_filter.Max)" step="any" class="@_slots["filterInput"]"
-                       aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
+                       aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
             }
             @IncludeEmptyField(StaticOperator == FilterOperator.Between ? Context.FieldName("f." + Key + ".between") : Context.FilterFieldName(Key, StaticOperator))
         </text>;
@@ -990,21 +990,21 @@
                 var range = FilterBounds.Read(Rule?.Value);
                 <div class="@_slots["filterRange"]">
                     <div class="@_slots["filterField"]">
-                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterFrom</span>
+                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterFrom</span>
                         <input type="@DateInputType(range?.From)" name="@Context.FieldName("f." + Key + ".from")" value="@DateText(range?.From)" step="@DateStep(range?.From)" class="@_slots["filterInput"]"
-                               aria-label="@string.Format(FormatCulture, ToolsMessages.FilterFromFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
+                               aria-label="@string.Format(FormatCulture, TableMessages.FilterFromFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
                     </div>
                     <div class="@_slots["filterField"]">
-                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@ToolsMessages.FilterTo</span>
+                        <span class="@_slots["filterFieldLabel"]" aria-hidden="true">@TableMessages.FilterTo</span>
                         <input type="@DateInputType(range?.To)" name="@Context.FieldName("f." + Key + ".to")" value="@DateText(range?.To)" step="@DateStep(range?.To)" class="@_slots["filterInput"]"
-                               aria-label="@string.Format(FormatCulture, ToolsMessages.FilterToFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
+                               aria-label="@string.Format(FormatCulture, TableMessages.FilterToFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
                     </div>
                 </div>
             }
             else
             {
                 <input type="@DateInputType(Rule?.Value)" name="@Context.FilterFieldName(Key, StaticOperator)" value="@DateText(Rule?.Value)" step="@DateStep(Rule?.Value)" class="@_slots["filterInput"]"
-                       aria-label="@string.Format(FormatCulture, ToolsMessages.FilterValueFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
+                       aria-label="@string.Format(FormatCulture, TableMessages.FilterValueFor, _label)" data-kly-prune="@Prune" data-slot="filter-input" />
             }
             @IncludeEmptyField(StaticOperator == FilterOperator.Between ? Context.FieldName("f." + Key + ".between") : Context.FilterFieldName(Key, StaticOperator))
         </text>;

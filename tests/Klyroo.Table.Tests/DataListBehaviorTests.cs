@@ -153,29 +153,29 @@ public sealed class DataListBehaviorTests : BunitContext
         };
         using var controller = new DataListController<TaskRow>(Schema, provider) { PagingMode = DataListPagingMode.Cursor };
 
-        await controller.LoadAsync(Schema.DefaultState);
+        await controller.LoadAsync(Schema.DefaultState, cancellationToken: Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(1, controller.PagesLoaded);
 
-        await controller.LoadMoreAsync();
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(3, controller.PagesLoaded);
         Assert.Equal(5, controller.Rows.Count);
         Assert.False(controller.HasMore);
 
         // Nothing left to append: no page is counted.
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(3, controller.PagesLoaded);
 
         // A refresh asks for the pages on screen again and keeps the count.
-        await controller.RefreshAsync();
+        await controller.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(3, controller.PagesLoaded);
         Assert.Equal(5, controller.Rows.Count);
 
         // A new load starts again from one page; a page that fails to append is not counted.
-        await controller.LoadAsync(Schema.DefaultState with { PageSize = 2 });
+        await controller.LoadAsync(Schema.DefaultState with { PageSize = 2 }, cancellationToken: Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(1, controller.PagesLoaded);
         failNext = true;
-        await controller.LoadMoreAsync();
+        await controller.LoadMoreAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.True(controller.HasLoadMoreError);
         Assert.Equal(1, controller.PagesLoaded);
 

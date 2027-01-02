@@ -145,7 +145,7 @@ public sealed class DataListSummaries<TItem>
     public IReadOnlyList<DataListSummaryScope>? Scopes { get; init; }
 
     /// <summary>
-    /// Label of the summary row (defaults to the localized <see cref="KlyToolsMessages.SummaryTotal"/> "Total" when a single scope is shown,
+    /// Label of the summary row (defaults to the localized <see cref="KlyTableMessages.SummaryTotal"/> "Total" when a single scope is shown,
     /// or the localized scope name when multiple <see cref="Scopes"/> are shown).
     /// </summary>
     public string? Label { get; init; }

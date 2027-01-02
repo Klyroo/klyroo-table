@@ -4,7 +4,7 @@
 
 ## Klyroo.Table.Core
 
-Static classes and extensions (4) · Classes (7) · Records (6) · Structs (2) · Interfaces (3) · Enums (14)
+Static classes and extensions (4) · Classes (8) · Records (6) · Structs (2) · Interfaces (2) · Enums (14)
 
 ### Static classes and extensions
 
@@ -30,7 +30,8 @@ Makes an `IDataListSource` from rows in memory or from a query.
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `static FromItems<TItem>(DataListSchema<TItem> schema, IEnumerable<TItem> items)` | `DataListSource<TItem>` | A source over rows in memory. After you change a `List` you gave, call `DataListSource.NotifyChanged`. |
-| `static FromQueryable<TItem>(DataListSchema<TItem> schema, Func<IQueryable<TItem>> query, IDataListQueryExecutor? executor = null)` | `DataListSource<TItem>` | A source over a query of a database provider. The query is created for each load, so it can come from a context of its own: `() => context.Orders.AsNoTracking()`. |
+| `static FromQueryable<TItem>(DataListSchema<TItem> schema, Func<IQueryable<TItem>> query, IAsyncQueryExecutor executor)` | `DataListSource<TItem>` | A source over a query of a database provider. The query is created for each load, so it can come from a context of its own: `() => context.Orders.AsNoTracking()`. |
+| `static FromQueryable<TItem, TContext>(DataListSchema<TItem> schema, Func<TContext> createContext, Func<TContext, IQueryable<TItem>> query, IAsyncQueryExecutor executor)` | `DataListSource<TItem>` | A source over a query of a context that lives for one load: it is created before the load and disposed after it, also when the load fails or is cancelled. With EF Core, `createContext` is `factory.CreateDbContext`, so two lists of a page never share a context. |
 
 #### `DataListXlsx`
 
@@ -50,7 +51,7 @@ A minimal, valid Office Open XML workbook (.xlsx) writer: one sheet, typed cells
 | `static Write(Stream output, IReadOnlyList<DataListXlsxColumn> columns, IEnumerable<IReadOnlyList<DataListCellValue>> rows, DataListXlsxOptions? options = null)` | `void` | Writes a workbook to `output` (left open). |
 | `static WriteAsync(Stream output, IReadOnlyList<DataListXlsxColumn> columns, IAsyncEnumerable<IReadOnlyList<DataListCellValue>> rows, DataListXlsxOptions? options = null, CancellationToken cancellationToken = default)` | `ValueTask` | Writes a workbook to `output` (left open) as the rows arrive, from a database query or a paged API. |
 
-#### `KlyToolsLocales`
+#### `KlyTableLocales`
 
 `Klyroo.Table` · service
 
@@ -58,20 +59,20 @@ The message tables of Klyroo.Table, one per locale of `KlyLocales.All` and keyed
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `static Ar` | `KlyToolsMessages` | العربية (ar). Needs review. |
-| `static De` | `KlyToolsMessages` | Deutsch. Reviewed. |
-| `static En` | `KlyToolsMessages` | English. Reviewed. |
-| `static Es` | `KlyToolsMessages` | Español (es). Needs review. |
-| `static Fr` | `KlyToolsMessages` | Français. Reviewed. |
-| `static It` | `KlyToolsMessages` | Italiano (it). Needs review. |
-| `static Ja` | `KlyToolsMessages` | 日本語 (ja). Needs review. |
-| `static Nl` | `KlyToolsMessages` | Nederlands (nl). Needs review. |
-| `static Pt` | `KlyToolsMessages` | Português (pt). Needs review. |
-| `static PtBr` | `KlyToolsMessages` | Português (Brasil) (pt-BR). Needs review. |
+| `static Ar` | `KlyTableMessages` | العربية (ar). Needs review. |
+| `static De` | `KlyTableMessages` | Deutsch. Reviewed. |
+| `static En` | `KlyTableMessages` | English. Reviewed. |
+| `static Es` | `KlyTableMessages` | Español (es). Needs review. |
+| `static Fr` | `KlyTableMessages` | Français. Reviewed. |
+| `static It` | `KlyTableMessages` | Italiano (it). Needs review. |
+| `static Ja` | `KlyTableMessages` | 日本語 (ja). Needs review. |
+| `static Nl` | `KlyTableMessages` | Nederlands (nl). Needs review. |
+| `static Pt` | `KlyTableMessages` | Português (pt). Needs review. |
+| `static PtBr` | `KlyTableMessages` | Português (Brasil) (pt-BR). Needs review. |
 | `static ReviewedCodes` | `IReadOnlyList<string>` | The codes whose texts were reviewed by a native speaker. The other tables are drafts waiting for review. |
-| `static Ru` | `KlyToolsMessages` | Русский (ru). Needs review. |
-| `static Tables` | `IReadOnlyDictionary<string, KlyToolsMessages>` | Every table by locale code: the codes of `KlyLocales.All`. |
-| `static ZhCn` | `KlyToolsMessages` | 简体中文 (zh-Hans). Needs review. |
+| `static Ru` | `KlyTableMessages` | Русский (ru). Needs review. |
+| `static Tables` | `IReadOnlyDictionary<string, KlyTableMessages>` | Every table by locale code: the codes of `KlyLocales.All`. |
+| `static ZhCn` | `KlyTableMessages` | 简体中文 (zh-Hans). Needs review. |
 
 ### Classes
 
@@ -83,7 +84,6 @@ Loads the rows of a data list: turns a `DataListState` into a request, runs it a
 
 | Constructor | Description |
 | :--- | :--- |
-| `DataListController<TItem>(IDataListSource<TItem> source)` | Creates a controller over a source. It does not follow `Changed`: call `DataListController.RefreshAsync` then. |
 | `DataListController<TItem>(DataListSchema<TItem> schema, DataListProvider<TItem> provider)` | Creates a controller. |
 
 | Property | Type | Description |
@@ -121,17 +121,14 @@ Loads the rows of a data list: turns a `DataListState` into a request, runs it a
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `Adopt(DataListState state, DataListState loaded, DataListRequest request, DataListResult<TItem> result)` | `void` | Sets a result that was loaded elsewhere (the prerender), without calling the provider. |
 | `BuildRequest(DataListState state)` | `DataListRequest` | The request for a state: sanitized by the schema, carrying the default sort when the state has none and the time zone. |
 | `Cancel()` | `void` | Cancels the load that is running, if any. Its result is ignored. |
-| `static CreateProvider(DataListSchema<TItem> schema, IEnumerable<TItem>? items, DataListProvider<TItem>? provider, IQueryable<TItem>? queryable = null, IDataListQueryExecutor? executor = null)` | `DataListProvider<TItem>` | The one source of a list from what the component was given. |
 | `Dispose()` | `void` | Cancels the running load. The controller cannot load afterwards. |
-| `LoadAsync(DataListState state, bool refresh = false)` | `Task` | Loads the rows for a state. A load that is still running is cancelled and its result, should it arrive, is ignored. The rows of the previous result stay until this one replaces them; a failure keeps them and sets `DataListController.Error`. A page past the last one is replaced by the last page when the total is known (read it back as `DataListController.LoadedState`). |
-| `LoadMoreAsync()` | `Task` | Appends the next page of a cursor-paged list using `DataListController.NextCursor`. Does nothing outside `DataListPagingMode.Cursor`, while a load is running or when there is no next cursor. A newer `DataListController.LoadAsync` cancels this load and ignores its result; a failure keeps the rows loaded so far and `DataListController.NextCursor`, sets `DataListController.LoadMoreError` and lets the caller retry. |
+| `LoadAsync(DataListState state, bool refresh = false, CancellationToken cancellationToken = default)` | `Task` | Loads the rows for a state. A load that is still running is cancelled and its result, should it arrive, is ignored. The rows of the previous result stay until this one replaces them; a failure keeps them and sets `DataListController.Error`. A page past the last one is replaced by the last page when the total is known (read it back as `DataListController.LoadedState`). |
+| `LoadMoreAsync(CancellationToken cancellationToken = default)` | `Task` | Appends the next page of a cursor-paged list using `DataListController.NextCursor`. Does nothing outside `DataListPagingMode.Cursor`, while a load is running or when there is no next cursor. A newer `DataListController.LoadAsync` cancels this load and ignores its result; a failure keeps the rows loaded so far and `DataListController.NextCursor`, sets `DataListController.LoadMoreError` and lets the caller retry. |
 | `Normalize(DataListState state)` | `DataListState` | Brings a state into the range the schema allows: a page of at least 1, a page size from 1 to `DataListSchema.MaxPageSize` (the default one for zero or less), a search without the spaces around it and no cursor unless the list pages by cursor (a stray `c` or `cb` in the address of a list with numbered pages, or with no paging, is dropped), nor a `DataListState.Before` unless `DataListController.BackwardPaging` is on. |
 | `PreviousPageState(DataListState state)` | `DataListState?` | The state that shows the page before the rows on screen: `state` on its first page, without `DataListState.Cursor` and with `DataListController.PreviousCursor` as `DataListState.Before`, or `null` when there is no such page (`DataListController.HasPrevious`). |
-| `RefreshAsync()` | `Task` | Loads the state of the newest load again: the retry after an error and the refresh button. |
-| `SetLoadedTimeZone(string? timeZone)` | `void` | Sets the time zone of the request an adopted result stands for, once the browser told it (the prerender ran in UTC). |
+| `RefreshAsync(CancellationToken cancellationToken = default)` | `Task` | Loads the state of the newest load again: the retry after an error and the refresh button. |
 | `UpdateRow(TItem item)` | `bool` | Replaces a single row in the loaded `DataListController.Result` in place by matching its schema `RowKey`, without querying the provider again. Returns `true` when a matching row was found and replaced. |
 | `UpdateRows(IEnumerable<TItem> items)` | `int` | Replaces matching rows in the loaded `DataListController.Result` in place by their schema `RowKey`, without querying the provider again. Returns the number of rows replaced. |
 
@@ -200,7 +197,7 @@ An `IDataListSource` made from a `DataListProvider`. Use `DataListSource.FromIte
 
 `Klyroo.Table` · class
 
-Hierarchical tree configuration for `KlyDataListTable{TItem}`. Child rows travel with their parent item (`Children`) or load when their parent is expanded (`LoadChildrenAsync`), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft) and visual rail connectors, and participate in row selection according to `Selectable`. When a tree is configured on `KlyDataListTable{TItem}`, summary rows and visual groups are disabled on the table.
+Hierarchical tree configuration for `KlyDataListTable{TItem}`. Child rows travel with their parent item (`Children`) or load when their parent is expanded (`LoadChildrenAsync`), expand and collapse with a chevron button (mouse, Enter/Space, or ArrowRight/ArrowLeft) and visual rail connectors, and participate in row selection according to `SelectionMode`. When a tree is configured on `KlyDataListTable{TItem}`, summary rows and visual groups are disabled on the table.
 
 | Constructor | Description |
 | :--- | :--- |
@@ -212,13 +209,29 @@ Hierarchical tree configuration for `KlyDataListTable{TItem}`. Child rows travel
 | `DefaultExpanded` (init) | `bool` | Whether all branch nodes start expanded by default (`false` by default). When `DefaultExpandedDepth` is set, it takes precedence over this flag. It never loads anything: a node whose children are not loaded (`DataListTree.LoadChildrenAsync`) starts collapsed. |
 | `DefaultExpandedDepth` (init) | `int?` | Optional number of nesting levels expanded by default (`0` = none, `1` = root branches expanded, `2` = roots and their children expanded, etc.). Overrides `DefaultExpanded` when not `null`. Like it, it only expands nodes whose children are loaded. |
 | `HasChildren` (init) | `Func<TItem, bool>?` | With `DataListTree.LoadChildrenAsync`, whether a row whose children are not loaded has any, so that a leaf shows no chevron (`e => e.ReportCount > 0`). Without it every such row can be expanded, and one that turns out to have no children says so. Ignored without `DataListTree.LoadChildrenAsync`. |
-| `LoadChildrenAsync` (init) | `Func<TItem, CancellationToken, ValueTask<IReadOnlyList<TItem>>>?` | Loads the children of a row the first time the user expands it. The table shows a loading line under the row, keeps the children for the next time, and on a failure shows a message with a button to try again. The token is cancelled when the list goes away or gets other rows. Needs a `RowKey` in the schema of the list: the loaded children are kept by it. Only an interactive page loads children. |
-| `Selectable` (init) | `DataListTreeSelectionMode` | Which rows in the tree display a selection checkbox (`DataListTreeSelectionMode.All` by default). |
+| `LoadChildrenAsync` (init) | `Func<DataListTreeLoadContext<TItem>, CancellationToken, ValueTask<IReadOnlyList<TItem>>>?` | Loads the children of a row (`DataListTreeLoadContext.Item`) the first time the user expands it. The table shows a loading line under the row, keeps the children for the next time, and on a failure shows a message with a button to try again. The token is cancelled when the list goes away or gets other rows. Needs a `RowKey` in the schema of the list: the loaded children are kept by it. Only an interactive page loads children. |
+| `SelectionMode` (init) | `DataListTreeSelectionMode` | Which rows in the tree display a selection checkbox (`DataListTreeSelectionMode.All` by default). |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `BuildTree(IReadOnlyList<TItem> rootItems, DataListSchema<TItem>? schema = null)` | `(IReadOnlyList<DataListTreeNode<TItem>>, IReadOnlyList<DataListTreeNode<TItem>>)` | Builds the tree of nodes for the given top-level rows, reading each row's children with `DataListTree.Children`. Each node is keyed by the row key of `schema` when it has one (and the key is not empty), else by its position in the walk; a row whose key was already seen is skipped, with its children, and so is a row listed among the children of one of its descendants (the same instance), so data with a cycle ends. It loads nothing: a row whose children are still to load by `DataListTree.LoadChildrenAsync` gives a node with `DataListTreeNode.ChildrenLoaded` `false`. |
 | `IsDefaultExpanded(int depth)` | `bool` | Whether a branch node at `depth` starts expanded according to the baseline settings. |
+
+#### `DataListTreeLoadContext<TItem>`
+
+`Klyroo.Table` · class
+
+What `DataListTree.LoadChildrenAsync` is asked for: the children of one row of a tree.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DataListTreeLoadContext<TItem>(TItem item, int depth = 0, DataListRequest? request = null)` | Creates a context; a test of a loader makes its own. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Depth` | `int` | The depth of `DataListTreeLoadContext.Item` in the tree: `0` for a row of the page, so its children are at `1`. |
+| `Item` | `TItem` | The row whose children are wanted. |
+| `Request` | `DataListRequest?` | The request the rows on screen were loaded with, to give the children the same sort, or to leave out those its filters do not keep. The list itself neither sorts nor filters what the loader returns. |
 
 #### `DataListTreeNode<TItem>`
 
@@ -243,7 +256,7 @@ One node in the flattened hierarchy produced by `DataListTree{TItem}` over the l
 
 `Klyroo.Table` · class
 
-The default executor: `Count()` and `ToList()`, on the thread that asks. It blocks that thread while the database answers: in Blazor Server that is the thread of the circuit, in WebAssembly the only thread of the page. Use it for tests, small local databases and providers with no asynchronous API; register your own asynchronous `IDataListQueryExecutor` for a real database (for EF Core, one that calls `CountAsync` and `ToListAsync` with the token). The cancellation token is checked before each query, not during it.
+The executor of a `Queryable` list when the app registers no other: `Count()` and `ToList()`, on the thread that asks. It blocks that thread while the database answers: in Blazor Server that is the thread of the circuit, in WebAssembly the only thread of the page. Use it for tests, small local databases and providers with no asynchronous API; register an asynchronous `IAsyncQueryExecutor` for a real database (for EF Core, `EfAsyncQueryExecutor.Instance` of `Klyroo.Query.EntityFrameworkCore`). The cancellation token is checked before each query, not during it.
 
 | Constructor | Description |
 | :--- | :--- |
@@ -255,8 +268,8 @@ The default executor: `Count()` and `ToList()`, on the thread that asks. It bloc
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)` | `ValueTask<int>` | Counts the rows of a query with `Count()`, on the calling thread. The token is checked once, before the query runs. |
-| `ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)` | `ValueTask<List<T>>` | Loads the rows of a query with `ToList()`, on the calling thread. The token is checked once, before the query runs. |
+| `CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default)` | `ValueTask<int>` | Counts the rows of a query with `Count()`, on the calling thread. The token is checked once, before the query runs. |
+| `ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default)` | `ValueTask<List<T>>` | Loads the rows of a query with `ToList()`, on the calling thread. The token is checked once, before the query runs. |
 
 ### Records
 
@@ -348,15 +361,15 @@ How `DataListXlsx` writes a workbook.
 | `SheetName` (init) | `string` | The name of the sheet (31 characters at most, without `[ ] : * ? / \`, which are removed). "Sheet1" by default. |
 | `SizingRows` (init) | `int` | How many of the first rows size the columns that have no `DataListXlsxColumn.Width` (100 by default): they are read before the sheet is written, the rest stream through. |
 
-#### `KlyToolsMessages`
+#### `KlyTableMessages`
 
 `Klyroo.Table` · record
 
-Every text the components of Klyroo.Table render: accessible names, labels, hints. One set per locale of Klyroo.UI (`KlyToolsLocales`); build a variant with a `with` expression and register it with `KlyrooTableOptions.Messages`.
+Every text the components of Klyroo.Table render: accessible names, labels, hints. One set per locale of Klyroo.UI (`KlyTableLocales`); build a variant with a `with` expression and register it with `KlyrooTableOptions.Messages`.
 
 | Constructor | Description |
 | :--- | :--- |
-| `KlyToolsMessages()` | Creates the table with the English texts. |
+| `KlyTableMessages()` | Creates the table with the English texts. |
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -548,7 +561,7 @@ Every text the components of Klyroo.Table render: accessible names, labels, hint
 | `TreeExpandAll` (init) | `string` | Label of an action that expands every branch row of a tree table. |
 | `TreeLoadError` (init) | `string` | Text under a tree row whose children could not be loaded. {0} is the row label or position. |
 | `TreeLoading` (init) | `string` | Text under a tree row while its children load. {0} is the row label or position. |
-| `TreeRetry` (init) | `string` | Accessible name of the button that loads the children of a tree row again after a failure. {0} is the row label or position. It starts with the text the button shows (`KlyToolsMessages.Retry`). |
+| `TreeRetry` (init) | `string` | Accessible name of the button that loads the children of a tree row again after a failure. {0} is the row label or position. It starts with the text the button shows (`KlyTableMessages.Retry`). |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
@@ -613,17 +626,6 @@ Where a data list keeps the choices of the user for its columns and views, by th
 | :--- | :--- | :--- |
 | `LoadAsync(string key, CancellationToken cancellationToken)` | `ValueTask<DataListPreferences?>` | The preferences saved for a list, or `null` when there are none. A list asks once, before it loads its rows, so that they never show up in other columns: answer fast. A static render and a prerender ask too, and a prerender hands the answer to the interactive render. |
 | `SaveAsync(string key, DataListPreferences preferences, CancellationToken cancellationToken)` | `ValueTask` | Saves the preferences of a list, replacing the ones it had. The list calls it half a second after the last change of the user, once at a time and always with the latest preferences; it does not wait for the answer to show the change. Preferences that are empty (`DataListPreferences.IsEmpty`) mean the user went back to the defaults: the entry can be deleted. |
-
-#### `IDataListQueryExecutor`
-
-`Klyroo.Table` · interface
-
-Runs the queries a data list builds for a `Queryable` source (`QueryableDataList.Apply`): the count of the matching rows and the page. The list asks the service container for one, so an adapter package replaces how the queries run (EF Core's `CountAsync` and `ToListAsync`, with the cancellation token of the request) without the list referencing the provider. `SynchronousDataListQueryExecutor` is the default.
-
-| Method | Returns | Description |
-| :--- | :--- | :--- |
-| `CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)` | `ValueTask<int>` | Counts the rows of a query. |
-| `ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)` | `ValueTask<List<T>>` | Loads the rows of a query. A cursor needs the sort values the database computed next to each row: the list passes `DataListQuery.Rows` (an `IQueryable<DataListRow<T>>`) here, so the projection is part of the query and needs nothing from the executor. |
 
 #### `IDataListSource<TItem>`
 
@@ -820,7 +822,7 @@ Components (31) · Static classes and extensions (1) · Classes (19) · Records 
 
 #### `DataListPartBase<TItem>`
 
-`Klyroo.Table` · component · inherits `KlyToolsComponentBase`
+`Klyroo.Table` · component · inherits `KlyTableComponentBase`
 
 Base of the parts of a `KlyDataList`: takes the cascaded `DataListContext` and renders again when it changes. Derive from it to write a part of your own.
 
@@ -828,11 +830,11 @@ Base of the parts of a `KlyDataList`: takes the cascaded `DataListContext` and r
 | :--- | :--- | :--- |
 | `Ui` | `DataListUi?` | Per-instance classes for each slot. |
 
-Also accepts the parameters of `KlyToolsComponentBase`.
+Also accepts the parameters of `KlyTableComponentBase`.
 
 #### `KlyDataList<TItem>`
 
-`Klyroo.Table` · component · inherits `KlyToolsComponentBase`
+`Klyroo.Table` · component · inherits `KlyTableComponentBase`
 
 A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Queryable`, `KlyDataList.Provider` or `KlyDataList.Source`) for a `DataListState` (search, filters, sort, page), keeps that state in the URL, and shares it with its parts (`KlyDataListTable`, `KlyDataListPagination`, `KlyDataListSearch`...) through a `DataListContext`. Without child content it renders a default layout: search, result count, refresh, filter tags, error state, table and pagination.
 
@@ -848,21 +850,21 @@ A data list: it loads rows from one source (`KlyDataList.Items`, `KlyDataList.Qu
 | `PreferencesKey` | `string?` | Name under which column visibility, order, pinning and widths are saved in the grouped cookie `klyroo-dl-cols` (scoped to the path base of the app like the other Klyroo cookies, SameSite=Lax, a year, capped at 3,000 characters across up to 32 lists with least-recently-updated eviction, and 600 characters per list), or a localStorage entry of the same name in a Blazor Hybrid web view (MAUI), where there is no server to read a cookie. Statically rendered and prerendered lists read it from the request when the server calls `AddKlyrooServer()` (package `Klyroo.UI.Server`), so the first paint already has the user's columns; an interactive list takes it from the prerender or from the browser. Only letters, digits, `_` and `-` are kept (64 characters at most). Without a key the preferences stay in memory for the life of the component. Never part of the URL. |
 | `PreferencesStore` | `IDataListPreferencesStore?` | Where the preferences of this list are saved, in place of the `IDataListPreferencesStore` the app registered or, without one, of the cookie described at `KlyDataList.PreferencesKey`. It needs a `KlyDataList.PreferencesKey`, and is fixed for the life of the list. The list waits for it before it loads its rows. A store that fails is logged and never stops the list. |
 | `Provider` | `DataListProvider<TItem>?` | Loads a page of rows for a request, from a database, an HTTP API or anything else. It receives a token that is cancelled when a newer request replaces it. |
-| `Queryable` | `IQueryable<TItem>?` | A query of a database provider (an EF Core `DbSet`, with the filters that are not the user's already applied): the list turns each request into queries with `QueryableDataList` and runs them through the `IDataListQueryExecutor` of the container. Needs a `KlyDataList.Schema`. The default executor blocks the thread while the database answers: register an asynchronous `IDataListQueryExecutor` (for EF Core, one that calls `CountAsync` and `ToListAsync` with the token). An `AsQueryable()` over a list is rejected: use `KlyDataList.Items`. A DbContext allows one query at a time: give the list a context of its own (a factory) when the page has several. |
+| `Queryable` | `IQueryable<TItem>?` | A query of a database provider (an EF Core `DbSet`, with the filters that are not the user's already applied): the list turns each request into queries with `QueryableDataList` and runs them through the `IAsyncQueryExecutor` of the container. Needs a `KlyDataList.Schema`. The default executor blocks the thread while the database answers: register an asynchronous `IAsyncQueryExecutor` (for EF Core, `EfAsyncQueryExecutor.Instance` of `Klyroo.Query.EntityFrameworkCore`). An `AsQueryable()` over a list is rejected: use `KlyDataList.Items`. A DbContext allows one query at a time: give the list a context of its own (a factory) when the page has several. |
 | `ResultJson` | `JsonTypeInfo<DataListResult<TItem>>?` | Metadata to serialize the result of the prerender (`MyJson.Default.DataListResultMyRow`, from a `JsonSerializerContext` of the app with `[JsonSerializable(typeof(DataListResult<MyRow>))]`). The result of a prerendered list is then handed to the interactive render (WebAssembly, Server or Auto), which shows it at once and does not load it again. Without it nothing is persisted and the interactive render loads the list a second time. Lists that persist need distinct `KlyDataList.UrlKey` or `KlyDataList.PersistKey` values (two of the same row type under the same key throw). |
 | `Schema` | `DataListSchema<TItem>?` | What a request may ask for: which fields sort, which filter, the default sort and page size. The schema is fixed for the life of the list: a new instance given after the first render is ignored (build it once, in a static field or a cached service; an inline `DataListSchema.For<T>(...)` in markup would create a new one on every render), and giving another schema means re-keying the list with `@key`. Optional for a list of rows in memory whose `KlyDataListColumnBase`s name a `Property` (or a `Value` and a `Key`): those columns then describe the schema (every one sortable unless it says otherwise). A provider or a queryable needs a schema, because it is the schema that drops what a request must not ask for. |
 | `Selectable` | `bool?` | Shows a checkbox column (a header box that selects the rows of the page, a box per row). `null`, the default, shows it when the list has a `KlyDataListSelectionActions` bar or `KlyDataList.SelectedKeys` is bound; `false` turns selection off whatever else is there. Selection needs a `RowKey` in the schema and is interactive only: a statically rendered list has no checkbox column (a prerender of an interactive page shows the boxes disabled until the page is interactive). |
 | `SelectedKeys` | `IReadOnlySet<string>?` | The keys (`RowKey` of the schema, as text) of the ticked rows. Bind it with `@bind-SelectedKeys` to read or set the selection; give a new set when you change it (the list compares references). Keys the list cannot keep (rows that are not on the page of a list over a provider, unless `KlyDataList.SelectionScope` is `DataListSelectionScope.AcrossPages`, and rows the search no longer matches) are dropped and reported through `KlyDataList.SelectedKeysChanged`. |
 | `SelectedKeysChanged` | `EventCallback<IReadOnlySet<string>>` | Raised with a new set when the user ticks or unticks rows, or when rows leave the selection because a new result no longer holds them. |
 | `SelectionScope` | `DataListSelectionScope` | Whether the ticked rows stay ticked on other pages: see `DataListSelectionScope`. |
-| `Source` | `IDataListSource<TItem>?` | The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed (`Changed`). `KlyDataList.Schema` is not needed, and wins over the one of the source when it is set. |
+| `Source` | `IDataListSource<TItem>?` | The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed (`Changed`). The list uses the schema of the source: leave `KlyDataList.Schema` out. The list never disposes a source. |
 | `State` | `DataListState?` | The search, filters, sort, page and page size. Bind it with `@bind-State` to read or set it from outside: a value you set (a reset button) is written to the URL (a history entry) with `KlyDataList.UrlSync`, or loaded directly without it. With `KlyDataList.UrlSync` the URL wins at the start: this value only starts the list when the URL holds none of its keys. |
 | `StateChanged` | `EventCallback<DataListState>` | Raised when the state changes, from the list or, with URL sync, from the URL (a link, Back and Forward, a typed address). |
 | `Ui` | `DataListUi?` | Per-instance classes for each slot. |
 | `UrlKey` | `string?` | A prefix for the URL keys of this list (`users` gives `users.s`, `users.p`): needed when a page has several lists that sync with the URL. Without it the keys are `q`, `p`, `ps`, `s`, `f.<key>`, `c` and `l`. |
 | `UrlSync` | `bool` | Keeps the state in the URL (true by default): a page or a sort is pushed as a history entry, so Back restores it, and a typed or shared address loads its state. In static server rendering the controls are links and GET forms. Turn it off for a list in a dialog. |
 
-Also accepts the parameters of `KlyToolsComponentBase`.
+Also accepts the parameters of `KlyTableComponentBase`.
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
@@ -891,12 +893,12 @@ Also accepts the parameters of `DataListActionPartBase<TItem>`.
 
 `Klyroo.Table` · component · inherits `DataListPartBase<TItem>`
 
-The add filter button: a menu that lists the filters of the schema that are not on, and opens the editor of the one you pick. With many filters the menu gets a search field (`KlyDataListAddFilter.SearchFrom`).
+The add filter button: a menu that lists the filters of the schema that are not on, and opens the editor of the one you pick. With many filters the menu gets a search field (`KlyDataListAddFilter.SearchThreshold`).
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `ApplyMode` | `DataListApplyMode` | Whether the editors apply each change at once (`DataListApplyMode.Live`) or wait for an Apply button (`DataListApplyMode.Submit`). |
-| `SearchFrom` | `int` | The number of filters from which the menu has a search field. Defaults to 8. |
+| `SearchThreshold` | `int` | The number of filters from which the menu has a search field. Defaults to 8. |
 | `Size` | `KlySize?` | The size of the button. Defaults to small. |
 
 Also accepts the parameters of `DataListPartBase<TItem>`.
@@ -998,13 +1000,13 @@ A button that opens a popover to show and hide columns, reorder them, pin them t
 | `AllowReorder` | `bool` | Shows the drag grip and the Move up / Move down buttons to reorder columns (true by default). |
 | `Label` | `string?` | Label of the trigger button and heading of the popover. Defaults to the localized "Columns". |
 | `SearchThreshold` | `int` | Shows a search box inside the panel when at least this many configurable columns exist (30 by default; 0 always shows it; a negative number never). |
-| `Size` | `KlySize` | Size of the trigger button (small by default). |
+| `Size` | `KlySize?` | Size of the trigger button (small by default). |
 
 Also accepts the parameters of `DataListPartBase<TItem>`.
 
 #### `KlyDataListEmpty`
 
-`Klyroo.Table` · component · inherits `KlyToolsComponentBase`
+`Klyroo.Table` · component · inherits `KlyTableComponentBase`
 
 The empty state of a data list: an icon, a title, a description and optional actions. The table and the grid draw it when there are no rows.
 
@@ -1017,7 +1019,7 @@ The empty state of a data list: an icon, a title, a description and optional act
 | `Title` | `string?` | The title. Without it, the localized "No results". |
 | `Ui` | `DataListEmptyUi?` | Per-instance classes for each slot. |
 
-Also accepts the parameters of `KlyToolsComponentBase`.
+Also accepts the parameters of `KlyTableComponentBase`.
 
 #### `KlyDataListErrorState<TItem>`
 
@@ -1166,7 +1168,7 @@ The header of a group of rows in a table, a grid or a summary list: an optional 
 | `GroupBy` | `DataListGroupBy<TItem>?` | Optional grouping definition supplying the label and summary templates of `DataListGroupBy`. |
 | `OnToggle` | `EventCallback<bool>` | Raised when the fold/unfold button is clicked. When not bound, toggles the group on `DataListContext`. |
 | `Selectable` | `bool?` | Overrides whether the group header displays a select-all-in-group checkbox. Defaults to `DataListContext.SelectionVisible`. |
-| `ToggleLabel` | `string?` | Accessible name of the fold/unfold button. Defaults to the localized `KlyToolsMessages.GroupToggle` formatted with `DataListGroup.Label`. |
+| `ToggleLabel` | `string?` | Accessible name of the fold/unfold button. Defaults to the localized `KlyTableMessages.GroupToggle` formatted with `DataListGroup.Label`. |
 
 Also accepts the parameters of `DataListPartBase<TItem>`.
 
@@ -1245,7 +1247,7 @@ Also accepts the parameters of `DataListPartBase<TItem>`.
 
 #### `KlyDataListRowActions<TItem>`
 
-`Klyroo.Table` · component · inherits `KlyToolsComponentBase`
+`Klyroo.Table` · component · inherits `KlyTableComponentBase`
 
 The actions of one row: buttons up to `KlyDataListRowActions.MaxVisible`, then a menu, and below the `md` breakpoint one button that opens a sheet. The table and the grid place it for you when they have `RowActions`; use it directly in a template of your own.
 
@@ -1256,10 +1258,10 @@ The actions of one row: buttons up to `KlyDataListRowActions.MaxVisible`, then a
 | `MaxVisible` | `int` | How many actions show as buttons on a wide screen; the others go into a menu (3 by default). 0 puts them all behind one button. Below the `md` breakpoint every action is in a sheet. |
 | `OnError` | `EventCallback<DataListRowActionFailure<TItem>>` | Raised when an action threw or reported a failure; the list is not refreshed and nothing is rethrown. Without a handler an exception is logged. |
 | `Position` | `int` | The place of the row on the page, from 1: it names the actions of a row that has no `RowLabel` in the schema. |
-| `Size` | `KlySize` | The size of the buttons. |
+| `Size` | `KlySize?` | The size of the buttons. |
 | `Ui` | `DataListUi?` | Per-instance classes for each slot. |
 
-Also accepts the parameters of `KlyToolsComponentBase`.
+Also accepts the parameters of `KlyTableComponentBase`.
 
 #### `KlyDataListSearch<TItem>`
 
@@ -1291,7 +1293,7 @@ The bar of bulk actions on the selected rows: the number of rows ticked, a switc
 | :--- | :--- | :--- |
 | `MaxVisible` | `int` | How many actions show as buttons; the others go into a "More actions" menu (3 by default). |
 | `Position` | `DataListSelectionBarPosition` | Whether the bar sticks to the bottom of its list while the list is on screen (the default) or is fixed to the bottom of the window. |
-| `Scope` | `bool` | Shows the switch between the ticked rows and every result when the source knows how many results there are (true by default). |
+| `ShowScope` | `bool` | Shows the switch between the ticked rows and every result when the source knows how many results there are (true by default). |
 
 Also accepts the parameters of `DataListActionPartBase<TItem>`.
 
@@ -1311,7 +1313,7 @@ A menu that picks the sort field and its direction, or restores the default sort
 | `Label` | `string?` | Label of the trigger button and heading of the popover. Defaults to the localized "Sort". |
 | `Layouts` | `IReadOnlyList<DataListLayout>?` | Layouts in which the sort menu is shown (for example `[DataListLayout.Grid]` when the table headers already sort). When `null`, shown in every layout. |
 | `Multiple` | `bool?` | Whether the menu edits a list of sorts: `true` always shows the active sorts in order, with a button to reverse, move and remove each, and the fields that can still be added; `false` keeps the menu that picks one field and its direction; `null` (the default) is the second until the list sorts by more than one field (a Shift+click on a header), then the first, so a sort of several keys can always be seen and changed. |
-| `Size` | `KlySize` | Size of the trigger button (small by default). |
+| `Size` | `KlySize?` | Size of the trigger button (small by default). |
 
 Also accepts the parameters of `DataListPartBase<TItem>`.
 
@@ -1384,7 +1386,7 @@ A toggle that switches the table between its columns and the compact summary row
 
 Also accepts the parameters of `DataListPartBase<TItem>`.
 
-#### `KlyToolsComponentBase`
+#### `KlyTableComponentBase`
 
 `Klyroo.Table` · component · inherits `KlyComponentBase`
 
@@ -1402,7 +1404,7 @@ Registration of Klyroo.Table in the service container.
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `static AddKlyrooTable(IServiceCollection services, Action<KlyrooTableOptions>? configure = null)` | `IServiceCollection` | Registers Klyroo.Table, and Klyroo.UI and Klyroo.Query with it. It also registers `SynchronousDataListQueryExecutor` as the `IDataListQueryExecutor` unless one is registered already. Call it in the `Program.cs` of the server and of the WebAssembly client, or in `MauiProgram.cs`. |
+| `static AddKlyrooTable(IServiceCollection services, Action<KlyrooTableOptions>? configure = null)` | `IServiceCollection` | Registers Klyroo.Table, and Klyroo.UI and Klyroo.Query with it. It also registers `SynchronousDataListQueryExecutor` as the `IAsyncQueryExecutor` unless one is registered already. Call it in the `Program.cs` of the server and of the WebAssembly client, or in `MauiProgram.cs`. |
 
 ### Classes
 
@@ -1668,10 +1670,10 @@ Declarative configuration for the unfiltered empty state of `KlyDataListTable` o
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `Action` (init) | `DataListEmptyAction?` | Optional first-use call-to-action shown only when the list is empty without active search or filters. |
-| `Description` (init) | `string?` | Optional description overriding the localized `KlyToolsMessages.NoResultsDescription`. |
+| `Description` (init) | `string?` | Optional description overriding the localized `KlyTableMessages.NoResultsDescription`. |
 | `HideDescription` (init) | `bool` | When `true`, hides the description line on the unfiltered empty state. |
 | `Icon` (init) | `string?` | Optional icon name overriding the default empty-state icon (or empty string to hide the icon). |
-| `Title` (init) | `string?` | Optional title overriding the localized `KlyToolsMessages.NoResults`. |
+| `Title` (init) | `string?` | Optional title overriding the localized `KlyTableMessages.NoResults`. |
 
 #### `DataListFilterCellContext<TItem>`
 
@@ -1750,7 +1752,7 @@ A grouping by a value of type `TKey`, from `DataListGroupBy.By` or `DataListGrou
 | :--- | :--- | :--- |
 | `Comparer` | `IEqualityComparer<TKey>?` | Tells when two values are the same group; `null` for the default equality of the type. |
 | `DefaultCollapsed` (get, set) | `Func<DataListGroup<TItem, TKey>, bool>?` | Optional per-group predicate determining whether a group starts collapsed (folded) by default. Wins over `DataListGroupBy.Collapsed`. |
-| `Label` (get, set) | `Func<DataListGroup<TItem, TKey>, string?>?` | Formats the heading label of a group. When `null`, formats `DataListGroup.Value` or uses the localized "Other" label (`KlyToolsMessages.GroupEmpty`) for empty values. |
+| `Label` (get, set) | `Func<DataListGroup<TItem, TKey>, string?>?` | Formats the heading label of a group. When `null`, formats `DataListGroup.Value` or uses the localized "Other" label (`KlyTableMessages.GroupEmpty`) for empty values. |
 | `LabelTemplate` (get, set) | `RenderFragment<DataListGroup<TItem, TKey>>?` | Custom template for the group heading label inside `KlyDataListGroupHeader`. |
 | `Order` | `IReadOnlyList<TKey>?` | Group values placed first, in this order. Remaining non-empty groups follow in ascending value order, and the empty group (`null` or blank) comes last unless a blank value is listed. |
 | `Summary` (get, set) | `Func<DataListGroup<TItem, TKey>, string?>?` | Formats the summary badge shown beside the group label. When `null`, shows the number of rows in the group. Return an empty string to hide the badge. |
@@ -1848,7 +1850,7 @@ Footer summary configuration (`<tfoot>`) for `KlyDataListTable`. When omitted on
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `Label` (init) | `string?` | Label of the summary row (defaults to the localized `KlyToolsMessages.SummaryTotal` "Total" when a single scope is shown, or the localized scope name when multiple `DataListSummaries.Scopes` are shown). |
+| `Label` (init) | `string?` | Label of the summary row (defaults to the localized `KlyTableMessages.SummaryTotal` "Total" when a single scope is shown, or the localized scope name when multiple `DataListSummaries.Scopes` are shown). |
 | `ResolveAsync` (init) | `Func<DataListSummaryResolveContext<TItem>, ValueTask<IReadOnlyDictionary<string, DataListSummaryValue>>>?` | Optional asynchronous resolver returning a map of column key to aggregated value (`DataListSummaryValue`, converted implicitly from a number or a text) for a scope (for remote sources or custom async totals). For `DataListSummaryScope.Filtered` it wins over `DataListResult.Summaries`, which needs no second request. Columns not present in the returned dictionary fall back to that, then, when the list holds the rows of the scope, to their declared `KlyDataListColumnBase.Summary` or `KlyDataListColumn.SummaryValue`. |
 | `Scope` (init) | `DataListSummaryScope` | The default scope aggregated when `DataListSummaries.Scopes` is not set (`DataListSummaryScope.Filtered` by default). |
 | `Scopes` (init) | `IReadOnlyList<DataListSummaryScope>?` | Optional list of scopes to render as separate summary rows in `<tfoot>` (for example `[DataListSummaryScope.Page, DataListSummaryScope.Filtered]`). When `null` or empty, renders one row for `DataListSummaries.Scope`. |
@@ -1872,7 +1874,7 @@ Configuration of Klyroo.Table: its component themes and its message tables. It i
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `Messages(string localeCode, Func<KlyToolsMessages, KlyToolsMessages> change)` | `KlyrooTableOptions` | Changes the texts of a locale, like `KlyLocales.Extend` does for Klyroo.UI: `change` receives the table the locale resolves to and returns the one to use, usually `m => m with { ... }`. `localeCode` is a code of `KlyLocales.All` ("fr"), or the code of a locale you added ("en-AU", "tlh"): a locale without a table of its own starts from the table `KlyLocales.ResolveCode` picks for it, then its changes apply. Like the themes, the messages become read-only the first time a component resolves a text. |
+| `Messages(string localeCode, Func<KlyTableMessages, KlyTableMessages> change)` | `KlyrooTableOptions` | Changes the texts of a locale, like `KlyLocales.Extend` does for Klyroo.UI: `change` receives the table the locale resolves to and returns the one to use, usually `m => m with { ... }`. `localeCode` is a code of `KlyLocales.All` ("fr"), or the code of a locale you added ("en-AU", "tlh"): a locale without a table of its own starts from the table `KlyLocales.ResolveCode` picks for it, then its changes apply. Like the themes, the messages become read-only the first time a component resolves a text. |
 
 ### Records
 

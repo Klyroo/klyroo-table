@@ -95,20 +95,10 @@ The token you receive is cancelled when a newer request replaces the one in flig
 
 Goal: a list over a `DbSet`, with the counting and loading done asynchronously by EF Core.
 
-Give the list a `Queryable`. It turns each request into queries with the schema and runs them through the `IDataListQueryExecutor` in the service container. The default one, `SynchronousDataListQueryExecutor`, calls `Count()` and `ToList()` and blocks the calling thread while the database answers: in Blazor Server that is the thread of the circuit. For a real database, register an executor that awaits EF Core:
+Give the list a `Queryable`. It turns each request into queries with the schema and runs them through the `IAsyncQueryExecutor` in the service container. The default one, `SynchronousDataListQueryExecutor`, calls `Count()` and `ToList()` and blocks the calling thread while the database answers: in Blazor Server that is the thread of the circuit. For a real database, add the package `Klyroo.Query.EntityFrameworkCore` and register its executor, which awaits EF Core and passes the cancellation token on:
 
-```csharp
-using Klyroo.Table;
-using Microsoft.EntityFrameworkCore;
-
-public sealed class EfDataListQueryExecutor : IDataListQueryExecutor
-{
-    public async ValueTask<int> CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken) =>
-        await query.CountAsync(cancellationToken);
-
-    public async ValueTask<List<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken) =>
-        await query.ToListAsync(cancellationToken);
-}
+```bash
+dotnet add package Klyroo.Query.EntityFrameworkCore --prerelease
 ```
 
 The entity and the context are ordinary EF Core code:
@@ -134,13 +124,15 @@ Register the executor next to `AddKlyrooTable()`. `AddKlyrooTable()` registers t
 
 ```csharp
 // Program.cs
+using Klyroo.Query;
+using Klyroo.Query.EntityFrameworkCore;
 using Klyroo.Table;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddKlyrooTable();
-builder.Services.AddSingleton<IDataListQueryExecutor, EfDataListQueryExecutor>();
+builder.Services.AddSingleton<IAsyncQueryExecutor>(EfAsyncQueryExecutor.Instance);
 builder.Services.AddDbContextFactory<ShopContext>(o => o.UseSqlite("Data Source=shop.db"));
 ```
 
@@ -216,7 +208,9 @@ The list keeps its page, search, filters and selection, and the previous rows st
 Two shortcuts cover the sources you already have:
 
 - `DataListSource.FromItems(schema, items)` runs the requests over rows in memory. A list is read again at each load: change it, then call `NotifyChanged()`.
-- `DataListSource.FromQueryable(schema, () => db.Orders, executor)` asks for a new query at each load, so a context with a short life can be created there.
+- `DataListSource.FromQueryable(schema, factory.CreateDbContext, db => db.Orders, EfAsyncQueryExecutor.Instance)` creates a context for each load and disposes it after, with the `IDbContextFactory<T>` of EF Core. Without the factory, `FromQueryable(schema, () => db.Orders, executor)` asks for the query of a context of yours, which nothing disposes.
+
+Leave `Schema` out of a list with a `Source`: the list takes the one of its source, and another instance is an error. A list does not dispose its source; the container or the page that made it does.
 
 A source registered as a singleton is shared by every user of a server app. Register it as scoped when its rows depend on who is signed in.
 
@@ -367,7 +361,7 @@ The tags and the panel are made of smaller parts, which also work on their own a
 ```razor
 <KlyDataList TItem="Order" Schema="Schema" Items="Orders" Label="Orders">
     <div class="flex items-center gap-2">
-        <KlyDataListAddFilter TItem="Order" SearchFrom="5" />
+        <KlyDataListAddFilter TItem="Order" SearchThreshold="5" />
         <KlyDataListClearFilters TItem="Order" Label="Show every order" />
     </div>
     <div class="max-w-xs">
@@ -377,7 +371,7 @@ The tags and the panel are made of smaller parts, which also work on their own a
 </KlyDataList>
 ```
 
-`KlyDataListAddFilter` lists the filters that are not on yet and opens the editor of the one the user picks; from `SearchFrom` filters (8 by default) its menu has a search field. `KlyDataListClearFilters` shows only while a filter is on, and leaves the search and the sort alone. `KlyDataListFilterEditor` takes the `Key` of a filter of the schema and draws the editor of its kind.
+`KlyDataListAddFilter` lists the filters that are not on yet and opens the editor of the one the user picks; from `SearchThreshold` filters (8 by default) its menu has a search field. `KlyDataListClearFilters` shows only while a filter is on, and leaves the search and the sort alone. `KlyDataListFilterEditor` takes the `Key` of a filter of the schema and draws the editor of its kind.
 
 ## Keep the state in the URL, or set it from code
 
@@ -1089,7 +1083,7 @@ For hierarchical rows, give the table a `DataListTree<T>` and load only the top-
     {
         Children = e => e.Reports,
         DefaultExpandedDepth = 1,
-        Selectable = DataListTreeSelectionMode.Roots,
+        SelectionMode = DataListTreeSelectionMode.Roots,
     };
 
     private static readonly Employee[] Staff =
@@ -1103,7 +1097,7 @@ Search, filters, sort and paging apply to the top-level rows the source returns,
 
 ### Load the children of a tree row when it is expanded
 
-Goal: a tree over a hierarchy that is too large to send with the page. Give the tree a `LoadChildrenAsync` in place of `Children`. The first time the user expands a row, the table calls it, shows a loading line under the row and keeps the children for the next time. When it throws, the table shows a message with a "Try again" button under that row, logs the error, and the rest of the list keeps working:
+Goal: a tree over a hierarchy that is too large to send with the page. Give the tree a `LoadChildrenAsync` in place of `Children`. The first time the user expands a row, the table calls it with a `DataListTreeLoadContext` (the `Item`, its `Depth` and the `Request` of the rows on screen), shows a loading line under the row and keeps the children for the next time. When it throws, the table shows a message with a "Try again" button under that row, logs the error, and the rest of the list keeps working:
 
 ```razor
 @page "/folders"
@@ -1134,7 +1128,7 @@ Goal: a tree over a hierarchy that is too large to send with the page. Give the 
         {
             // A folder without subfolders shows no chevron.
             HasChildren = f => f.SubfolderCount > 0,
-            LoadChildrenAsync = (folder, cancellationToken) => Store.ChildrenAsync(folder.Id, cancellationToken),
+            LoadChildrenAsync = (parent, cancellationToken) => Store.ChildrenAsync(parent.Item.Id, cancellationToken),
         };
         _actions =
         [
@@ -1328,10 +1322,10 @@ Derive from `DataListPartBase<TItem>`. It gives the component the `Context` of t
 ```
 
 - `SetState` receives a function, so two parts that change the list in the same event do not lose each other's change. The change goes through the URL like any other.
-- `ToolsMessages` has the texts of the package in the language of the page.
+- `TableMessages` has the texts of the package in the language of the page.
 - A static render has no events. Use `Context.HrefWith(change)`, which gives the address of the same change, when your part must work there. It is `null` when the list does not write its state to the URL.
 
-The other base classes are `KlyDataListColumnBase<TItem>`, which every kind of column shares, and `KlyToolsComponentBase`, for a component of the package that does not belong to a list.
+The other base classes are `KlyDataListColumnBase<TItem>`, which every kind of column shares, and `KlyTableComponentBase`, for a component of the package that does not belong to a list.
 
 ## Group columns under a shared header
 
@@ -1404,7 +1398,7 @@ builder.Services.AddKlyrooTable(table =>
 
 Messages and themes become read-only the first time a component resolves them, so change them before the app renders; changing them later throws an `InvalidOperationException`. Twelve locales are built in (`ar`, `de`, `en`, `es`, `fr`, `it`, `ja`, `nl`, `pt`, `pt-BR`, `ru`, `zh-Hans`), and only English, French and German are reviewed by a native speaker: change the others the same way if their wording is wrong for you. The locale follows the one of Klyroo.UI.
 
-Each table of texts is a `KlyToolsMessages`, and `KlyToolsLocales` holds the built-in ones, so a test can check a text without copying it: `Assert.Contains(KlyToolsLocales.Fr.ClearFilters, cut.Markup)`.
+Each table of texts is a `KlyTableMessages`, and `KlyTableLocales` holds the built-in ones, so a test can check a text without copying it: `Assert.Contains(KlyTableLocales.Fr.ClearFilters, cut.Markup)`.
 
 For one list, `Ui` adds classes to any slot, merged with the theme classes. `Root` is the outer element; the other slots are grouped by area:
 

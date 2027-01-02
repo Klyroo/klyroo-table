@@ -238,4 +238,30 @@ public sealed class RememberedFilterTests : BunitContext
         bound.WaitForAssertion(() => Assert.Equal(["Beta UI"], Titles(bound)));
         Assert.Single(_storage.Invocations, i => i.Identifier == "readAll");
     }
+
+    [Fact]
+    public void A_filter_with_OR_comes_from_the_URL_and_goes_with_clear_filters()
+    {
+        Stored("f.team=Infra");
+        var tree = DataListFilterGroup.Or(
+            new FilterRule("team", FilterOperator.Is, new FilterValue.Text("Frontend")),
+            new FilterRule("hours", FilterOperator.Gt, new FilterValue.Number(15)));
+        var url = DataListStateQuery.ToQuery(Schema.DefaultState with { FilterGroup = tree }, Schema, "tasks");
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/?" + string.Join('&', url.Select(p => p.Key + "=" + Uri.EscapeDataString(p.Value))) + "&other=1");
+
+        var cut = RenderList();
+
+        // The remembered team is not added to a filter that already is a whole.
+        cut.WaitForAssertion(() => Assert.Equal(["Beta UI", "Delta Tests"], Titles(cut)));
+        Assert.Contains("tasks.fg=", navigation.Uri, StringComparison.Ordinal);
+        Assert.True(cut.Instance.IsFiltered);
+
+        cut.InvokeAsync(() => cut.Instance.ResetAll());
+
+        cut.WaitForAssertion(() => Assert.Equal(4, Titles(cut).Count));
+        Assert.DoesNotContain("tasks.fg", navigation.Uri, StringComparison.Ordinal);
+        Assert.Contains("other=1", navigation.Uri, StringComparison.Ordinal);
+        Assert.DoesNotContain(_storage.Invocations, i => i.Identifier == "write");
+    }
 }

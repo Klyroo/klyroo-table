@@ -6,9 +6,24 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Breaking
+
+The last changes of the public API before it freezes at `1.0.0-rc.1`. The [migration notes](https://github.com/Klyroo/klyroo-stack/blob/main/docs/versioning.md#migrate-from-020-preview1) show each one.
+
+- `IDataListQueryExecutor` is gone. A `Queryable` list runs its queries with `IAsyncQueryExecutor` of Klyroo.Query, so the executor of `Klyroo.Query.EntityFrameworkCore` serves the lists too: `services.AddSingleton<IAsyncQueryExecutor>(EfAsyncQueryExecutor.Instance)`. An executor of your own changes its interface; the two methods are the same. An app that registers only `IDataListQueryExecutor` no longer compiles.
+- `DataListTree<T>.LoadChildrenAsync` receives a `DataListTreeLoadContext<T>` in place of the row: the row is its `Item`, next to `Depth` and the `Request` of the rows on screen. `DataListTree<T>.Selectable` is now `SelectionMode`.
+- A filter with OR or nested groups is kept in the URL (`fg`), is counted by `IsFiltered` and is removed by "Clear filters". A list whose page uses the query key `fg` for something else needs a `UrlKey`.
+- A list whose `Schema` is another instance than the one of its `Source`, or that gets a new `Source` with another schema, throws. Before, the list offered what one schema said and the source answered what the other allowed.
+- `KlyToolsMessages`, `KlyToolsLocales` and `KlyToolsComponentBase` are now `KlyTableMessages`, `KlyTableLocales` and `KlyTableComponentBase`, whose `ToolsMessages` and `ToolsOptions` are now `TableMessages` and `TableOptions`. The MSBuild property `KlyrooToolsOwnTailwind` is now `KlyrooTableOwnTailwind`.
+- `KlyDataListAddFilter.SearchFrom` is now `SearchThreshold`, as in the column panel, and `KlyDataListSelectionActions.Scope` is now `ShowScope`. An old name in markup compiles and does nothing: the log of the Development environment names it.
+- `Size` of `KlyDataListRowActions`, `KlyDataListSortMenu` and `KlyDataListColumnPanel` is a `KlySize?`, where `null` is the small default.
+- `DataListController<T>.CreateProvider`, `Adopt` and `SetLoadedTimeZone` are no longer public: only the list components used them. For a provider over rows in memory, call `schema.InMemoryProvider(items)`.
+
 ### Added
 
-- `IDataListSource<TItem>`: one object that holds the schema of a list, loads its rows and says when they changed. Give it to the new `Source` parameter of `KlyDataList` (Blazor and `Klyroo.Table.Maui`) in place of `Items`, `Queryable` or `Provider`; a list that is on screen loads again when the source raises `Changed`. `DataListSource.FromItems`, `DataListSource.FromQueryable` and `DataListSource<TItem>` make one from what you have, and `DataListController<TItem>` takes one too.
+- `DataListSource.FromQueryable(schema, factory.CreateDbContext, db => db.Orders, executor)`: a context for each load, disposed after it.
+- `LoadAsync`, `RefreshAsync` and `LoadMoreAsync` of `DataListController<T>` take a `CancellationToken`.
+- `IDataListSource<TItem>`: one object that holds the schema of a list, loads its rows and says when they changed. Give it to the new `Source` parameter of `KlyDataList` (Blazor and `Klyroo.Table.Maui`) in place of `Items`, `Queryable` or `Provider`; a list that is on screen loads again when the source raises `Changed`. `DataListSource.FromItems`, `DataListSource.FromQueryable` and `DataListSource<TItem>` make one from what you have.
 
 ## [0.2.0-preview.1]
 

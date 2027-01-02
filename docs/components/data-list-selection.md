@@ -404,7 +404,7 @@ The bar of bulk actions on the selected rows: the number of rows ticked, a switc
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `MaxVisible` | `int` | `3` | How many actions show as buttons; the others go into a "More actions" menu (3 by default). |
 | `Position` | `DataListSelectionBarPosition` | `DataListSelectionBarPosition.Sticky` | Whether the bar sticks to the bottom of its list while the list is on screen (the default) or is fixed to the bottom of the window. Values: `Sticky`, `Fixed`. |
-| `Scope` | `bool` | `true` | Shows the switch between the ticked rows and every result when the source knows how many results there are (true by default). |
+| `ShowScope` | `bool` | `true` | Shows the switch between the ticked rows and every result when the source knows how many results there are (true by default). |
 | `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
 
 #### Events
@@ -932,7 +932,7 @@ The actions of one row: buttons up to MaxVisible , then a menu, and below the md
 | `Item` (required) | `TItem` |  | The row. |
 | `MaxVisible` | `int` | `3` | How many actions show as buttons on a wide screen; the others go into a menu (3 by default). 0 puts them all behind one button. Below the md breakpoint every action is in a sheet. |
 | `Position` | `int` | `0` | The place of the row on the page, from 1: it names the actions of a row that has no RowLabel in the schema. |
-| `Size` | `KlySize` | `KlySize.Sm` | The size of the buttons. Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
+| `Size` | `KlySize?` |  | The size of the buttons. Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
 | `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
 
 #### Events

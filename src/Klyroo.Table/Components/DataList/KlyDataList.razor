@@ -1,6 +1,6 @@
 @namespace Klyroo.Table
 @typeparam TItem
-@inherits KlyToolsComponentBase
+@inherits KlyTableComponentBase
 @implements IDisposable
 @attribute [CascadingTypeParameter(nameof(TItem))]
 @using System.Linq.Expressions
@@ -64,7 +64,7 @@
     private IDisposable? _subscription;
     private IDisposable? _persistSubscription;
     private PersistentComponentState? _persistent;
-    private IDataListQueryExecutor? _executor;
+    private IAsyncQueryExecutor? _executor;
     private ListKeyClaim? _persistedKeyClaim;
     private string? _timeZone;
     private bool _writeInitialState;
@@ -107,8 +107,8 @@
 
     /// <summary>
     /// A query of a database provider (an EF Core <c>DbSet</c>, with the filters that are not the user's already applied): the list turns each request into queries with
-    /// <see cref="QueryableDataList"/> and runs them through the <see cref="IDataListQueryExecutor"/> of the container. Needs a <see cref="Schema"/>. The default executor
-    /// <b>blocks the thread</b> while the database answers: register an asynchronous <see cref="IDataListQueryExecutor"/> (for EF Core, one that calls <c>CountAsync</c> and <c>ToListAsync</c> with the token). An <c>AsQueryable()</c> over a list is rejected: use <see cref="Items"/>.
+    /// <see cref="QueryableDataList"/> and runs them through the <see cref="IAsyncQueryExecutor"/> of the container. Needs a <see cref="Schema"/>. The default executor
+    /// <b>blocks the thread</b> while the database answers: register an asynchronous <see cref="IAsyncQueryExecutor"/> (for EF Core, <c>EfAsyncQueryExecutor.Instance</c> of <c>Klyroo.Query.EntityFrameworkCore</c>). An <c>AsQueryable()</c> over a list is rejected: use <see cref="Items"/>.
     /// A DbContext allows one query at a time: give the list a context of its own (a factory) when the page has several.
     /// </summary>
     [Parameter] public IQueryable<TItem>? Queryable { get; set; }
@@ -118,7 +118,7 @@
 
     /// <summary>
     /// The rows as one object, with their schema: what the app registers in its container and a test replaces. The list loads its page again when the source says that the rows changed
-    /// (<see cref="IDataListSource{TItem}.Changed"/>). <see cref="Schema"/> is not needed, and wins over the one of the source when it is set.
+    /// (<see cref="IDataListSource{TItem}.Changed"/>). The list uses the schema of the source: leave <see cref="Schema"/> out. The list never disposes a source.
     /// </summary>
     [Parameter] public IDataListSource<TItem>? Source { get; set; }
 
@@ -227,7 +227,7 @@
 
     internal bool IsFilteredFor(DataListState state) =>
         !string.IsNullOrWhiteSpace(state.Search)
-        || (_schema is not null && !state.Filters.SequenceEqual(_schema.DefaultState.Filters));
+        || (_schema is not null && state.EffectiveFilter != _schema.DefaultState.EffectiveFilter);
 
     // No search, the filters of the schema, the first page: sort, page size and layout are how the user looks at the rows, not what they ask for.
     internal DataListState ResetState(DataListState state) =>
@@ -280,10 +280,11 @@
         {
             throw new InvalidOperationException($"{nameof(KlyDataList<TItem>)} with a Provider or a Queryable needs a Schema: it is the schema that drops what a request must not ask for.");
         }
+        CheckSourceSchema(Schema);
         UpdateSlots();
         InitializeColumnPreferences();
         _schema = Schema ?? Source?.Schema;
-        _executor = Services.GetService(typeof(IDataListQueryExecutor)) as IDataListQueryExecutor;
+        _executor = Services.GetService(typeof(IAsyncQueryExecutor)) as IAsyncQueryExecutor;
         if (UrlSync)
         {
             // Only an interactive renderer can navigate: until it is known, a write would turn into a redirect of the request.
@@ -314,7 +315,7 @@
 
     // Also from OnInitialized: with a source that loads asynchronously the first render happens before the first OnParametersSet.
     private void UpdateSlots() =>
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>
         {
             ["density"] = Density switch
             {
@@ -390,6 +391,7 @@
             _lastQueryable = Queryable;
             _lastProvider = Provider;
             _lastSource = Source;
+            CheckSourceSchema(controller.Schema);
             WatchSource();
             if (Items is not null || Queryable is not null || Provider is not null || Source is not null)
             {
@@ -432,6 +434,9 @@
         }
         if (reload) await LoadAsync(_state);
     }
+
+    // A source checks a request with its own schema: with another one in the list, what the list offers and what the source accepts would differ without a word.
+    private void CheckSourceSchema(DataListSchema<TItem>? schema) => DataListSource.CheckSchema(Source, schema, nameof(KlyDataList<TItem>), " or re-key the list with @key");
 
     private DataListProvider<TItem>? EffectiveProvider => Source is { } source ? source.LoadAsync : Provider;
 
@@ -644,7 +649,7 @@
         {
             if (!IsOwned(key) && value is not null) fields.Add(new(key, value));
         }
-        var skipped = exclude.Concat(exclude.Contains("c") ? ["cb"] : []).Select(OwnKey).ToHashSet(StringComparer.Ordinal);
+        var skipped = exclude.Concat(exclude.Contains("c") ? ["cb"] : []).Concat(exclude.Any(k => k.StartsWith("f.", StringComparison.Ordinal)) ? ["fg"] : []).Select(OwnKey).ToHashSet(StringComparer.Ordinal);
         foreach (var (key, value) in DataListStateQuery.ToQuery(state, _schema, NormalizedUrlKey))
         {
             if (!skipped.Contains(key)) fields.Add(new(key, value));
@@ -674,7 +679,7 @@
         if (prefix is null) name = key;
         else if (key.Length > prefix.Length + 1 && key.StartsWith(prefix, StringComparison.Ordinal) && key[prefix.Length] == '.') name = key[(prefix.Length + 1)..];
         else return false;
-        return name is "q" or "p" or "ps" or "s" or "c" or "l" || name.StartsWith("f.", StringComparison.Ordinal) || (name == "cb" && BackwardPaging);
+        return name is "q" or "p" or "ps" or "s" or "c" or "l" or "fg" || name.StartsWith("f.", StringComparison.Ordinal) || (name == "cb" && BackwardPaging);
     }
 
     // The URL keys that write a state: the ones it needs, and a null for every key of this list the URL holds and the state no longer does.
@@ -792,13 +797,13 @@
     {
         factory.CreateLogger("Klyroo.Table.DataList").LogWarning(
             "The data list '{Key}' did not hand its prerendered result to the interactive render: it is about {Bytes} bytes once sent, over the {List}-byte limit of one list (KlyrooTableOptions.PersistMaxBytes) or what is left of the {Page}-byte budget the Klyroo libraries of the page share (KlyrooOptions.PersistedStateMaxBytes). The interactive render loads it again once. Use a smaller first page, or no ResultJson.",
-            key, bytes, ToolsOptions.PersistMaxBytes, Options.PersistedStateMaxBytes);
+            key, bytes, TableOptions.PersistMaxBytes, Options.PersistedStateMaxBytes);
     }
 
     // One list within its own limit, and within what the Klyroo libraries of the page have left of their shared budget.
     private bool ReservePersisted(long bytes)
     {
-        if (bytes > ToolsOptions.PersistMaxBytes) return false;
+        if (bytes > TableOptions.PersistMaxBytes) return false;
         var budget = Services.GetService(typeof(KlyPersistedStateBudget)) as KlyPersistedStateBudget ?? new KlyPersistedStateBudget(Options);
         return budget.TryReserve(bytes);
     }

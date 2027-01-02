@@ -105,7 +105,7 @@ public partial class KlyDataList<TItem>
         if (_tableTree is not null && _context.EffectiveLayout == DataListLayout.Table)
         {
             var visibleNodes = VisibleTreeNodes();
-            return _tableTree.Selectable == DataListTreeSelectionMode.Roots
+            return _tableTree.SelectionMode == DataListTreeSelectionMode.Roots
                 ? [.. visibleNodes.Where(n => n.Depth == 0).Select(n => n.Item)]
                 : [.. visibleNodes.Select(n => n.Item)];
         }
@@ -324,7 +324,7 @@ public partial class KlyDataList<TItem>
             var (_, allNodes) = _tableTree.BuildTree(rootRows, _schema, LoadedChildren);
             foreach (var node in allNodes)
             {
-                if (_tableTree.Selectable == DataListTreeSelectionMode.Roots && node.Depth > 0) continue;
+                if (_tableTree.SelectionMode == DataListTreeSelectionMode.Roots && node.Depth > 0) continue;
                 map[node.Key] = node.Item;
             }
             return;

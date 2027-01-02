@@ -6,7 +6,7 @@
     With <KlyrooTailwind>true</KlyrooTailwind> nothing else is needed: this file copies the classes the Tools components use (one @source inline(...))
     to obj/klyroo/klyroo-tools.theme.css and sets KlyrooToolsPresent, and the generated Tailwind entry of Klyroo.UI imports that theme.
 
-    With the app's own Tailwind (Node or another pipeline), import the theme after the Klyroo one and say so with KlyrooToolsOwnTailwind=true in the project
+    With the app's own Tailwind (Node or another pipeline), import the theme after the Klyroo one and say so with KlyrooTableOwnTailwind=true in the project
     that references this package (KLYTOOLS001 warns there, and in a project with Node Tailwind; a project that merely reaches the package through another one is left alone):
 
       @import "tailwindcss";
@@ -31,7 +31,7 @@
     project that references it has no components of its own and compiles no Tailwind: it has nothing to say there, so it needs no property.
     Not caught: a host that compiles Tailwind another way (not Node, not KlyrooTailwind) and only reaches the package through another project.
   -->
-  <Target Name="KlyrooToolsCheckTailwind" BeforeTargets="BeforeBuild" Condition="'$(KlyrooTailwind)' != 'true' And '$(KlyrooToolsOwnTailwind)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+  <Target Name="KlyrooToolsCheckTailwind" BeforeTargets="BeforeBuild" Condition="'$(KlyrooTailwind)' != 'true' And '$(KlyrooTableOwnTailwind)' != 'true' And '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_KlyrooToolsReferenced Condition="'@(PackageReference->WithMetadataValue('Identity', 'Klyroo.Table'))' != ''">true</_KlyrooToolsReferenced>
     </PropertyGroup>
@@ -40,6 +40,6 @@
     </PropertyGroup>
     <Warning Condition="'$(_KlyrooToolsReferenced)' == 'true' Or '$(_KlyrooToolsNodeTailwind)' == 'true'"
              Code="KLYTOOLS001"
-             Text="$(MSBuildProjectName) uses Klyroo.Table, which needs one combined stylesheet with Klyroo.UI. Loading klyroo-table.css after klyroo.css can override responsive styles. Set &lt;KlyrooTailwind&gt;true&lt;/KlyrooTailwind&gt; (Node-free build, nothing else to do), or, if the app compiles Tailwind itself, import obj/klyroo/klyroo-tools.theme.css after obj/klyroo/klyroo.theme.css in your stylesheet and set &lt;KlyrooToolsOwnTailwind&gt;true&lt;/KlyrooToolsOwnTailwind&gt; to silence this warning." />
+             Text="$(MSBuildProjectName) uses Klyroo.Table, which needs one combined stylesheet with Klyroo.UI. Loading klyroo-table.css after klyroo.css can override responsive styles. Set &lt;KlyrooTailwind&gt;true&lt;/KlyrooTailwind&gt; (Node-free build, nothing else to do), or, if the app compiles Tailwind itself, import obj/klyroo/klyroo-tools.theme.css after obj/klyroo/klyroo.theme.css in your stylesheet and set &lt;KlyrooTableOwnTailwind&gt;true&lt;/KlyrooTableOwnTailwind&gt; to silence this warning." />
   </Target>
 </Project>

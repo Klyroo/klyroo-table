@@ -76,7 +76,7 @@ A button that opens a popover to show and hide columns, reorder them, pin them t
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `Label` | `string` |  | Label of the trigger button and heading of the popover. Defaults to the localized "Columns". |
 | `SearchThreshold` | `int` | `30` | Shows a search box inside the panel when at least this many configurable columns exist (30 by default; 0 always shows it; a negative number never). |
-| `Size` | `KlySize` | `KlySize.Sm` | Size of the trigger button (small by default). Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
+| `Size` | `KlySize?` |  | Size of the trigger button (small by default). Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
 | `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
 
 #### Ui slots

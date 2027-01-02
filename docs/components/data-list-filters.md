@@ -326,7 +326,7 @@ One tag per active filter ("Status is Active, Paused +2"). A click opens the edi
 
 ### `KlyDataListAddFilter<TItem>`
 
-The add filter button: a menu that lists the filters of the schema that are not on, and opens the editor of the one you pick. With many filters the menu gets a search field ( SearchFrom ).
+The add filter button: a menu that lists the filters of the schema that are not on, and opens the editor of the one you pick. With many filters the menu gets a search field ( SearchThreshold ).
 
 #### Parameters
 
@@ -334,7 +334,7 @@ The add filter button: a menu that lists the filters of the schema that are not 
 | :--- | :--- | :--- | :--- |
 | `ApplyMode` | `DataListApplyMode` | `DataListApplyMode.Live` | Whether the editors apply each change at once ( Live ) or wait for an Apply button ( Submit ). Values: `Live`, `Submit`. |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `SearchFrom` | `int` | `8` | The number of filters from which the menu has a search field. Defaults to 8. |
+| `SearchThreshold` | `int` | `8` | The number of filters from which the menu has a search field. Defaults to 8. |
 | `Size` | `KlySize?` |  | The size of the button. Defaults to small. Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
 | `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
 

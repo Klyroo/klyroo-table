@@ -112,7 +112,7 @@ public partial class KlyDataList<TItem>
         Exception? error = null;
         try
         {
-            rows = await load(node.Item, running.Token) ?? [];
+            rows = await load(new DataListTreeLoadContext<TItem>(node.Item, node.Depth, Controller?.LoadedRequest), running.Token) ?? [];
         }
         catch (OperationCanceledException) when (running.IsCancellationRequested)
         {

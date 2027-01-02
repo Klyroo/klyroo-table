@@ -31,7 +31,7 @@ public sealed class ComprehensiveTableTests : BunitContext
         {
             Children = m => m.Reports,
             DefaultExpandedDepth = 2,
-            Selectable = DataListTreeSelectionMode.Roots
+            SelectionMode = DataListTreeSelectionMode.Roots
         };
 
         var (roots, all) = tree.BuildTree([cto], Schema);

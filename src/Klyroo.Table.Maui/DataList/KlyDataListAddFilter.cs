@@ -11,8 +11,8 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
     public static readonly BindableProperty ApplyModeProperty = BindableProperty.Create(nameof(ApplyMode), typeof(DataListApplyMode), typeof(KlyDataListAddFilter<TItem>), DataListApplyMode.Live, propertyChanged: (b, _, _) => ((KlyDataListAddFilter<TItem>)b).Redraw());
     /// <summary>Identifies <see cref="Size"/>.</summary>
     public static readonly BindableProperty SizeProperty = BindableProperty.Create(nameof(Size), typeof(KlySize), typeof(KlyDataListAddFilter<TItem>), KlySize.Sm, propertyChanged: (b, _, _) => ((KlyDataListAddFilter<TItem>)b).Redraw());
-    /// <summary>Identifies <see cref="SearchFrom"/>.</summary>
-    public static readonly BindableProperty SearchFromProperty = BindableProperty.Create(nameof(SearchFrom), typeof(int), typeof(KlyDataListAddFilter<TItem>), 8, propertyChanged: (b, _, _) => ((KlyDataListAddFilter<TItem>)b).Redraw());
+    /// <summary>Identifies <see cref="SearchThreshold"/>.</summary>
+    public static readonly BindableProperty SearchThresholdProperty = BindableProperty.Create(nameof(SearchThreshold), typeof(int), typeof(KlyDataListAddFilter<TItem>), 8, propertyChanged: (b, _, _) => ((KlyDataListAddFilter<TItem>)b).Redraw());
 
     private readonly KlyPopover _popover = new() { Placement = KlyPlacement.BottomStart };
     private TableButton? _trigger;
@@ -41,7 +41,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
     public KlySize Size { get => (KlySize)GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
 
     /// <summary>The number of filters from which the list has a search box (8 by default).</summary>
-    public int SearchFrom { get => (int)GetValue(SearchFromProperty); set => SetValue(SearchFromProperty, value); }
+    public int SearchThreshold { get => (int)GetValue(SearchThresholdProperty); set => SetValue(SearchThresholdProperty, value); }
 
     internal KlyPopover Popover => _popover;
 
@@ -87,7 +87,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
         if (!visible) _popover.PanelContent = null;
     }
 
-    private View BuildPanel(DataListContext<TItem> context, KlyToolsMessages messages)
+    private View BuildPanel(DataListContext<TItem> context, KlyTableMessages messages)
     {
         Choices = [];
         Editor?.Release();
@@ -117,7 +117,7 @@ public class KlyDataListAddFilter<TItem> : DataListPartBase<TItem>
             panel.Children.Add(none);
             return panel;
         }
-        if (available.Count >= SearchFrom)
+        if (available.Count >= SearchThreshold)
         {
             var search = new KlyInput { Text = _search, Placeholder = messages.AddFilterSearch, AccessibleName = messages.AddFilterSearch, Size = KlySize.Sm };
             search.TextChanged += (_, e) =>

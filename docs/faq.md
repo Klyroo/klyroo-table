@@ -61,7 +61,7 @@ replaces another one, for example with a new `@key`, takes its keys over: that i
 
 ### Blazor Server becomes slow or unresponsive with a database
 
-**Cause.** The default `IDataListQueryExecutor` calls `Count()` and `ToList()` on the calling thread, which in Blazor Server is the thread of the circuit.
+**Cause.** The default `IAsyncQueryExecutor` calls `Count()` and `ToList()` on the calling thread, which in Blazor Server is the thread of the circuit.
 
 **Fix.** Register an executor that awaits the database client, as in [Query a database with EF Core](guides.md#query-a-database-with-ef-core).
 

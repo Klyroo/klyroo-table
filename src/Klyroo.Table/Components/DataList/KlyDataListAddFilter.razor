@@ -10,9 +10,9 @@
 *@
 @if (Context.Schema is not null && Context.EditableFilterKeys.Count > 0 && (Context.IsInteractive || Context.CanLink))
 {
-    <KlyPopover Open="@_open" OpenChanged="@OnOpen" Placement="KlyPlacement.BottomStart" AriaLabel="@ToolsMessages.AddFilter" Ui="@(Wide ? _popoverWideUi : _popoverUi)" data-slot="add-filter-popover" @attributes="AdditionalAttributes">
+    <KlyPopover Open="@_open" OpenChanged="@OnOpen" Placement="KlyPlacement.BottomStart" AriaLabel="@TableMessages.AddFilter" Ui="@(Wide ? _popoverWideUi : _popoverUi)" data-slot="add-filter-popover" @attributes="AdditionalAttributes">
         <ChildContent>
-            <KlyButton Label="@ToolsMessages.AddFilter" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Class="@_slots["addFilter"]"
+            <KlyButton Label="@TableMessages.AddFilter" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="@(Size ?? KlySize.Sm)" Class="@_slots["addFilter"]"
                       LeadingIcon="@RenderIcon("plus", "size-4")" data-slot="add-filter" />
         </ChildContent>
         <Content>
@@ -21,7 +21,7 @@
                 @if (_picked is { } picked)
                 {
                     <div class="@_slots["filterEditor"]">
-                        <KlyButton Label="@ToolsMessages.AddFilterBack" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@_slots["filterBack"]"
+                        <KlyButton Label="@TableMessages.AddFilterBack" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Size="KlySize.Sm" Class="@_slots["filterBack"]"
                                   LeadingIcon="@RenderIcon("chevron-left", "size-4")" OnClick="Back" data-slot="filter-back" />
                     </div>
                     <KlyDataListFilterEditor TItem="TItem" Key="@picked" ApplyMode="ApplyMode" ResetToken="_token" OnDone="Close" />
@@ -36,7 +36,7 @@
                 var keys = Available;
                 @if (keys.Count == 0)
                 {
-                    <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@ToolsMessages.AddFilterNone</p>
+                    <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@TableMessages.AddFilterNone</p>
                 }
                 @foreach (var key in keys)
                 {
@@ -68,7 +68,7 @@
     [Parameter] public KlySize? Size { get; set; }
 
     /// <summary>The number of filters from which the menu has a search field. Defaults to 8.</summary>
-    [Parameter] public int SearchFrom { get; set; } = 8;
+    [Parameter] public int SearchThreshold { get; set; } = 8;
 
     // The editable filters that are not on: a filter has one rule, so the one that is on is edited from its tag.
     private IReadOnlyList<string> Available
@@ -82,7 +82,7 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "addFilter");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "addFilter");
         _popoverUi = new PopoverUi { Content = _slots["filterPopover"] };
         _popoverWideUi = new PopoverUi { Content = _slots["filterPopoverWide"] };
     }
@@ -122,20 +122,20 @@
                     .Where(x => _search.Length == 0 || FormatCulture.CompareInfo.IndexOf(x.Label, _search, System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0)
                     .ToList();
             }
-            @if (Context.EditableFilterKeys.Count >= SearchFrom)
+            @if (Context.EditableFilterKeys.Count >= SearchThreshold)
             {
                 <div class="@_slots["filterMenuHeader"]">
-                    <KlyInput Value="@_search" ValueChanged="@OnSearch" Debounce="100" ClearOnEscape="true" Type="KlyInputType.Search" Placeholder="@ToolsMessages.AddFilterSearch" aria-label="@ToolsMessages.AddFilterSearch"
+                    <KlyInput Value="@_search" ValueChanged="@OnSearch" Debounce="100" ClearOnEscape="true" Type="KlyInputType.Search" Placeholder="@TableMessages.AddFilterSearch" aria-label="@TableMessages.AddFilterSearch"
                              autocomplete="off" LeadingIcon="@RenderIcon(Options.Icons.Search, "size-4")" data-slot="add-filter-search" />
                 </div>
             }
             @if (labelled.Count == 0)
             {
-                <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@(keys.Count == 0 ? ToolsMessages.AddFilterNone : ToolsMessages.FilterNoOptionsMatch)</p>
+                <p class="@_slots["filterEmpty"]" data-slot="filter-empty">@(keys.Count == 0 ? TableMessages.AddFilterNone : TableMessages.FilterNoOptionsMatch)</p>
             }
             else
             {
-                <ul class="@_slots["filterMenu"]" data-slot="filter-menu" aria-label="@ToolsMessages.AddFilter">
+                <ul class="@_slots["filterMenu"]" data-slot="filter-menu" aria-label="@TableMessages.AddFilter">
                     @foreach (var item in labelled)
                     {
                         var key = item.Key;

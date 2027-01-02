@@ -5,7 +5,7 @@
 ## All components
 
 - [DataList](components/data-list.md)\
-  A table of rows loaded in memory, from a provider or from a database query (a Queryable, run asynchronously by the Klyroo.Table.EntityFrameworkCore adapter), with search, sortable columns, pagination, a result count, loading, empty and error states, and its state in the URL.
+  A table of rows loaded in memory, from a provider or from a database query (a Queryable, run asynchronously by the executor of Klyroo.Query.EntityFrameworkCore), with search, sortable columns, pagination, a result count, loading, empty and error states, and its state in the URL.
 - [DataListFilters](components/data-list-filters.md)\
   Filters of a data list: filter tags with an editor in a popover, the Add filter menu, Clear filters, text, option, yes / no, number and date filters, in Live or Submit mode.
 - [DataListFilterPanel](components/data-list-filter-panel.md)\

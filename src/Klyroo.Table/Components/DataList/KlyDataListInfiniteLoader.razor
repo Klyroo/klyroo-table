@@ -71,7 +71,7 @@
 
     protected override void OnParametersSet()
     {
-        _slots = ResolveSlots(ToolsOptions.DataList, new Dictionary<string, string?>(), Ui, "infiniteLoader");
+        _slots = ResolveSlots(TableOptions.DataList, new Dictionary<string, string?>(), Ui, "infiniteLoader");
         Host();
     }
 
@@ -146,12 +146,12 @@
         @<text>
             @if (Context.IsInteractive)
             {
-                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@ToolsMessages.BackToStart"
+                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@TableMessages.BackToStart"
                           OnClick="OnBackToStartAsync" Class="@_slots["cursorReset"]" data-slot="cursor-reset" />
             }
             else if (Context.CanLink && ResetHref is { } reset)
             {
-                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@ToolsMessages.BackToStart"
+                <KlyButton Variant="@(outline ? KlyButtonVariant.Outline : KlyButtonVariant.Ghost)" Color="KlyColor.Neutral" Size="KlySize.Sm" Label="@TableMessages.BackToStart"
                           Href="@reset" Class="@_slots["cursorReset"]" data-slot="cursor-reset" />
             }
         </text>;
@@ -172,8 +172,8 @@
                             }
                             else
                             {
-                                <span class="@_slots["loadMoreErrorText"]">@ToolsMessages.LoadMoreError</span>
-                                <KlyButton Label="@ToolsMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
+                                <span class="@_slots["loadMoreErrorText"]">@TableMessages.LoadMoreError</span>
+                                <KlyButton Label="@TableMessages.Retry" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" Size="KlySize.Sm"
                                           OnClick="OnLoadMoreAsync" data-slot="load-more-retry" />
                             }
                         </div>

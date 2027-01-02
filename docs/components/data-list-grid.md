@@ -754,15 +754,15 @@ A menu that picks the sort field and its direction, or restores the default sort
 
 #### Parameters
 
-| Name | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `Items` | `IReadOnlyList<DataListSortOption>` |  | Explicit sortable field options. When null , the menu lists the sortable KlyDataListColumnBase`1 s in user order followed by any other sortable fields of the schema. |
-| `Label` | `string` |  | Label of the trigger button and heading of the popover. Defaults to the localized "Sort". |
-| `Layouts` | `IReadOnlyList<DataListLayout>` |  | Layouts in which the sort menu is shown (for example [DataListLayout.Grid] when the table headers already sort). When null , shown in every layout. |
-| `Multiple` | `bool?` |  | Whether the menu edits a list of sorts: true always shows the active sorts in order, with a button to reverse, move and remove each, and the fields that can still be added; false keeps the menu that picks one field and its direction; null (the default) is the second until the list sorts by more than one field (a Shift+click on a header), then the first, so a sort of several keys can always be seen and changed. |
-| `Size` | `KlySize` | `KlySize.Sm` | Size of the trigger button (small by default). Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
-| `Ui` | `DataListUi` |  | Per-instance classes for each slot. |
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| `Class` | `string` | Classes added to the root element, merged last so they win over the theme. |
+| `Items` | `IReadOnlyList<DataListSortOption>` | Explicit sortable field options. When null , the menu lists the sortable KlyDataListColumnBase`1 s in user order followed by any other sortable fields of the schema. |
+| `Label` | `string` | Label of the trigger button and heading of the popover. Defaults to the localized "Sort". |
+| `Layouts` | `IReadOnlyList<DataListLayout>` | Layouts in which the sort menu is shown (for example [DataListLayout.Grid] when the table headers already sort). When null , shown in every layout. |
+| `Multiple` | `bool?` | Whether the menu edits a list of sorts: true always shows the active sorts in order, with a button to reverse, move and remove each, and the fields that can still be added; false keeps the menu that picks one field and its direction; null (the default) is the second until the list sorts by more than one field (a Shift+click on a header), then the first, so a sort of several keys can always be seen and changed. |
+| `Size` | `KlySize?` | Size of the trigger button (small by default). Values: `Xs`, `Sm`, `Md`, `Lg`, `Xl`. |
+| `Ui` | `DataListUi` | Per-instance classes for each slot. |
 
 #### Ui slots
 
